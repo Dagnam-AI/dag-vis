@@ -184,6 +184,8 @@ npx remotion ffmpeg -hide_banner -i in.wav -af loudnorm=I=-16:TP=-1.5:LRA=11:pri
 
 With `"overrides": { "zod": "4.6.6" }` in `package.json` (adopted on the owner's explicit instruction, one day short of the 14-day age rule; `zod@4.6.6` was published 2026-10-11T16:18Z): `npm audit` reports 0 vulnerabilities, and renders (`still`, `render`, the Node API) work and give byte-identical output. Remotion then prints a version-mismatch warning on every command (`zod: installed 4.6.6, required 4.5.4`); it does not fail anything. `4.6.5` and below are vulnerable.
 
+`ws` (8.23.1, GHSA-37g9-w4hg-h9qr) and `semver` 7 (7.8.6, GHSA-rfgr-cjwv-66j6) are overridden too, because Remotion 4.0.534 pins vulnerable versions exactly; remove each override when its pins move past them. One still renders under swangle with both; no video render has been repeated.
+
 `npm` 11.19.1 also prints an `allowScripts` notice for the `esbuild` postinstall script; bundling and rendering work regardless.
 
 ### Library interfaces
