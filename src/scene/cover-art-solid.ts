@@ -43,10 +43,10 @@ const SEAM = 4;
 
 /** Chains of thick linked rings, a colour sweep on every one. */
 export function rings(b: Brush): void {
-  const r = b.f.range(142, 190);
+  const r = b.f.range(142, 190) * (1 + b.drift[3] * 0.25);
   const thick = r * 0.6;
   const [pitch, row] = [r * 1.36, r * 1.62];
-  const angle = b.f.range(0, 180) + b.drift[1] * 40;
+  const angle = b.f.range(0, 180) + b.drift[1] * 80;
   const from = b.f.next() + b.drift[0] * 0.35;
   const turn = (angle * Math.PI) / 180;
   // The light stays at the canvas's upper left however the chain is turned.
@@ -106,7 +106,9 @@ export function rings(b: Brush): void {
     const a = from + k * 0.37;
     const dim = deepen(b.hue(a + 0.15), b.dark ? 0.85 : 0.6);
     const strokes = [
-      b.grad([-r, -r, r, r], 6, (t) => b.hue(a + t * 0.34)),
+      b.grad([-r, -r, r, r], 6, (t) =>
+        deepen(b.hue(a + t * 0.34), b.dark ? 0.42 : 0),
+      ),
       b.grad(
         [lx * 0.5, ly * 0.5, outer * 1.2],
         26,
@@ -178,11 +180,11 @@ export function rings(b: Brush): void {
 /** A bundle of tubes running through one S-shaped bend, the colour stepping from tube to tube. */
 export function tubes(b: Brush): void {
   const count = b.f.int(5, 7);
-  const bend = b.f.range(104, 122);
+  const bend = b.f.range(104, 122) * (1 + b.drift[3] * 0.3);
   const thick = (bend * 1.5) / count;
-  const half = b.f.range(60, 150) + b.drift[2] * 60;
+  const half = b.f.range(60, 150) + b.drift[2] * 130;
   const flip = b.f.pick([1, -1]);
-  const angle = b.f.range(-34, 34) + b.drift[1] * 40;
+  const angle = b.f.range(-34, 34) + b.drift[1] * 75;
   const from = b.f.next() + b.drift[0] * 0.3;
   const far = 1400;
   // Straight in, half a turn, straight, half a turn the other way, straight out.

@@ -7,6 +7,7 @@ import { paintArt } from "../../src/scene/cover-art.js";
 import { coverLook } from "../../src/scene/cover-look.js";
 import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { CoverLookInput } from "../../src/scene/cover-look-types.js";
+import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import { coverSvg } from "../../src/scene/cover-svg.js";
 import { expectGolden } from "../helpers/golden.js";
 import { rasterize } from "../helpers/render.js";
@@ -81,6 +82,24 @@ describe("paintArt", () => {
   });
 });
 
+describe("light and dark", () => {
+  it("a dark cover is a picture of its own: far darker than the light one, for every look and palette", () => {
+    const mean = (r: Raster): number =>
+      r.pixels.reduce((sum, v, i) => sum + (i % 4 === 3 ? 0 : v), 0) /
+      (r.pixels.length * 0.75);
+    for (const look of ART_LOOKS) {
+      const [dark = 0, light = 0] = THEMES.map((theme) =>
+        COVER_PALETTES.reduce(
+          (sum, { name: palette }) =>
+            sum + mean(pixels({ look, theme, palette })),
+          0,
+        ),
+      );
+      expect(dark / light, look).toBeLessThan(0.7);
+    }
+  });
+});
+
 describe("a series", () => {
   const member = (
     look: (typeof ART_LOOKS)[number],
@@ -97,7 +116,7 @@ describe("a series", () => {
     });
 
   it(
-    "is nearly one picture at variation 0, never the same one, and clearly several at 1",
+    "is nearly one picture at variation 0, never the same one, and clearly several by default and at 1",
     { timeout: 60_000 },
     () => {
       for (const look of ART_LOOKS) {
@@ -112,9 +131,10 @@ describe("a series", () => {
         });
         const [none = 0, some = 0, full = 0] = spread;
         expect(none, look).toBeGreaterThan(0);
-        expect(none, look).toBeLessThan(some);
-        expect(some, look).toBeLessThan(full);
-        expect(none, look).toBeLessThan(full / 3);
+        expect(none, look).toBeLessThan(some / 2);
+        expect(some, look).toBeGreaterThan(14);
+        // Two pictures can only be so far apart: the difference levels off.
+        expect(full, look).toBeGreaterThan(some * 0.8);
       }
     },
   );

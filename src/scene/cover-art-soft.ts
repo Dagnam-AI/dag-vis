@@ -1,6 +1,6 @@
 import { el } from "../core/svg.js";
 import type { Lab } from "../core/color.js";
-import { deepen, mixLab, r1 } from "./cover-paint.js";
+import { deepen, dusk, mixLab, r1 } from "./cover-paint.js";
 import type { Brush } from "./cover-paint.js";
 import { cycle } from "./cover-palettes.js";
 
@@ -31,8 +31,8 @@ function pools(b: Brush): Blob[] {
     const colour = b.hue(start + i * step);
     const pale = b.dark ? 0 : cycle([0.12, 0.42, 0], i);
     return [
-      (x + b.f.range(-0.12, 0.12) + b.jig(0.22) + b.drift[1] * 0.12) * b.w,
-      (y + b.f.range(-0.12, 0.12) + b.jig(0.22) + b.drift[2] * 0.12) * b.h,
+      (x + b.f.range(-0.12, 0.12) + b.jig(0.34) + b.drift[1] * 0.24) * b.w,
+      (y + b.f.range(-0.12, 0.12) + b.jig(0.34) + b.drift[2] * 0.24) * b.h,
       Math.max(b.w, b.h) * b.f.range(0.34, 0.52),
       b.dark && i % 3 === 1
         ? mixLab(deepen(colour, 0.75), b.ink, 0.6)
@@ -54,26 +54,28 @@ export function mesh(b: Brush): void {
 /** A low sun of nested colours around the cover's focal point. */
 export function sun(b: Brush): void {
   const [ax, ay] = b.at;
-  const x = ax + (b.w / 2 - ax) * 0.35;
-  const y = b.h * (0.5 + (ay / b.h - 0.5) * 1.3 + b.drift[1] * 0.12);
+  const x = ax + (b.w / 2 - ax) * 0.35 + b.drift[3] * b.w * 0.36;
+  const y = b.h * (0.5 + (ay / b.h - 0.5) * 1.3 + b.drift[1] * 0.4);
   const from = b.f.range(0, 0.25) + b.drift[0] * 0.25;
   const reach = Math.hypot(Math.max(x, b.w - x), Math.max(y, b.h - y));
-  const radius = reach * (b.f.range(0.82, 1) + b.drift[2] * 0.16);
+  const radius =
+    reach * ((b.dark ? 0.74 : 1) * b.f.range(0.82, 1) + b.drift[2] * 0.3);
   b.fill(
     b.grad([x, y, radius], 24, (t) => {
-      const k = t ** 0.9;
-      const colour = b.hue(from + (b.dark ? 1 - k : k));
-      if (b.dark)
-        return k < 0.16
-          ? mixLab(b.tint, colour, 0.3 + (0.7 * k) / 0.16)
-          : k > 0.72
-            ? mixLab(
-                deepen(colour, (k - 0.72) / 0.28),
-                b.page,
-                ((k - 0.72) / 0.28) ** 2,
-              )
-            : colour;
-      return k > 0.78 ? mixLab(colour, b.page, (k - 0.78) / 0.22) : colour;
+      if (!b.dark) {
+        const k = t ** 0.9;
+        const colour = b.hue(from + k);
+        return k > 0.78 ? mixLab(colour, b.page, (k - 0.78) / 0.22) : colour;
+      }
+      // At night: a white-hot heart, a glow through the palette, and most of the sky dark.
+      const colour = b.hue(from + 1 - t);
+      const hot = Math.max(0, 1 - t / 0.2) ** 1.4;
+      const shade = Math.max(0, (t - 0.2) / 0.8) ** 0.9;
+      return mixLab(
+        mixLab(dusk(colour, shade), b.tint, hot * 0.9),
+        b.page,
+        Math.max(0, (t - 0.55) / 0.45),
+      );
     }),
   );
 }
@@ -139,79 +141,71 @@ export function reeded(b: Brush): void {
   b.fill(`url(#${sheen})`);
 }
 
-/** Glowing discs of colour hanging over a calm ground. */
+/** Balls of many sizes floating in a cluster, lit from the upper left. */
 export function orb(b: Brush): void {
-  const side = Math.min(b.w, b.h);
-  const start = b.f.next() + b.drift[0] * 0.3;
-  const [ax, ay] = b.at;
-  const disc = (x: number, y: number, r: number, from: number): void => {
-    b.fill(
+  const from = b.f.next() + b.drift[0] * 0.3;
+  const unit = 100;
+  const rect = (fill: string): string =>
+    el("rect", { x: -unit, y: -unit, width: 2 * unit, height: 2 * unit, fill });
+  const clip = b.def((id) => el("clipPath", { id }, el("circle", { r: unit })));
+  // Four colourings, each a ball of radius `unit` at the origin over its own halo.
+  const kinds = [0, 1, 2, 3].map((k) => {
+    const a = from + k * 0.27;
+    const halo = b.grad(
+      [0, 0, unit * 1.7],
+      8,
+      () => b.hue(a + 0.2),
+      (t) => fade(t) * (b.dark ? 0.85 : 0.45),
+    );
+    const shade = deepen(b.hue(a + 0.3), b.dark ? 0.9 : 0.6);
+    const layers = [
+      b.grad([-60, -80, 60, 90], 6, (t) => b.hue(a + t * 0.45)),
+      b.grad([50, 70, 110], 7, () => b.hue(a + 0.55), fade),
       b.grad(
-        [x, y, r * 2.1],
-        9,
-        () => b.hue(from + 0.2),
-        (t) => fade(t) * (b.dark ? 0.75 : 0.55),
-      ),
-    );
-    const clip = b.def((id) =>
-      el("clipPath", { id }, el("circle", { cx: r1(x), cy: r1(y), r: r1(r) })),
-    );
-    const turn = b.f.range(0, 6.28) + b.drift[1] * 1.6;
-    const base = b.grad([x, y - r, x, y + r], 6, (t) =>
-      b.dark
-        ? b.hue(from + t * 0.4)
-        : mixLab(b.hue(from + t * 0.4), b.tint, 0.15),
-    );
-    const lights = [0, 1, 2].map((i) => {
-      const a = turn + i * 2.1;
-      const colour = b.hue(from + 0.3 + i * 0.24);
-      return b.grad(
-        [x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 1.15],
-        7,
-        () => colour,
-        fade,
-      );
-    });
-    // A sphere's light: a sheen up and to the left, and shade gathering on the far rim.
-    const shade = deepen(b.hue(from + 0.3), 0.7);
-    lights.push(
-      b.grad(
-        [x - r * 0.25, y - r * 0.3, r * 1.4],
+        [-30, -36, 142],
         8,
         () => shade,
-        (t) => Math.max(0, (t - 0.45) / 0.55) ** 2 * 0.75,
+        (t) => Math.max(0, (t - 0.35) / 0.65) ** (b.dark ? 1 : 1.7) * 0.9,
       ),
       b.grad(
-        [x - r * 0.38, y - r * 0.44, r * 0.75],
+        [-36, -42, 72],
         8,
         () => b.tint,
-        (t) => fade(t) * 0.8,
+        (t) => fade(t) * 0.85,
       ),
-    );
-    b.add(
+    ];
+    return b.def((id) =>
       el(
         "g",
-        { "clip-path": `url(#${clip})` },
-        ...[base, ...lights].map((fill) =>
-          el("rect", {
-            x: r1(x - r),
-            y: r1(y - r),
-            width: r1(2 * r),
-            height: r1(2 * r),
-            fill,
-          }),
-        ),
+        { id },
+        el("circle", { r: unit * 1.7, fill: halo }),
+        el("g", { "clip-path": `url(#${clip})` }, ...layers.map(rect)),
       ),
     );
-  };
-  const r = side * (b.f.range(0.34, 0.42) + b.drift[2] * 0.08);
-  const [x, y] = [ax + (b.w / 2 - ax) * 0.3, ay + (b.h / 2 - ay) * 0.45];
-  // The small one sits opposite the large one, on the far side of the canvas.
-  disc(
-    b.w - x + b.jig(b.w * 0.12),
-    b.h - y + b.jig(b.h * 0.2),
-    side * b.f.range(0.1, 0.2),
-    start + 0.5,
-  );
-  disc(x, y, r, start);
+  });
+  // The family throws balls at the canvas, large ones first, keeping those that find room.
+  const reach = Math.hypot(b.w, b.h) / 2;
+  const balls: [x: number, y: number, r: number][] = [];
+  for (let i = 0; i < 260; i++) {
+    const r = Math.max(48, 175 * 0.986 ** i);
+    const [x, y] = [b.f.range(-reach, reach), b.f.range(-reach, reach)];
+    if (balls.every(([u, v, q]) => Math.hypot(x - u, y - v) > (r + q) * 1.12))
+      balls.push([x, y, r]);
+  }
+  // The item turns, slides and sizes the cluster as one.
+  const turn = b.drift[1] * 1.1;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const zoom = 1 + b.drift[3] * 0.3;
+  balls.forEach(([u, v, q], i) => {
+    const r = q * zoom;
+    const x = b.w / 2 + (u * cos - v * sin) * zoom + b.drift[2] * b.w * 0.12;
+    const y = b.h / 2 + (u * sin + v * cos) * zoom;
+    if (x > -r && x < b.w + r && y > -r && y < b.h + r)
+      b.add(
+        el("use", {
+          href: `#${cycle(kinds, i)}`,
+          transform: `translate(${r1(x)} ${r1(y)}) scale(${Math.round(r * 10) / 1000})`,
+        }),
+      );
+  });
 }

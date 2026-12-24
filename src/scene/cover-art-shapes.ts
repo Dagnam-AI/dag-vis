@@ -1,6 +1,6 @@
 import { el } from "../core/svg.js";
 import type { Lab } from "../core/color.js";
-import { deepen, mixLab, r1 } from "./cover-paint.js";
+import { deepen, dusk, mixLab, r1 } from "./cover-paint.js";
 import type { Brush } from "./cover-paint.js";
 import { cycle } from "./cover-palettes.js";
 
@@ -8,13 +8,13 @@ import { cycle } from "./cover-palettes.js";
 
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
-/** A group turned by `angle` degrees about the canvas's middle, whose origin is the focal point's shift. */
-const turned = (b: Brush, angle: number, items: string[]): void => {
+/** A group turned by `angle` degrees and sized by `zoom` about the canvas's middle. */
+const turned = (b: Brush, angle: number, items: string[], zoom = 1): void => {
   b.add(
     el(
       "g",
       {
-        transform: `translate(${r1(b.w / 2)} ${r1(b.h / 2)}) rotate(${r1(angle)})`,
+        transform: `translate(${r1(b.w / 2)} ${r1(b.h / 2)}) rotate(${r1(angle)})${zoom === 1 ? "" : ` scale(${Math.round(zoom * 1000) / 1000})`}`,
       },
       ...items,
     ),
@@ -38,7 +38,12 @@ const visible = (
 
 /** Step `t` of a nest, 0 the rim and 1 the heart: pale, then the colour, then deep. */
 function nested(b: Brush, colour: Lab, t: number): Lab {
-  const pale = mixLab(colour, b.tint, b.dark ? 0.7 : 0.6);
+  // On a dark page the nest is lit from inside: a deep rim, then the colour, then a bright heart.
+  if (b.dark)
+    return t < 0.55
+      ? mixLab(dusk(colour, 0.75), colour, (t / 0.55) ** 1.2)
+      : mixLab(colour, b.tint, ((t - 0.55) / 0.45) ** 1.3 * 0.75);
+  const pale = mixLab(colour, b.tint, 0.6);
   return t < 0.42
     ? mixLab(pale, colour, t / 0.42)
     : mixLab(
@@ -51,27 +56,38 @@ function nested(b: Brush, colour: Lab, t: number): Lab {
 /** Two-tone pills of different lengths, packed on a slant and cropped by the frame. */
 export function pills(b: Brush): void {
   const width = b.f.range(92, 124);
+  // Sizing the finished pack keeps its layout the family's: another width would deal it afresh.
+  const zoom = 1 + b.drift[3] * 0.3;
   const gap = width * 0.26;
-  const angle = b.f.pick([0, 30, -30, 38, -38]) + b.drift[1] * 14;
-  const reach = Math.hypot(b.w, b.h) / 2 + width;
+  const angle = b.f.pick([0, 30, -30, 38, -38]) + b.drift[1] * 50;
+  const reach = Math.hypot(b.w, b.h) / 2 / 0.7 + width;
   const from = b.f.next() + b.drift[0] * 0.35;
   // Eight colourings, each a run of the palette, light end up or down.
   const paints = Array.from({ length: 8 }, (_, i) => {
     const a = from + i * 0.236;
-    return b.grad([0, 0, 0, width * 3.2], 5, (t) =>
-      b.hue(a + 0.26 * (i % 2 ? 1 - t : t)),
-    );
+    return b.grad([0, 0, 0, width * 3.2], 5, (t) => {
+      const e = i % 2 ? 1 - t : t;
+      const colour = b.hue(a + 0.26 * e);
+      // On a dark page a pill is a light trail: bright at one end, gone at the other.
+      return b.dark ? dusk(colour, e ** 1.3 * 0.85) : colour;
+    });
   });
   const columns = Math.ceil(reach / (width + gap));
   const items: string[] = [];
   let drawn = 0;
   for (let i = -columns; i <= columns; i++) {
     const x = i * (width + gap) - width / 2;
-    let y = -reach * 1.1 - b.f.range(0, width * 4) + b.jig(width * 1.3);
+    let y = -reach * 1.1 - b.f.range(0, width * 4) + b.jig(width * 3);
     while (y < reach) {
       const length = width * b.f.range(2.2, 4.6);
       if (
-        visible(b, angle, x + width / 2, y + length / 2, length / 2 + width / 2)
+        visible(
+          b,
+          angle,
+          (x + width / 2) * zoom,
+          (y + length / 2) * zoom,
+          ((length + width) / 2) * zoom,
+        )
       )
         items.push(
           el("rect", {
@@ -87,15 +103,16 @@ export function pills(b: Brush): void {
       y += length + gap;
     }
   }
-  turned(b, angle, items);
+  turned(b, angle, items, zoom);
 }
 
 /** Capsules sinking in steps towards one end, like wells seen from above. */
 export function capsules(b: Brush): void {
   const width = b.f.range(108, 146);
+  const zoom = 1 + b.drift[3] * 0.35;
   const length = width * b.f.range(2.4, 3.1);
   const gap = width * 0.06;
-  const angle = b.f.pick([0, 90, 28, -28, 35]) + b.drift[1] * 12;
+  const angle = b.f.pick([0, 90, 28, -28, 35]) + b.drift[1] * 55;
   const from = b.f.next() + b.drift[0] * 0.35;
   const steps = 9;
   const kinds = Array.from({ length: 6 }, (_, k) =>
@@ -118,7 +135,7 @@ export function capsules(b: Brush): void {
   );
   const dx = (b.at[0] - b.w / 2) * 0.3;
   const dy = (b.at[1] - b.h / 2 + b.drift[2] * length * 0.5) * 0.5;
-  const reach = Math.hypot(b.w, b.h) / 2 + length;
+  const reach = Math.hypot(b.w, b.h) / 2 / 0.65 + length;
   const items: string[] = [];
   const [nx, ny] = [Math.ceil(reach / width), Math.ceil(reach / length)];
   for (let i = -nx; i <= nx; i++)
@@ -126,10 +143,10 @@ export function capsules(b: Brush): void {
       const x = i * (width + gap) + dx;
       const y = (j + (i % 2 ? 0.5 : 0)) * (length + gap) + dy;
       const kind = cycle(kinds, i * 2 + j * 3 + b.f.int(0, 1));
-      if (visible(b, angle, x, y, length / 2))
+      if (visible(b, angle, x * zoom, y * zoom, (length / 2) * zoom))
         items.push(el("use", { href: `#${kind}`, x: r1(x), y: r1(y) }));
     }
-  turned(b, angle, items);
+  turned(b, angle, items, zoom);
 }
 
 /** The outline of a drop: a circle of radius `r` at the origin drawn out to a round tip at `length`. */
@@ -142,10 +159,10 @@ function drop(r: number, tip: number, length: number): string {
 
 /** Drops locked together head to tail, each a nest of steps closing on its tip. */
 export function petals(b: Brush): void {
-  const row = b.f.range(150, 196);
+  const row = b.f.range(150, 196) * (1 + b.drift[3] * 0.3);
   const r = row * 0.79;
   const length = r * b.f.range(2.4, 2.9);
-  const angle = b.f.range(-30, 30) + b.drift[1] * 22;
+  const angle = b.f.range(-30, 30) + b.drift[1] * 60;
   const from = b.f.next() + b.drift[0] * 0.35;
   const steps = 9;
   const kinds = Array.from({ length: 6 }, (_, k) =>
@@ -189,124 +206,150 @@ export function petals(b: Brush): void {
   turned(b, angle, items);
 }
 
-/** Two wings of overlapping blades around the cover's focal point, the hue turning with them. */
+/** A rosette of overlapping blades around the cover's focal point, the hue turning with them. */
 export function fan(b: Brush): void {
-  const blades = b.f.int(20, 24);
-  const sweep = b.f.range(142, 168);
-  const start = b.f.range(0, 360) + b.drift[1] * 70;
+  const blades = b.f.int(26, 32);
+  const step = 360 / blades;
+  const start = b.f.range(0, 360) + b.drift[1] * 160;
   const from = b.f.next() + b.drift[0] * 0.3;
-  const step = sweep / blades;
-  const length = Math.hypot(b.w, b.h) * b.f.range(0.52, 0.62);
-  const r = length * Math.tan(rad(step * 1.9));
-  const k = length - r;
-  const blade = b.def((id) =>
+  const lobes = b.f.int(2, 3);
+  const length =
+    Math.hypot(b.w, b.h) * (b.f.range(0.46, 0.56) + b.drift[3] * 0.14);
+  const spread = 1.9;
+  // The round end sits at `k`; its radius is the blade's half width there.
+  const k = length / (1 + Math.tan(rad(step * spread)));
+  const r = length - k;
+  const outline = b.def((id) =>
     el("path", {
       id,
       d: `M0 0L${r1(k)} ${r1(-r)}A${r1(r)} ${r1(r)} 0 0 1 ${r1(k)} ${r1(r)}Z`,
     }),
   );
-  const [x, y] = [
-    b.w / 2 + (b.at[0] - b.w / 2) * 0.5,
-    b.h / 2 + (b.at[1] - b.h / 2) * 0.5,
-  ];
-  for (let wing = 0; wing < 2; wing++)
-    for (let i = 0; i < blades; i++) {
-      const t = i / (blades - 1);
-      const colour = b.hue(from + wing * 0.45 + t * 0.75);
-      // Across a blade: shade where the next one lies on it, the colour, a pale edge.
-      const paint = b.grad([k, r, k, -r], 4, (z) =>
-        z < 0.55
-          ? mixLab(deepen(colour, b.dark ? 0.75 : 0.45), colour, z / 0.55)
+  const items = Array.from({ length: blades }, (_, i) => {
+    const t = i / blades;
+    // Once out along the palette and back, so the last blade meets the first.
+    const colour = b.hue(from + t * 2);
+    // Across a blade: shade where the next one lies on it, the colour, a lit edge.
+    const paint = b.grad([k, r, k, -r], 5, (z) =>
+      b.dark
+        ? z < 0.7
+          ? dusk(colour, 0.95 - z * 0.5)
+          : mixLab(
+              dusk(colour, 0.6 * (1 - (z - 0.7) / 0.3)),
+              b.tint,
+              ((z - 0.7) / 0.3) ** 2 * 0.3,
+            )
+        : z < 0.55
+          ? mixLab(deepen(colour, 0.45), colour, z / 0.55)
           : mixLab(colour, b.tint, ((z - 0.55) / 0.45) ** 1.6 * 0.7),
-      );
-      const size = 0.76 + 0.24 * Math.sin(Math.PI * t) ** 0.7;
-      b.add(
-        el("use", {
-          href: `#${blade}`,
-          fill: paint,
-          transform: `translate(${r1(x)} ${r1(y)}) rotate(${r1(start + wing * 180 + i * step)}) scale(${Math.round(size * 1000) / 1000})`,
+    );
+    const size = 0.86 + 0.14 * Math.sin(2 * Math.PI * t * lobes);
+    return el("use", {
+      href: `#${outline}`,
+      fill: paint,
+      transform: `rotate(${r1(i * step)}) scale(${Math.round(size * 1000) / 1000})`,
+    });
+  });
+  // Every blade lies on the one before it, the first on the last too: the first three are
+  // drawn again over the last, up to where the fourth begins. The third goes a little
+  // further than the others, so their cut edges never show.
+  const upTo = (angle: number, ...content: string[]): string => {
+    const clip = b.def((id) =>
+      el(
+        "clipPath",
+        { id },
+        el("rect", {
+          x: r1(-2 * length),
+          y: r1(-2 * length),
+          width: r1(4 * length),
+          height: r1(2 * length),
+          transform: `rotate(${r1(angle)})`,
         }),
-      );
-    }
-}
-
-/** Tall light tubes changing colour along their length, glowing onto the ground. */
-export function bars(b: Brush): void {
-  const count = Math.round((b.w * 0.86) / b.f.range(74, 98));
-  const width = (b.w * 0.86) / count;
-  const [left, top, height] = [b.w * 0.07, b.h * 0.07, b.h * 0.86];
-  const from = b.f.next() + b.drift[0] * 0.35;
-  for (const [x, t] of [
-    [0.15, 0.1],
-    [0.5, 0.5],
-    [0.85, 0.9],
-  ] as const) {
-    const glow = b.hue(from + t);
-    b.fill(
-      b.grad(
-        [x * b.w, b.h / 2, b.w * 0.42],
-        8,
-        () => glow,
-        (z) => (1 - z * z) ** 2 * (b.dark ? 0.6 : 0.45),
       ),
     );
-  }
-  // One cross-section shared by every tube.
+    return el("g", { "clip-path": `url(#${clip})` }, ...content);
+  };
+  const [x, y] = [
+    b.w / 2 + (b.at[0] - b.w / 2) * 0.6 + b.drift[2] * b.w * 0.16,
+    b.h / 2 + (b.at[1] - b.h / 2) * 0.6,
+  ];
+  b.add(
+    el(
+      "g",
+      { transform: `translate(${r1(x)} ${r1(y)}) rotate(${r1(start)})` },
+      ...items,
+      upTo(step * 0.95, ...items.slice(0, 2)),
+      upTo(step * 1.03, ...items.slice(2, 3)),
+    ),
+  );
+}
+
+/** A row of tall light tubes rising and falling in a wave, each one run of colour. */
+export function bars(b: Brush): void {
+  const pitch = b.f.range(84, 112) * (1 + b.drift[3] * 0.3);
+  const width = pitch * 0.72;
+  const half = Math.ceil(b.w / pitch / 2);
+  const from = b.f.next() + b.drift[0] * 0.35;
+  const phase = b.f.range(0, 6.28) + b.drift[1] * 5;
+  const waves = b.f.range(3, 6) * (1 + b.drift[2] * 0.4);
   const sheen = b.def((id) =>
     el(
       "linearGradient",
       { id },
       ...(
         [
-          [0, b.ink, b.dark ? 0.5 : 0.2],
-          [0.22, b.ink, 0],
-          [0.34, b.tint, 0.4],
-          [0.52, b.tint, 0],
-          [0.78, b.ink, 0],
-          [1, b.ink, b.dark ? 0.55 : 0.24],
+          [0, 0],
+          [0.3, b.dark ? 0.35 : 0.5],
+          [0.55, 0],
         ] as const
-      ).map(([offset, colour, opacity]) =>
+      ).map(([offset, opacity]) =>
         el("stop", {
           offset,
-          "stop-color": b.hex([...colour]),
+          "stop-color": b.hex(b.tint),
           "stop-opacity": opacity,
         }),
       ),
     ),
   );
-  for (let i = 0; i < count; i++) {
-    let y = top - height * b.f.range(0, 0.3) + b.jig(height * 0.24);
-    while (y < top + height) {
-      const length = height * b.f.range(0.34, 0.66);
-      const [y1, y2] = [Math.max(y, top), Math.min(y + length, top + height)];
-      const a = from + b.f.next() + b.jig(0.2);
-      const run = b.f.range(0.28, 0.5) * b.f.pick([1, -1]);
-      const up = b.f.int(0, 1) === 1;
-      y += length * 0.985 - width * 0.4;
-      if (y2 - y1 < width * 1.25) continue;
-      const paint = b.grad([0, y1, 0, y2], 7, (z) => {
-        const e = up ? 1 - z : z;
-        const lit = mixLab(
-          b.hue(a + run * z),
-          b.tint,
-          0.8 * Math.max(0, 1 - e * 2.6) ** 1.5,
-        );
-        return deepen(
-          lit,
-          (b.dark ? 0.85 : 0.35) * Math.max(0, e * 1.9 - 0.9) ** 1.3,
-        );
-      });
-      const box = {
-        x: r1(left + i * width),
-        y: r1(y1),
-        width: r1(width),
-        height: r1(y2 - y1),
-        rx: r1(width / 2),
-      };
-      b.add(
-        el("rect", { ...box, fill: paint }),
-        el("rect", { ...box, fill: `url(#${sheen})` }),
-      );
-    }
+  for (let i = -half; i <= half; i++) {
+    const u = 0.5 + (i * pitch) / b.w;
+    const wave = Math.sin(u * waves + phase) + 0.5 * Math.sin(u * 9 - phase);
+    const tall = b.h * (0.56 + 0.2 * wave + b.jig(0.06));
+    const middle = b.h * (0.5 + 0.12 * Math.sin(u * 5 + phase * 0.7));
+    const [y1, y2] = [middle - tall / 2, middle + tall / 2];
+    const a = from + u * 0.9;
+    // Lit at the top; on a dark page it burns down into the ground, on a light one it deepens.
+    const colour = (z: number): Lab => {
+      const c = b.hue(a + z * 0.4);
+      return b.dark
+        ? mixLab(
+            dusk(c, z ** 1.4 * 0.95),
+            b.tint,
+            Math.max(0, 1 - z * 4) ** 1.5 * 0.7,
+          )
+        : mixLab(c, b.tint, Math.max(0, 1 - z * 2) ** 1.5 * 0.6);
+    };
+    const box = {
+      x: r1(b.w / 2 + i * pitch - width / 2),
+      y: r1(y1),
+      width: r1(width),
+      height: r1(tall),
+      rx: r1(width / 2),
+    };
+    b.add(
+      el("circle", {
+        cx: r1(box.x + width / 2),
+        cy: r1(y1 + width / 2),
+        r: r1(width * 1.9),
+        fill: b.grad(
+          [box.x + width / 2, y1 + width / 2, width * 1.9],
+          6,
+          () => b.hue(a),
+          (z) => (1 - z * z) ** 2 * (b.dark ? 0.4 : 0.22),
+        ),
+      }),
+      el("rect", { ...box, fill: b.grad([0, y1, 0, y2], 8, colour) }),
+      el("rect", { ...box, fill: `url(#${sheen})` }),
+    );
   }
 }

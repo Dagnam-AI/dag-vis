@@ -40,7 +40,8 @@ export function coverArt(
   const page =
     theme === "dark" ? at(deepest, 0.14, 0.028) : at(lightest, 0.978, 0.01);
   // Never exactly the same picture twice, even at variation 0.
-  const amount = 0.03 + 0.97 * params.variation;
+  // The curve gives the default (0.35) over half the reach: siblings must be told apart at a glance.
+  const amount = 0.02 + 0.98 * params.variation ** 0.6;
   // An ordered family walks the axes by index; a shuffled item, or a post, draws its place.
   const ordered = count > 1 && seed === undefined;
   const places = createRng(

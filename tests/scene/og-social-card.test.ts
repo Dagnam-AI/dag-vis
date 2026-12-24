@@ -5,6 +5,7 @@ import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
 import { VisError } from "../../src/core/errors.js";
 import { coverSpec } from "../../src/scene/cover.js";
 import { coverLook } from "../../src/scene/cover-look.js";
+import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
 import { ogCard } from "../../src/scene/og-card.js";
 import { textContent } from "../helpers/svg-text.js";
 import {
@@ -15,7 +16,7 @@ import {
 } from "../../src/scene/text-fonts.js";
 import { MAX_TEXT_LENGTH } from "../../src/scene/text.js";
 import { expectGolden } from "../helpers/golden.js";
-import { rasterize } from "../helpers/render.js";
+import { pixelAt, rasterize } from "../helpers/render.js";
 
 const cover = coverSpec({
   family: "tag:ai",
@@ -99,6 +100,32 @@ describe("ogCard social layout with a cover look", () => {
     expect(ogCard(card)).toBe(ogCard(card));
     const { width, height } = rasterize(ogCard(card));
     expect([width, height]).toEqual([1200, 630]);
+  });
+
+  it("stands its bar on the page for a vector look, so the red .AI reads over any colour", () => {
+    for (const look of ART_LOOKS) {
+      const art = coverLook({
+        item: "a",
+        theme: "dark",
+        variant: "banner",
+        look,
+        palette: "ember",
+      });
+      const raster = rasterize(
+        ogCard({ ...input, cover: art }).replace(/<text[\s\S]*?<\/text>/g, ""),
+      );
+      for (const [x, y] of [
+        [2, 530],
+        [300, 578],
+        [1190, 625],
+      ] as const)
+        expect(
+          Math.max(...pixelAt(raster, x, y).slice(0, 3)),
+          look,
+        ).toBeLessThan(30);
+    }
+    // The classic looks and plain gradients keep their picture under the bar.
+    expect(ogCard(card)).not.toContain('y="526" width="1200" height="104"');
   });
 
   it("only takes a dark look, naming cover", () => {

@@ -42,7 +42,18 @@ describe("the soft looks", () => {
     expect(defs.match(/spreadMethod="repeat"/g)).toHaveLength(1);
   });
 
-  it("orbs are two clipped discs", () => {
-    expect(countTag(drawArt(orb).defs, "clipPath")).toBe(2);
+  it("orbs are four balls drawn once and placed many times, never touching", () => {
+    for (const { defs, body } of overSeeds(orb, 12)) {
+      expect(countTag(defs, "circle")).toBe(5);
+      const balls = [
+        ...body.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)/g),
+      ].map((m) => m.slice(1).map(Number) as [number, number, number]);
+      expect(balls.length).toBeGreaterThan(6);
+      expect(balls.length).toBeLessThan(40);
+      balls.forEach(([x, y, r], i) => {
+        for (const [u, v, q] of balls.slice(i + 1))
+          expect(Math.hypot(x - u, y - v)).toBeGreaterThan((r + q) * 100);
+      });
+    }
   });
 });

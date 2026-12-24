@@ -46,21 +46,30 @@ describe("the shape looks", () => {
       }
   });
 
-  it("a fan is two wings of one blade", () => {
-    const { defs, body } = drawArt(fan);
-    expect(countTag(defs, "path")).toBe(1);
-    const blades = countTag(body, "use");
-    expect(blades % 2).toBe(0);
-    expect(blades).toBeGreaterThanOrEqual(40);
+  it("a fan is a closed rosette: its first three blades lie on its last too", () => {
+    for (const { defs, body } of overSeeds(fan, 12)) {
+      expect(countTag(defs, "path")).toBe(1);
+      expect(countTag(defs, "clipPath")).toBe(2);
+      const blades = body.match(/<use [^>]*>/g) ?? [];
+      expect(blades.length).toBeGreaterThanOrEqual(29);
+      expect(blades.slice(-3)).toEqual(blades.slice(0, 3));
+    }
   });
 
-  it("bars stay inside their frame", () => {
-    for (const { body } of overSeeds(bars, 12))
-      for (const [, y = "", h = ""] of body.matchAll(
-        / y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" rx/g,
-      )) {
-        expect(Number(y)).toBeGreaterThanOrEqual(41.9);
-        expect(Number(y) + Number(h)).toBeLessThanOrEqual(558.1);
+  it("bars stand apart, each a halo, a tube and its sheen, of different heights", () => {
+    for (const { body } of overSeeds(bars, 12)) {
+      const tubes = [
+        ...body.matchAll(
+          /x="([\d.-]+)" y="[\d.-]+" width="([\d.]+)" height="([\d.]+)" rx/g,
+        ),
+      ].map((m) => m.slice(1).map(Number) as [number, number, number]);
+      expect(tubes.length).toBe(countTag(body, "circle") * 2);
+      expect(new Set(tubes.map((t) => t[2])).size).toBeGreaterThan(5);
+      for (let i = 2; i < tubes.length; i += 2) {
+        const [x = 0] = tubes[i] ?? [];
+        const [before = 0, width = 0] = tubes[i - 2] ?? [];
+        expect(x - before).toBeGreaterThan(width * 1.2);
       }
+    }
   });
 });

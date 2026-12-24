@@ -4,6 +4,7 @@ import { labHex, labOf } from "../../src/core/color.js";
 import type { Lab } from "../../src/core/color.js";
 import {
   deepen,
+  dusk,
   mixLab,
   paint,
   r1,
@@ -76,6 +77,21 @@ describe("deepen", () => {
     expect(hue(deepen(yellow, 0.8))).toBeLessThan(hue(yellow) - 30);
     for (const c of ["#2255ff", "#00c060"])
       expect(hue(deepen(labOf(c), 0.8))).toBeCloseTo(hue(labOf(c)), 6);
+  });
+});
+
+describe("dusk", () => {
+  it("goes as deep as deepen, and gives a pale colour chroma where deepen leaves it grey", () => {
+    const chroma = ([, a, b]: Lab): number => Math.hypot(a, b);
+    const cream = labOf("#ffe2c2");
+    near(dusk(cream, 0), cream);
+    expect(dusk(cream, 0.7)[0]).toBeCloseTo(deepen(cream, 0.7)[0], 9);
+    expect(chroma(dusk(cream, 0.7))).toBeGreaterThan(
+      3 * chroma(deepen(cream, 0.7)),
+    );
+    // A strong colour needs no help.
+    const red = labOf("#ff0000");
+    near(dusk(red, 0.2), deepen(red, 0.2));
   });
 });
 

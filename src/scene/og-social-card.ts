@@ -182,6 +182,16 @@ export function socialCard(opts: OgCardOptions): string {
   // The bar: a rule, then the wordmark and the address centred on the bar's middle.
   const barTop = SOCIAL.height - SOCIAL.bar;
   const middle = barTop + SOCIAL.bar / 2;
+  // A vector look can be any colour down here, brand red included: the bar stands on the page.
+  if (isCoverLook(cover) && cover.art)
+    parts.push(
+      el("rect", {
+        y: barTop,
+        width: SOCIAL.width,
+        height: SOCIAL.bar,
+        fill: cover.art.page,
+      }),
+    );
   parts.push(
     el("rect", {
       x: SOCIAL.pad,

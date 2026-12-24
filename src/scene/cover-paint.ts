@@ -124,6 +124,17 @@ export function deepen(c: Lab, t: number, floor = 0.16): Lab {
   );
 }
 
+/**
+ * `deepen` for a dark page: a pale colour gains chroma as it goes down, so it glows like an
+ * ember where plain shade would leave it grey or brown.
+ */
+export function dusk(c: Lab, t: number, floor = 0.16): Lab {
+  const [l, a, b] = deepen(c, t, floor);
+  const chroma = Math.max(0.001, Math.hypot(a, b));
+  const k = Math.max(1, (0.17 * Math.min(1, t * 4)) / chroma);
+  return [l, a * k, b * k];
+}
+
 /** A smooth path through points. */
 export function smoothPath(
   points: readonly (readonly [number, number])[],
