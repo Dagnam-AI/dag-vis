@@ -12,3 +12,4 @@ export type {
   AppIconPreset,
   AppIconShape,
 } from "./app-icon-options.js";
+export { THEME, tokensJson } from "./theme.js";

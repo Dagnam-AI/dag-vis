@@ -31,6 +31,7 @@
       "types": "./dist/node/index.d.ts",
       "default": "./dist/node/index.js"
     },
+    "./tokens.json": "./dist/tokens.json",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -42,7 +43,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && mkdir -p dist/node/fonts && cp -R src/node/fonts/. dist/node/fonts/ && node scripts/vendor-muxers.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/write-tokens.mjs && mkdir -p dist/node/fonts && cp -R src/node/fonts/. dist/node/fonts/ && node scripts/vendor-muxers.mjs",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "format": "prettier --write .",

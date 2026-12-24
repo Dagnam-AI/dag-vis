@@ -11,6 +11,7 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ### Added
 
+- Brand: the theme as data. `npm run build` writes `dist/tokens.json` (both themes, radius, fonts, shadows and layers), exported as `@dagnam/vis/tokens.json`.
 - Scenes: fourteen vector cover looks: `mesh`, `sun`, `reeded`, `orb`, `blobs`, `paper`, `ribbons`, `pills`, `capsules`, `petals`, `fan`, `bars`, `rings` and `tubes`. They are plain SVG with no filters, under 40 KB each, and draw alike in browsers and resvg. `COVER_LOOK_INFO` lists every look with its label and group (`soft`, `flow`, `shapes`, `3d`, `classic`). Each has a rendering made for a dark page (dark ground, lit edges, deeper colour) beside its light one. A look's drawing data is `CoverLook.art` (`null` for the five classic looks).
 - Scenes: `palette` on every cover input, one of the thirteen `COVER_PALETTES` (`{ name, label, colors }`). It recolours the classic looks and `coverSpec` too.
 - Scenes: `variation` (0..1, default 0.35) on every cover input: how far the items of a family differ in composition and colour. The items of a family always share a look and a palette; 0 gives almost one picture, the default moves, turns and sizes the drawing enough to tell siblings apart. An ordered item moves by its `index` and by its own `item` key, so two items at one index differ.
