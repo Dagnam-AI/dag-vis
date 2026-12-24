@@ -122,7 +122,10 @@ export interface CoverLook {
   texture: CoverTexture | null;
   /** Present for `variant: "banner"`: the band under the title zone; null when none is needed. */
   scrim: CoverScrim | null;
-  /** Minimum WCAG ratio of the text colour in the title zone, without and with the scrim. */
+  /**
+   * Minimum WCAG ratio of the text colour in the title zone, without and with the scrim. On a
+   * card the two are one number, measured when first read.
+   */
   contrast: { zone: Zone; before: number; after: number };
 }
 

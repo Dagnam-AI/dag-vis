@@ -15,6 +15,9 @@ import type { CoverArt } from "./cover-paint.js";
  */
 const STEPS = [0.618034, 0.754878, 0.56984, 0.414214] as const;
 
+/** The part of an axis an ordered item's own key moves it by: enough to tell two lesson ones apart. */
+const OWN = 0.5;
+
 const frac = (v: number): number => v - Math.floor(v);
 
 /** `lab`'s hue at the given lightness and chroma, as hex. */
@@ -42,15 +45,18 @@ export function coverArt(
   // Never exactly the same picture twice, even at variation 0.
   // The curve gives the default (0.35) over half the reach: siblings must be told apart at a glance.
   const amount = 0.02 + 0.98 * params.variation ** 0.6;
-  // An ordered family walks the axes by index; a shuffled item, or a post, draws its place.
+  // An ordered family walks the axes by index, each item a little off the walk by its own key
+  // (one family may hold many chapters); a shuffled item, or a post, draws its whole place.
   const ordered = count > 1 && seed === undefined;
-  const places = createRng(
-    fnv1a32(`drift:${ordered ? params.familyKey : params.itemKey}`),
-  );
-  const step = ordered ? Math.min(Math.max(index, 0), count - 1) : 0;
-  const drift = STEPS.map(
-    (s) => (2 * frac(places.next() + step * s) - 1) * amount,
-  ) as CoverArt["drift"];
+  const places = (key: string) => createRng(fnv1a32(`drift:${key}`));
+  const [family, item] = [places(params.familyKey), places(params.itemKey)];
+  const step = Math.min(Math.max(index, 0), count - 1);
+  const drift = STEPS.map((s) => {
+    const place = ordered
+      ? frac(family.next() + step * s + OWN * item.next())
+      : item.next();
+    return (2 * place - 1) * amount;
+  }) as CoverArt["drift"];
   const palette = { ...palettePaint(labs, theme), base: page };
   const [x, y] = params.anchor.map(round) as [number, number];
   return {

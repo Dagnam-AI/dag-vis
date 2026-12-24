@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
+import { coverSvg } from "../../src/scene/cover-svg.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import { coverParams } from "../../src/scene/cover.js";
 import { coverLook } from "../../src/scene/cover-look.js";
@@ -353,5 +354,23 @@ describe("coverLook: palette and variation", () => {
       expect(l.spec.kind).toBe("layers");
       expect(l.palette.base).toBe(l.art?.page);
     }
+  });
+
+  it("keeps the anchor inside the box: region 2 at variation 1 jitters past its edge", () => {
+    const seeds = Array.from({ length: 60 }, (_, i) => `post-${i}`);
+    const anchors = seeds.map((item) => {
+      const input = {
+        item,
+        theme: "dark",
+        variant: "card",
+        region: 2,
+        variation: 1,
+      } as const;
+      expect(() => coverSvg({ ...input, look: "sun" })).not.toThrow();
+      return coverParams(input).anchor;
+    });
+    // [84, 20] with 8 / 0.35 of jitter reaches 106.9 and -2.9 unclamped.
+    expect(Math.max(...anchors.map(([x]) => x))).toBe(100);
+    expect(Math.min(...anchors.map(([, y]) => y))).toBe(0);
   });
 });

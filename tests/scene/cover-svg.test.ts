@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
+import { paintArt } from "../../src/scene/cover-art.js";
 import { coverLook } from "../../src/scene/cover-look.js";
 import {
   COVER_LOOKS,
@@ -14,6 +15,9 @@ import { coverSvg, coverSvgParts } from "../../src/scene/cover-svg.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
 import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";
+
+// The real thing, counted.
+vi.mock("../../src/scene/cover-art.js", { spy: true });
 
 const base = {
   item: "calculus",
@@ -95,6 +99,49 @@ describe("coverSvg: every look", () => {
       2,
     );
     expect(Math.max(r, g, b)).toBeLessThan(60);
+  });
+});
+
+describe("coverSvg: a look already built", () => {
+  it("draws the same bytes as its input, for every look, theme and variant", () => {
+    for (const look of COVER_LOOKS)
+      for (const theme of ["dark", "light"] as const)
+        for (const variant of ["card", "banner"] as const) {
+          const input = { ...base, theme, variant, look };
+          const opts = { idPrefix: "x" };
+          expect(coverSvg(coverLook(input), opts)).toBe(coverSvg(input, opts));
+        }
+  });
+
+  it("a card paints its art once, and measures its contrast only when asked, once", () => {
+    const paints = vi.mocked(paintArt);
+    paints.mockClear();
+    const input = {
+      ...base,
+      theme: "dark",
+      variant: "card",
+      look: "rings",
+    } as const;
+    coverSvg(input);
+    expect(paints).toHaveBeenCalledTimes(1);
+    const look = coverLook(input);
+    expect(paints).toHaveBeenCalledTimes(1);
+    coverSvg(look);
+    expect(paints).toHaveBeenCalledTimes(2);
+    expect(look.contrast.before).toBeGreaterThan(1);
+    expect(look.contrast.after).toBe(look.contrast.before);
+    expect(paints).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects a forged look, naming the field", () => {
+    const look = coverLook({
+      ...base,
+      theme: "dark",
+      variant: "card",
+      look: "sun",
+    });
+    const forged = { ...look, params: { ...look.params, anchor: [0, 101] } };
+    expect(() => coverSvg(forged as CoverLook)).toThrow(/^params\.anchor\[1\]/);
   });
 });
 

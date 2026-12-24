@@ -101,6 +101,36 @@ describe("light and dark", () => {
 });
 
 describe("a series", () => {
+  it(
+    "two items at the same index differ, in every look: lesson 1 of two chapters is not one picture",
+    { timeout: 60_000 },
+    () => {
+      for (const look of ART_LOOKS) {
+        const lesson = (chapter: number, variation?: number) =>
+          input({
+            look,
+            item: `course/chapter-${chapter}/lesson-1`,
+            family: "course",
+            index: 0,
+            count: 6,
+            ...(variation === undefined ? {} : { variation }),
+          });
+        const chapters = [1, 2, 3, 4, 5];
+        expect(
+          new Set(chapters.map((c) => coverSvg(lesson(c, 0)))).size,
+          look,
+        ).toBe(chapters.length);
+        const first = pixels(lesson(1));
+        for (const c of chapters.slice(1))
+          expect(apart(first, pixels(lesson(c))), look).toBeGreaterThan(4);
+        // Still one series: the family's look, palette and layout.
+        const [a, b] = [coverLook(lesson(1)), coverLook(lesson(2))];
+        expect(b.params.palette).toBe(a.params.palette);
+        expect(b.art?.seed).toBe(a.art?.seed);
+      }
+    },
+  );
+
   const member = (
     look: (typeof ART_LOOKS)[number],
     index: number,

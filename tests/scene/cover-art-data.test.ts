@@ -57,10 +57,10 @@ describe("coverArt", () => {
       for (const [j, b] of list.entries())
         if (j > i) expect(gap(a, b), `${i} ${j}`).toBeGreaterThan(0.1);
     });
-    // The place depends on the index, not on the slug; an index out of range is clamped.
+    // The slug moves the place too; an index out of range is clamped.
     const at = (item: string, index: number) =>
       art({ item, family: "f", index, count: 5 }).drift;
-    expect(at("x", 2)).toEqual(at("y", 2));
+    expect(at("x", 2)).not.toEqual(at("y", 2));
     expect(at("x", 99)).toEqual(at("x", 4));
     expect(at("x", -1)).toEqual(at("x", 0));
   });

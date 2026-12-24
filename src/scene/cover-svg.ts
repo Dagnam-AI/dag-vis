@@ -8,6 +8,7 @@ import { paintArt } from "./cover-art.js";
 import { BANNER_SIZE, CARD_SIZE, SCRIM_SOLID } from "./cover-contrast.js";
 import { coverLook } from "./cover-look.js";
 import { assertLook } from "./cover-validate.js";
+import { isCoverLook } from "./cover-look-types.js";
 import type {
   CoverLook,
   CoverLookInput,
@@ -157,13 +158,14 @@ export function coverSvgParts(
 /**
  * The whole cover as one standalone `<svg>` (`preserveAspectRatio` slice, so it fills a
  * box of any shape): the look's gradient, its masked texture, the scrim of a banner and
- * the grain. Deterministic, and well under 40 KB.
+ * the grain. Deterministic, and well under 40 KB. Pass the `coverLook(...)` you already have
+ * instead of its input to save building it again: the bytes are the same.
  */
 export function coverSvg(
-  input: CoverLookInput,
+  cover: CoverLookInput | CoverLook,
   opts: CoverSvgOptions = {},
 ): string {
-  const look = coverLook(input);
+  const look = isCoverLook(cover) ? cover : coverLook(cover);
   const size = parseSize(
     "size",
     opts.size ?? (look.variant === "banner" ? BANNER_SIZE : CARD_SIZE),

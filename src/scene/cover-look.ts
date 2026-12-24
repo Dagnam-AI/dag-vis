@@ -17,7 +17,7 @@ import type { CoverParams, Parsed } from "./cover.js";
 import {
   BANNER_SIZE,
   BANNER_ZONE,
-  CARD_SIZE,
+  coverContrast,
   scrimFor,
 } from "./cover-contrast.js";
 import { ART_LOOKS, isClassicLook } from "./cover-look-types.js";
@@ -409,7 +409,6 @@ export function coverLook(input: CoverLookInput): CoverLook {
     ? { ...classic(name, params, parsed), art: null }
     : { ...coverArt(params, parsed), texture: null };
   const { theme, variant } = parsed;
-  const banner = variant === "banner";
   const bare: CoverLook = {
     look: name,
     theme,
@@ -419,12 +418,24 @@ export function coverLook(input: CoverLookInput): CoverLook {
     scrim: null,
     contrast: { zone: BANNER_ZONE, before: 0, after: 0 },
   };
-  const size = banner ? BANNER_SIZE : CARD_SIZE;
-  const { scrim, before, after } = scrimFor(bare, BANNER_ZONE, size);
+  if (variant === "banner") {
+    const { scrim, ...ratios } = scrimFor(bare, BANNER_ZONE, BANNER_SIZE);
+    return { ...bare, scrim, contrast: { zone: BANNER_ZONE, ...ratios } };
+  }
+  // A card has no scrim to solve, and measuring means painting: only when the ratio is read.
+  let measured: number | undefined;
+  const ratio = (): number => (measured ??= coverContrast(bare));
   return {
     ...bare,
-    scrim: banner ? scrim : null,
-    contrast: { zone: BANNER_ZONE, before, after: banner ? after : before },
+    contrast: {
+      zone: BANNER_ZONE,
+      get before() {
+        return ratio();
+      },
+      get after() {
+        return ratio();
+      },
+    },
   };
 }
 
