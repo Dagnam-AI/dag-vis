@@ -7,7 +7,14 @@ import {
   orDefault,
 } from "../core/validate.js";
 import type { GlowsSpec } from "../gradient/index.js";
+import { isClassicLook, parseLookName } from "./cover-look-types.js";
 import type { CoverLookName } from "./cover-look-types.js";
+import {
+  COVER_PALETTES,
+  cycle,
+  paletteLabs,
+  parsePaletteName,
+} from "./cover-palettes.js";
 
 /**
  * Generated covers for blog posts and course lessons: one deterministic look per FAMILY
@@ -29,7 +36,11 @@ export interface CoverInput {
   /** The editor's choices: `null` or omitted means derive as usual. */
   /** Replaces the item key (and the family key when there is no family). */
   seed?: string | null;
-  /** Hue offset from brand red in degrees, clamped to -15..15; replaces the family drift. */
+  /** A `COVER_PALETTES` name. Derived from the family; a pinned classic look defaults to `"ember"`. */
+  palette?: string | null;
+  /** How far a family's items differ, clamped to 0..1: near-identical to clearly different. Default 0.35. */
+  variation?: number | null;
+  /** Turns the palette's hues, in degrees, clamped to -180..180; replaces the family drift. */
   hue?: number | null;
   /** An index into the five anchor regions, rounded and clamped to 0..4. */
   region?: number | null;
@@ -40,9 +51,9 @@ export interface CoverInput {
 /** The editor's choices alone: what a stored cover spec carries, before `item`, `theme` and `variant` join it. */
 export type CoverChoices = Pick<
   CoverInput,
-  "family" | "seed" | "hue" | "region" | "intensity"
+  "family" | "seed" | "palette" | "variation" | "hue" | "region" | "intensity"
 > & {
-  /** Pins a look (`coverLook` reads it; `coverSpec` ignores it); `null` or omitted derives it. */
+  /** Pins a look; `null` or omitted derives it. `coverSpec` reads only its default palette. */
   look?: CoverLookName | null;
 };
 
@@ -77,6 +88,9 @@ export interface CoverParams {
   intensity: number;
   /** The anchor region in use, 0..4: the family's, or the editor's `region`. */
   regionIndex: number;
+  /** The palette in use: `palette`, else the family's. */
+  palette: string;
+  variation: number;
   /** The item's hue in degrees from brand red. */
   hueOffset: number;
   /** What the family's draws are seeded from: `family`, else the item key. */
@@ -88,10 +102,13 @@ export interface CoverParams {
 /** Brand red `#ef4444` as an OKLCH hue (HSL's hue steps are uneven around red). */
 export const BRAND_HUE = 25.3;
 /** The ranges `coverSpec` clamps to, and `parseCoverInput` enforces. */
-export const HUE_RANGE = [-15, 15] as const;
+export const HUE_RANGE = [-180, 180] as const;
+export const VARIATION_RANGE = [0, 1] as const;
+/** The `variation` at which siblings differ by exactly the spreads below. */
+export const DEFAULT_VARIATION = 0.35;
 export const INTENSITY_RANGE = [0.6, 1.4] as const;
 export const FAMILY_HUE_DRIFT = 15;
-/** An ordered family's items spread this many degrees either way, by index. */
+/** An ordered family's items spread this many degrees either way, by index (at the default variation). */
 export const ITEM_HUE_SPREAD = 6;
 /** An item's anchor jitter, in percent of the box, either way. */
 const ITEM_JITTER = 8;
@@ -169,12 +186,17 @@ export interface Parsed {
   theme: "light" | "dark";
   variant: "card" | "banner";
   seed: string | undefined;
+  look: CoverLookName | undefined;
+  palette: string | undefined;
+  variation: number | undefined;
   hue: number | undefined;
   region: number | undefined;
   intensity: number | undefined;
 }
 
-export function parse(input: CoverInput): Parsed {
+type Input = CoverInput & Pick<CoverChoices, "look">;
+
+export function parse(input: Input): Parsed {
   assertOptions(input);
   const o = input as unknown as Record<string, unknown>;
   const item = text("item", o.item, true);
@@ -192,6 +214,9 @@ export function parse(input: CoverInput): Parsed {
     variant: oneOf("variant", o.variant, ["card", "banner"]),
     // An empty seed is "no seed" (the stored form of a cleared editor field).
     seed: seed === "" ? undefined : seed,
+    look: parseLookName(o.look),
+    palette: parsePaletteName(o.palette),
+    variation: choice("variation", o.variation),
     hue: choice("hue", o.hue),
     region: choice("region", o.region),
     intensity: choice("intensity", o.intensity),
@@ -202,13 +227,20 @@ export function parse(input: CoverInput): Parsed {
  * The numbers behind a cover: what the family fixes and what the item moves. Exported
  * from this module for the tests only; the barrels do not carry it.
  */
-export function coverParams(input: CoverInput): CoverParams {
+export function coverParams(input: Input): CoverParams {
   return derive(parse(input));
 }
 
 export function derive(p: Parsed): CoverParams {
   const itemKey = p.seed ?? p.item;
-  const fromFamily = createRng(fnv1a32(p.family ?? itemKey));
+  const familyKey = p.family ?? itemKey;
+  const variation =
+    p.variation === undefined
+      ? DEFAULT_VARIATION
+      : clamp(p.variation, ...VARIATION_RANGE);
+  // Scales every item-level spread; exactly 1 at the default.
+  const k = variation / DEFAULT_VARIATION;
+  const fromFamily = createRng(fnv1a32(familyKey));
   const fromItem = createRng(fnv1a32(itemKey));
   const banner = p.variant === "banner";
 
@@ -234,15 +266,24 @@ export function derive(p: Parsed): CoverParams {
     p.count > 1
       ? familyHue +
         ((2 * clamp(p.index, 0, p.count - 1)) / (p.count - 1) - 1) *
-          ITEM_HUE_SPREAD
+          (ITEM_HUE_SPREAD * k)
       : p.family && p.family !== p.item
-        ? familyHue + fromItem.range(-ITEM_HUE_SPREAD, ITEM_HUE_SPREAD)
+        ? familyHue + fromItem.range(-ITEM_HUE_SPREAD * k, ITEM_HUE_SPREAD * k)
         : familyHue;
   const anchor: [number, number] = [
-    region[0] + fromItem.range(-ITEM_JITTER, ITEM_JITTER),
-    region[1] + fromItem.range(-ITEM_JITTER, ITEM_JITTER),
+    clamp(
+      region[0] + fromItem.range(-ITEM_JITTER * k, ITEM_JITTER * k),
+      0,
+      100,
+    ),
+    clamp(
+      region[1] + fromItem.range(-ITEM_JITTER * k, ITEM_JITTER * k),
+      0,
+      100,
+    ),
   ];
-  const scale = 1 + fromItem.range(-ITEM_RADIUS_NUDGE, ITEM_RADIUS_NUDGE);
+  const scale =
+    1 + fromItem.range(-ITEM_RADIUS_NUDGE * k, ITEM_RADIUS_NUDGE * k);
   return {
     familyHue,
     hue,
@@ -254,31 +295,65 @@ export function derive(p: Parsed): CoverParams {
     intensity:
       p.intensity === undefined ? 1 : clamp(p.intensity, ...INTENSITY_RANGE),
     regionIndex: regionKey,
+    palette:
+      p.palette ??
+      (p.look !== undefined && isClassicLook(p.look)
+        ? "ember"
+        : createRng(fnv1a32(`palette:${familyKey}`)).pick(COVER_PALETTES).name),
+    variation,
     hueOffset: hue - BRAND_HUE,
-    familyKey: p.family ?? itemKey,
+    familyKey,
     itemKey,
   };
 }
+
+/**
+ * How far this cover turns its palette, in degrees: the family's drift (or the editor's
+ * `hue`) plus twice the item's nudge, because a many-coloured picture hides a small one.
+ */
+export const paletteTurn = (p: CoverParams): number =>
+  p.familyHue - BRAND_HUE + 2 * (p.hue - p.familyHue);
+
+/** The `L C H` hues and chromas of the two glows: the cover's red, or two of the palette's colours. */
+function glowTones(p: CoverParams, chroma: number): [Tone, Tone] {
+  if (p.palette === "ember")
+    return [
+      [chroma, p.hue],
+      [chroma, p.hue],
+    ];
+  const labs = paletteLabs(p.palette, paletteTurn(p), 1);
+  const tone = (i: 1 | 2): Tone => {
+    const [, a, b] = cycle(labs, i);
+    return [
+      Math.min(chroma, round(Math.hypot(a, b))),
+      ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360,
+    ];
+  };
+  return [tone(2), tone(1)];
+}
+type Tone = [chroma: number, hue: number];
 
 /**
  * A cover as layers: the item's main glow, then a fainter echo opposite it (mirrored, so
  * it moves with the family too), on the theme's base. Hue and alpha in the colour strings
  * are rounded to 2 decimals.
  */
-export function coverLayers(input: CoverInput): CoverLayers {
+export function coverLayers(input: Input): CoverLayers {
   const parsed = parse(input);
-  const { hue, anchor, radius, intensity } = derive(parsed);
+  const params = derive(parsed);
+  const { anchor, radius, intensity } = params;
   const glow = GLOW[parsed.theme];
-  const colour = (alpha: number): string =>
-    `oklch(${glow.lightness} ${glow.chroma} ${round(hue)} / ${round(alpha * intensity)})`;
+  const [main, echo] = glowTones(params, glow.chroma);
+  const colour = ([chroma, hue]: Tone, alpha: number): string =>
+    `oklch(${glow.lightness} ${chroma} ${round(hue)} / ${round(alpha * intensity)})`;
   return {
     base: BASE[parsed.theme],
     glows: [
-      { size: radius, at: anchor, colour: colour(glow.alpha) },
+      { size: radius, at: anchor, colour: colour(main, glow.alpha) },
       {
         size: [radius[0] * 0.7, radius[1] * 0.7],
         at: [100 - anchor[0], 100 - anchor[1]],
-        colour: colour(glow.alpha * 0.35),
+        colour: colour(echo, glow.alpha * 0.35),
       },
     ],
   };
@@ -289,7 +364,7 @@ export function coverLayers(input: CoverInput): CoverLayers {
  * glows come in paint order (echo first, so the main glow is on top). Pass
  * a `size` on the result's spread (`{ ...coverSpec(i), size }`) to size the SVG output.
  */
-export function coverSpec(input: CoverInput): GlowsSpec {
+export function coverSpec(input: Input): GlowsSpec {
   const { base, glows } = coverLayers(input);
   return {
     kind: "glows",

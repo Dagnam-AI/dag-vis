@@ -7,14 +7,20 @@ import { assertSpecBudget } from "../../src/gradient/spec.js";
 import { coverParams, fnv1a32 } from "../../src/scene/cover.js";
 import { TARGET_RATIO } from "../../src/scene/cover-contrast.js";
 import { pickLook, coverLook } from "../../src/scene/cover-look.js";
-import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import { ART_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import type { GradientSpec } from "../../src/gradient/index.js";
 import type {
   CoverLook,
   CoverLookInput,
 } from "../../src/scene/cover-look-types.js";
 import { expectGolden } from "../helpers/golden.js";
-import { FAMILY, SEEDS, manySeeds } from "../helpers/cover-seeds.js";
+import {
+  CLASSIC_LOOKS,
+  FAMILY,
+  SEEDS,
+  manySeeds,
+} from "../helpers/cover-seeds.js";
 
 const THEMES = ["dark", "light"] as const;
 const VARIANTS = ["card", "banner"] as const;
@@ -41,13 +47,17 @@ describe("pickLook: the look a family gets", () => {
     expect(COVER_LOOKS).toContain(pickLook("tag:ml"));
   });
 
-  it("follows the weights 35/25/15/15/10 over 4000 family keys", () => {
-    const counts = Object.fromEntries(COVER_LOOKS.map((l) => [l, 0]));
-    for (let i = 0; i < 4000; i++) counts[pickLook(`family-${i}`)]! += 1;
-    const share = COVER_LOOKS.map((l) => (counts[l]! / 4000) * 100);
-    [35, 25, 15, 15, 10].forEach((want, i) => {
-      expect(Math.abs(share[i]! - want)).toBeLessThan(2.5);
-    });
+  it("is any vector look, each as likely, and never a classic one, over 4200 family keys", () => {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 4200; i++) {
+      const look = pickLook(`family-${i}`);
+      counts.set(look, (counts.get(look) ?? 0) + 1);
+    }
+    expect([...counts.keys()].sort()).toEqual([...ART_LOOKS].sort());
+    for (const [look, n] of counts) {
+      expect(n, look).toBeGreaterThan(220);
+      expect(n, look).toBeLessThan(380);
+    }
   });
 });
 
@@ -84,11 +94,11 @@ describe("coverLook: which look", () => {
     expect(coverLook({ ...base }).look).toBe(pickLook("solo"));
   });
 
-  it("rejects a look that is not one of the five, naming cover.look", () => {
+  it("rejects a look that is not listed, naming cover.look", () => {
     for (const look of ["nope", 1, ""])
       expect(() =>
         coverLook({ item: "a", theme: "dark", variant: "card", look } as never),
-      ).toThrow(/^cover\.look: expected one of ember/);
+      ).toThrow(/^cover\.look: expected one of mesh/);
   });
 
   it("rejects what coverSpec rejects", () => {
@@ -122,6 +132,7 @@ describe("coverLook: the picture", () => {
     const { anchor: derived, ...want } = coverParams({
       ...input,
       theme: "light",
+      look: "ember",
     });
     expect(rest).toEqual(want);
     expect(anchor).not.toEqual(derived);
@@ -150,7 +161,7 @@ describe("coverLook: the picture", () => {
       theme: "dark" | "light",
       look: (typeof COVER_LOOKS)[number],
     ): number => layersOf(coverLook({ ...input, theme, look })).length;
-    for (const look of COVER_LOOKS)
+    for (const look of CLASSIC_LOOKS)
       expect(count("dark", look)).toBe(count("light", look) + 1);
   });
 
@@ -421,13 +432,13 @@ describe("coverLook: the lessons of a chapter are not duplicates", () => {
   );
 
   it(
-    "holds for every look in both themes, for 2 chapters of each size",
+    "holds for every classic look in both themes, for 2 chapters of each size",
     { timeout: 60_000 },
     () => {
       for (const count of SIZES)
         for (let f = 0; f < 2; f++)
           for (const theme of THEMES)
-            for (const look of COVER_LOOKS)
+            for (const look of CLASSIC_LOOKS)
               distinct(
                 chapter(count, theme, look, `course:ch-${f}`),
                 `${look} ${count} ${theme} ch-${f}`,
@@ -493,6 +504,92 @@ describe("coverLook: the lessons of a chapter are not duplicates", () => {
   });
 });
 
+describe("coverLook: palette and variation", () => {
+  const base = { theme: "dark", variant: "card" } as const;
+
+  it("a family shares its look and palette, and its items differ", () => {
+    const items = Array.from({ length: 6 }, (_, index) =>
+      coverLook({ ...base, item: `i${index}`, family: "f", index, count: 6 }),
+    );
+    expect(new Set(items.map((l) => l.look)).size).toBe(1);
+    expect(new Set(items.map((l) => l.params.palette)).size).toBe(1);
+    expect(new Set(items.map((l) => JSON.stringify(l.art))).size).toBe(6);
+  });
+
+  it("many families take every palette", () => {
+    const taken = new Set(
+      Array.from(
+        { length: 400 },
+        (_, i) => coverLook({ ...base, item: `p${i}` }).params.palette,
+      ),
+    );
+    expect(taken.size).toBe(COVER_PALETTES.length);
+  });
+
+  it("a pinned classic look keeps ember unless a palette is pinned", () => {
+    for (const look of CLASSIC_LOOKS) {
+      const plain = coverLook({ ...base, item: "a", look });
+      expect(plain.params.palette).toBe("ember");
+      expect(plain.art).toBeNull();
+      expect(coverLook({ ...base, item: "a", look, palette: "ember" })).toEqual(
+        plain,
+      );
+      const blue = coverLook({ ...base, item: "a", look, palette: "cobalt" });
+      const [r, , b] = rgb(blue.palette.accent);
+      expect(b, look).toBeGreaterThan(r);
+    }
+  });
+
+  it("the editor's hue turns a classic look out of its red band", () => {
+    const accent = (hue: number): string =>
+      coverLook({ ...base, item: "a", look: "ember", hue }).palette.accent;
+    const [r, g] = rgb(accent(120));
+    expect(g).toBeGreaterThan(r);
+    const lesson = (hue: number): string =>
+      coverLook({
+        ...base,
+        item: "a",
+        family: "f",
+        count: 4,
+        look: "ember",
+        hue,
+      }).palette.accent;
+    expect(rgb(lesson(120))[1]).toBeGreaterThan(rgb(lesson(120))[0]);
+  });
+
+  it("a wide variation keeps an ordered classic family inside its band", () => {
+    const last = coverLook({
+      ...base,
+      item: "a",
+      family: "f",
+      index: 4,
+      count: 5,
+      look: "ember",
+      variation: 1,
+    });
+    const usual = coverLook({
+      ...base,
+      item: "a",
+      family: "f",
+      index: 4,
+      count: 5,
+      look: "ember",
+    });
+    expect(last.palette.accent).toBe(usual.palette.accent);
+    expect(last.params.anchor).not.toEqual(usual.params.anchor);
+  });
+
+  it("a vector look carries its drawing data, a plain glow as the CSS stand-in and no texture", () => {
+    for (const look of ART_LOOKS) {
+      const l = coverLook({ ...base, item: "a", look });
+      expect(l.art?.colors).toHaveLength(6);
+      expect(l.texture).toBeNull();
+      expect(l.spec.kind).toBe("layers");
+      expect(l.palette.base).toBe(l.art?.page);
+    }
+  });
+});
+
 describe("coverLook: scrim and contrast", () => {
   it("a card has no scrim; a banner has one only when the picture needs it", () => {
     for (const s of manySeeds(24))
@@ -552,7 +649,7 @@ describe("coverLook: the six verification seeds", () => {
   it("match the pinned vectors (UPDATE_GOLDENS=1 regenerates them)", () => {
     const cases = SEEDS.flatMap((s) =>
       THEMES.flatMap((theme) =>
-        COVER_LOOKS.map((look) => {
+        CLASSIC_LOOKS.map((look) => {
           const l = coverLook({ ...s, theme, look, variant: "banner" });
           return {
             input: { ...s, theme, look },

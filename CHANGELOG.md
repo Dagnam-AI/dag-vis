@@ -7,15 +7,24 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
-### Changed
-
-- Brand: the `store` app-icon preset draws the mark at 0.78 of the tile (was 0.6): the mark spans about 76% of the width, in line with the apple-touch and PWA icons (75% to 80%), and still sits inside a circular crop.
+## [0.3.0] - 2026-12-24
 
 ### Added
 
+- Scenes: fourteen vector cover looks: `mesh`, `sun`, `reeded`, `orb`, `blobs`, `paper`, `ribbons`, `pills`, `capsules`, `petals`, `fan`, `bars`, `rings` and `tubes`. They are plain SVG with no filters, under 40 KB each, and draw alike in browsers and resvg. `COVER_LOOK_INFO` lists every look with its label and group (`soft`, `flow`, `shapes`, `3d`, `classic`). A look's drawing data is `CoverLook.art` (`null` for the five classic looks).
+- Scenes: `palette` on every cover input, one of the thirteen `COVER_PALETTES` (`{ name, label, colors }`). It recolours the classic looks and `coverSpec` too.
+- Scenes: `variation` (0..1, default 0.35) on every cover input: how far the items of a family differ in composition and colour. The items of a family always share a look and a palette.
+- Scenes: `parseCoverInput`, `parseCoverChoices` and `CoverChoices` take `palette` and `variation`. The types `CoverLookInfo`, `CoverLookGroup`, `CoverPaletteInfo` and `CoverArt` are exported.
 - Brand: `appIconSvg` options `preset`, `shape` (`squircle` default, `rounded`, `circle`, `square`), `cornerRadius` (0..0.5 of the plate side, `rounded` only, default 0.22; any other shape throws), `margin` (0..0.4 of the canvas, default 100/1024), `markScale` (0.2..0.9 of the plate side, default 480/824), `flat` (no sheen, no hairline) and `opaque` (declares no transparent pixel: needs `shape: "square"`, `margin: 0` and an opaque background when set explicitly; a preset's own `opaque` just stops applying when its shape or margin is overridden, so `{ preset: "store", shape: "circle" }` is a plain circle). `APP_ICON_PRESETS` is the one table of presets (deep-frozen, with `APP_ICON_SHAPES`): `macos` (today's icon and still the default, byte-identical), `store` (full-bleed opaque flat square for Google and GitHub logos and app-store uploads), `maskable` (the same with the mark inside the 80% PWA safe zone) and `round` (a flat circle for avatars). Explicit options override the preset. Also exported: `APP_ICON_SHAPES` and the `AppIconPreset`, `AppIconShape`, `AppIconLook` and `AppIconLookOptions` types.
 - Node: `appIcon` takes the same options plus `sizes` (PNG sides, integers 16..1024, written ascending; default the seven it always wrote). `sizes` takes at most 16 entries. `app-icon.icns` is written only for the `macos` look (the default preset) and only when the sizes include all seven default ones. `appIcon` rejects a `size` option (the master is always 1024 units). `appIconFiles({ sizes?, preset? })` lists the files for given sizes and preset; `APP_ICON_FILES` stays the default list.
 - CLI: `dag-vis app-icon` takes `--preset`, `--shape`, `--corner-radius`, `--margin`, `--mark-scale`, `--flat`, `--opaque` and `--sizes 120,512`.
+
+### Changed
+
+- Scenes: a cover with no pinned `look` now gets one of the vector looks, and one with no pinned `palette` a palette from its family, so automatic covers (`coverLook`, `coverSvg`, `coverField`, and the colours of `coverSpec` and `coverLayers`) look different from 0.2.0. Pin `look` to a classic one, or `palette: "ember"` for `coverSpec`, to keep the old picture: those are byte-identical.
+- Scenes: `hue` runs over -180..180 degrees (was -15..15). A value inside the old range gives a classic look the same picture as before; one that used to be clamped now turns further.
+- Scenes: `COVER_LOOKS` lists the vector looks first and the classic five last.
+- Brand: the `store` app-icon preset draws the mark at 0.78 of the tile (was 0.6): the mark spans about 76% of the width, in line with the apple-touch and PWA icons (75% to 80%), and still sits inside a circular crop.
 
 ## [0.2.0] - 2026-11-02
 

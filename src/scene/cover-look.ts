@@ -1,49 +1,43 @@
 import { createRng } from "../core/rng.js";
 import type { GlowPoint, GradientSpec } from "../gradient/index.js";
 import type { PatternSpec } from "../pattern/index.js";
+import { coverArt } from "./cover-art-data.js";
 import {
   BRAND_HUE,
   FAMILY_HUE_DRIFT,
   ITEM_HUE_SPREAD,
   derive,
   fnv1a32,
+  DEFAULT_VARIATION,
+  paletteTurn,
   parse,
   round,
 } from "./cover.js";
-import type { CoverParams } from "./cover.js";
+import type { CoverParams, Parsed } from "./cover.js";
 import {
   BANNER_SIZE,
   BANNER_ZONE,
   CARD_SIZE,
   scrimFor,
 } from "./cover-contrast.js";
-import { parseLookName } from "./cover-look-types.js";
+import { ART_LOOKS, isClassicLook } from "./cover-look-types.js";
 import type {
+  ArtLookName,
+  ClassicLookName,
   CoverLook,
   CoverLookInput,
-  CoverLookName,
   CoverPalette,
   CoverTexture,
 } from "./cover-look-types.js";
-import { coverPalette, withA } from "./cover-palette.js";
+import { coverPalette, palettePaint, withA } from "./cover-palette.js";
+import { paletteLabs } from "./cover-palettes.js";
 
 /**
- * Where each look's share of a 0..100 roll ends, in percent (ember 35, aurora 25, contour
- * 15, silk 15); halftone takes the remaining 10.
+ * The look a family gets when none is pinned: one of the vector looks, each as likely, from
+ * its own random stream, so `coverParams` draws are untouched.
  */
-const CUTS: readonly (readonly [CoverLookName, number])[] = [
-  ["ember", 35],
-  ["aurora", 60],
-  ["contour", 75],
-  ["silk", 90],
-];
-
-/** The look a family gets when none is pinned: its own random stream, so `coverParams` draws are untouched. */
-export function pickLook(familyKey: string): CoverLookName {
-  const roll = createRng(fnv1a32(`look:${familyKey}`)).next() * 100;
-  for (const [name, upTo] of CUTS) if (roll < upTo) return name;
-  return "halftone";
-}
+export const pickLook = (familyKey: string): ArtLookName =>
+  createRng(fnv1a32(`look:${familyKey}`)).pick(ART_LOOKS);
 
 type Pair = [number, number];
 
@@ -208,7 +202,7 @@ const reach = (c: Ctx, dark: Pair): Pair =>
 const echo = (c: Ctx, hex: string, alpha: number): GlowPoint =>
   glow(c, hex, [c.size[0] * 0.7, c.size[1] * 0.7], c.echo, alpha);
 
-const BUILDERS: Record<CoverLookName, (c: Ctx) => Built> = {
+const BUILDERS: Record<ClassicLookName, (c: Ctx) => Built> = {
   ember: (c) => ({
     layers: [
       floor(c),
@@ -353,25 +347,41 @@ function walked(params: CoverParams, count: number, index: number): Pair {
     Math.min(EDGE.max, Math.max(EDGE.min, v));
   const lesson = Math.min(Math.max(index, 0), count - 1);
   const angle = lesson * WALK.step + params.regionIndex;
+  const k = params.variation / DEFAULT_VARIATION;
   const [rx, ry] = params.region;
   return [
-    clamp(50 + (rx - 50) * WALK.pull + WALK.x * Math.cos(angle)),
-    clamp(50 + (ry - 50) * WALK.pull + WALK.y * Math.sin(angle)),
+    clamp(50 + (rx - 50) * WALK.pull + WALK.x * k * Math.cos(angle)),
+    clamp(50 + (ry - 50) * WALK.pull + WALK.y * k * Math.sin(angle)),
   ];
 }
 
-/** The hue of a look, in degrees: a post's own, or a lesson's place in its family's span. */
+/**
+ * The hue of a red classic look, in degrees: a post's own, or a lesson's place in its
+ * family's span. An editor's hue beyond the family drift's range turns it out of the band.
+ */
 function lookHue(params: CoverParams, count: number): number {
-  const drift = params.familyHue - BRAND_HUE;
-  const nudge = params.hue - params.familyHue;
+  const asked = params.familyHue - BRAND_HUE;
+  const drift = Math.min(FAMILY_HUE_DRIFT, Math.max(-FAMILY_HUE_DRIFT, asked));
+  const beyond = asked - drift;
+  // The band has no room for more than the default spread of an ordered family.
+  const nudge =
+    (params.hue - params.familyHue) /
+    (count < 2 ? 1 : Math.max(1, params.variation / DEFAULT_VARIATION));
   if (count < 2)
-    return Math.min(
-      LOOK_HUE.max,
-      Math.max(LOOK_HUE.min, LOOK_HUE.centre + LOOK_HUE.share * drift + nudge),
+    return (
+      beyond +
+      Math.min(
+        LOOK_HUE.max,
+        Math.max(
+          LOOK_HUE.min,
+          LOOK_HUE.centre + LOOK_HUE.share * drift + nudge,
+        ),
+      )
     );
   const slack = LOOK_HUE.max - LOOK_HUE.min - LOOK_HUE.span;
   const place = nudge / (2 * ITEM_HUE_SPREAD) + 0.5;
   return (
+    beyond +
     LOOK_HUE.min +
     (slack * (drift + FAMILY_HUE_DRIFT)) / (2 * FAMILY_HUE_DRIFT) +
     LOOK_HUE.span * place
@@ -379,14 +389,14 @@ function lookHue(params: CoverParams, count: number): number {
 }
 
 /**
- * A cover with a named look: a gradient spec (`spec`), an optional masked texture, and,
- * for a banner, the faintest scrim that keeps the title zone at `TARGET_RATIO` (4.7:1, WCAG's 4.5 plus a margin). The look is the
- * pinned `look`, else drawn from the FAMILY key, so a family shares one look while its
- * hue, anchor and radius still differ per item.
+ * A cover with a named look: a vector look's data (`art`) or a classic one's gradient spec
+ * and optional masked texture, and, for a banner, the faintest scrim that keeps the title
+ * zone at `TARGET_RATIO` (4.7:1, WCAG's 4.5 plus a margin). The look and the palette are the
+ * pinned ones, else drawn from the FAMILY key, so a family shares them while its items
+ * differ in colour and composition by `variation`.
  */
 export function coverLook(input: CoverLookInput): CoverLook {
   const parsed = parse(input);
-  const pinned = parseLookName((input as { look?: unknown }).look);
   const derived = derive(parsed);
   // The look's own anchor: lessons of an ordered family walk it, so the glow, the mask and
   // the field's highlight all follow.
@@ -394,14 +404,47 @@ export function coverLook(input: CoverLookInput): CoverLook {
     ...derived,
     anchor: walked(derived, parsed.count, parsed.index),
   };
-  const name = pinned ?? pickLook(params.familyKey);
+  const name = parsed.look ?? pickLook(params.familyKey);
+  const picture = isClassicLook(name)
+    ? { ...classic(name, params, parsed), art: null }
+    : { ...coverArt(params, parsed), texture: null };
   const { theme, variant } = parsed;
   const banner = variant === "banner";
-  const pal = coverPalette(lookHue(params, parsed.count), theme);
+  const bare: CoverLook = {
+    look: name,
+    theme,
+    variant,
+    params,
+    ...picture,
+    scrim: null,
+    contrast: { zone: BANNER_ZONE, before: 0, after: 0 },
+  };
+  const size = banner ? BANNER_SIZE : CARD_SIZE;
+  const { scrim, before, after } = scrimFor(bare, BANNER_ZONE, size);
+  return {
+    ...bare,
+    scrim: banner ? scrim : null,
+    contrast: { zone: BANNER_ZONE, before, after: banner ? after : before },
+  };
+}
+
+/** A classic look's colours, gradient spec and texture. */
+function classic(
+  name: ClassicLookName,
+  params: CoverParams,
+  { theme, variant, count }: Parsed,
+): Pick<CoverLook, "palette" | "spec" | "texture"> {
+  const pal =
+    params.palette === "ember"
+      ? coverPalette(lookHue(params, count), theme)
+      : palettePaint(
+          paletteLabs(params.palette, paletteTurn(params), 1),
+          theme,
+        );
   const [ax, ay] = params.anchor;
   const ctx: Ctx = {
     dark: theme === "dark",
-    banner,
+    banner: variant === "banner",
     pal,
     k: params.intensity,
     at: [ax, ay],
@@ -423,22 +466,5 @@ export function coverLook(input: CoverLookInput): CoverLook {
     grainBlend: ctx.dark ? "overlay" : "multiply",
     seed: ctx.seed,
   };
-  const bare: CoverLook = {
-    look: name,
-    theme,
-    variant,
-    params,
-    palette: pal,
-    spec,
-    texture: built.texture,
-    scrim: null,
-    contrast: { zone: BANNER_ZONE, before: 0, after: 0 },
-  };
-  const size = banner ? BANNER_SIZE : CARD_SIZE;
-  const { scrim, before, after } = scrimFor(bare, BANNER_ZONE, size);
-  return {
-    ...bare,
-    scrim: banner ? scrim : null,
-    contrast: { zone: BANNER_ZONE, before, after: banner ? after : before },
-  };
+  return { palette: pal, spec, texture: built.texture };
 }

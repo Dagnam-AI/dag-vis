@@ -1,5 +1,6 @@
 import { BRAND } from "../brand/tokens.js";
-import { parseColor, toCss, toHex, withAlpha } from "../core/color.js";
+import { labHex, parseColor, toCss, toHex, withAlpha } from "../core/color.js";
+import type { Lab } from "../core/color.js";
 import { round } from "./cover.js";
 import type { CoverPalette } from "./cover-look-types.js";
 
@@ -42,5 +43,39 @@ export function coverPalette(h: number, theme: "light" | "dark"): CoverPalette {
     cool: oklch(0.9, 0.04, h + 170),
     line: toHex(parseColor(BRAND.mark)),
     foreground: BRAND.foreground.light,
+  };
+}
+
+/** `lab` at lightness `l`, its chroma at most `c`. */
+const relit = ([, a, b]: Lab, l: number, c: number): string => {
+  const chroma = Math.hypot(a, b);
+  const k = chroma > c ? c / chroma : 1;
+  return labHex([l, a * k, b * k]);
+};
+
+/** The same roles taken from a palette's six colours, for any palette but the brand's red. */
+export function palettePaint(
+  labs: readonly Lab[],
+  theme: "light" | "dark",
+): CoverPalette {
+  const [first, second, third, fourth, , last] = labs as [
+    Lab,
+    Lab,
+    Lab,
+    Lab,
+    Lab,
+    Lab,
+  ];
+  const dark = theme === "dark";
+  const highlight = relit(fourth, dark ? 0.8 : 0.78, 0.17);
+  return {
+    base: BRAND.background[theme],
+    deep: dark ? relit(first, 0.22, 0.09) : relit(third, 0.96, 0.025),
+    ink: relit(dark ? second : first, dark ? 0.4 : 0.44, 0.2),
+    accent: relit(third, dark ? 0.6 : 0.62, 0.22),
+    highlight,
+    cool: relit(last, dark ? 0.32 : 0.9, dark ? 0.08 : 0.05),
+    line: dark ? highlight : relit(second, 0.5, 0.2),
+    foreground: BRAND.foreground[theme],
   };
 }

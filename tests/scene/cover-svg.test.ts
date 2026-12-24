@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import { coverLook } from "../../src/scene/cover-look.js";
-import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import {
+  COVER_LOOKS,
+  isClassicLook,
+} from "../../src/scene/cover-look-types.js";
 import type {
   CoverLook,
   CoverScrim,
@@ -59,7 +62,7 @@ describe("coverSvg: every look", () => {
     },
   );
 
-  it("stays under 16 KB for a card and 40 KB for a banner, over the six seeds and 64 more", () => {
+  it("stays under 16 KB for a classic card and 40 KB for anything else, over the six seeds and 64 more", () => {
     const inputs = [
       ...SEEDS,
       ...manySeeds(64).map((s) => ({
@@ -75,7 +78,7 @@ describe("coverSvg: every look", () => {
           expect(
             bytes(coverSvg({ ...s, theme, variant: "card", look })),
             `${look} card`,
-          ).toBeLessThan(16 * 1024);
+          ).toBeLessThan((isClassicLook(look) ? 16 : 40) * 1024);
           expect(
             bytes(coverSvg({ ...s, theme, variant: "banner", look })),
             `${look} banner`,
@@ -128,6 +131,30 @@ describe("coverSvg: options", () => {
     expect(() => coverSvg(input, { size: { width: 0, height: 10 } })).toThrow(
       VisError,
     );
+  });
+});
+
+describe("coverSvg: vector looks", () => {
+  const card = { ...base, theme: "light", variant: "card" } as const;
+
+  it("draws the art, not the stand-in spec, with every id under the prefix", () => {
+    const svg = coverSvg({ ...card, look: "rings" }, { idPrefix: "one" });
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1] ?? "");
+    expect(ids.length).toBeGreaterThan(5);
+    expect(ids.every((id) => id.startsWith("one-v-"))).toBe(true);
+    for (const [, ref = ""] of svg.matchAll(/(?:url\(#|href="#)([^)"]+)/g))
+      expect(ids).toContain(ref);
+    expect(svg).not.toContain("<filter");
+  });
+
+  it("a palette recolours a classic look and leaves its structure alone", () => {
+    const shape = (s: string): string =>
+      s.replace(/#[0-9a-f]{6}|rgba?\([^)]*\)/g, "c");
+    const [red, blue] = ["ember", "cobalt"].map((palette) =>
+      coverSvg({ ...card, look: "silk", palette }),
+    );
+    expect(blue).not.toBe(red);
+    expect(shape(blue ?? "").length).toBeCloseTo(shape(red ?? "").length, -3);
   });
 });
 

@@ -4,6 +4,7 @@ import { VisError } from "../core/errors.js";
 import type { Size } from "../core/geometry.js";
 import { normalizeStops, sampleStops } from "../gradient/index.js";
 import type { GradientSpec } from "../gradient/index.js";
+import { paintArt } from "./cover-art.js";
 import type {
   CoverLook,
   CoverScrim,
@@ -44,6 +45,8 @@ const SCRIM_MAX = 0.7;
 /** The scrim's ellipse reaches this multiple of the zone's size, and is solid to half of it. */
 const SCRIM_REACH = 0.9;
 export const SCRIM_SOLID = 0.5;
+/** A vector look can be bright in the zone's corners too, so its scrim is solid out to them. */
+const ART_REACH = 1.42;
 /** Where the texture's mask counts as present. */
 const MASK_PRESENT = 0.1;
 
@@ -142,18 +145,38 @@ export function scrimAt(s: CoverScrim, p: Point, size: Size): number {
   return s.alpha * Math.min(1, Math.max(0, (1 - d) / (1 - SCRIM_SOLID)));
 }
 
+/**
+ * The colours the picture may show at a point, before any scrim. A vector look is not
+ * sampled: its darkest and lightest colours stand for every point, so the ratio is a floor
+ * wherever its shapes fall.
+ */
+function picture(look: CoverLook, size: Size): (p: Point) => Rgba[] {
+  const { art, palette: pal, texture } = look;
+  if (art) {
+    const range = paintArt({ ...look, art }, size, "c").range.map(parseColor);
+    return () => range;
+  }
+  const page = parseColor(pal.base);
+  const line = parseColor(pal.line);
+  return (p) => {
+    const c = over(colourAt(look.spec, p, size), page);
+    return [
+      texture && maskAt(texture, p, size) > MASK_PRESENT
+        ? over(withAlpha(line, texture.opacity), c)
+        : c,
+    ];
+  };
+}
+
 /** The lowest contrast ratio over the zone's grid, with `scrim` (null: none) laid on the picture. */
 function minRatio(
   look: CoverLook,
+  colours: (p: Point) => Rgba[],
   scrim: CoverScrim | null,
   zone: Zone,
   size: Size,
 ): number {
-  assertLook(look, scrim);
-  const { palette: pal } = look;
-  const page = parseColor(pal.base);
-  const text = parseColor(pal.foreground);
-  const line = parseColor(pal.line);
+  const text = parseColor(look.palette.foreground);
   const veil = scrim && { scrim, colour: parseColor(scrim.color) };
   let worst = Infinity;
   for (let j = 0; j < GRID.y; j++)
@@ -162,12 +185,16 @@ function minRatio(
         x: (zone.x + (zone.w * i) / (GRID.x - 1)) * size.width,
         y: (zone.y + (zone.h * j) / (GRID.y - 1)) * size.height,
       };
-      let c = over(colourAt(look.spec, p, size), page);
-      if (look.texture && maskAt(look.texture, p, size) > MASK_PRESENT)
-        c = over(withAlpha(line, look.texture.opacity), c);
-      if (veil)
-        c = over(withAlpha(veil.colour, scrimAt(veil.scrim, p, size)), c);
-      worst = Math.min(worst, ratio(text, c));
+      for (const c of colours(p))
+        worst = Math.min(
+          worst,
+          ratio(
+            text,
+            veil
+              ? over(withAlpha(veil.colour, scrimAt(veil.scrim, p, size)), c)
+              : c,
+          ),
+        );
     }
   return worst;
 }
@@ -178,7 +205,8 @@ export function coverContrast(
   zone: Zone = look.contrast.zone,
   size: Size = look.variant === "banner" ? BANNER_SIZE : CARD_SIZE,
 ): number {
-  return minRatio(look, look.scrim, zone, size);
+  assertLook(look, look.scrim);
+  return minRatio(look, picture(look, size), look.scrim, zone, size);
 }
 
 /**
@@ -190,17 +218,17 @@ export function scrimFor(
   zone: Zone,
   size: Size,
 ): { scrim: CoverScrim | null; before: number; after: number } {
-  const before = minRatio(look, null, zone, size);
+  assertLook(look, null);
+  const colours = picture(look, size);
+  const before = minRatio(look, colours, null, zone, size);
   if (before >= TARGET_RATIO) return { scrim: null, before, after: before };
   const colour = toHex(parseColor(look.palette.base));
   const at: [number, number] = [
     (zone.x + zone.w / 2) * 100,
     (zone.y + zone.h / 2) * 100,
   ];
-  const radius: [number, number] = [
-    zone.w * 100 * SCRIM_REACH,
-    zone.h * 100 * SCRIM_REACH,
-  ];
+  const reach = look.art ? ART_REACH : SCRIM_REACH;
+  const radius: [number, number] = [zone.w * 100 * reach, zone.h * 100 * reach];
   // The faintest of 0.05, 0.10, ... 0.70 that reaches the target; the strongest if none does.
   const steps = Array.from(
     { length: Math.round(SCRIM_MAX / SCRIM_STEP) },
@@ -209,7 +237,7 @@ export function scrimFor(
   let best = { scrim: null as CoverScrim | null, after: before };
   for (const alpha of steps) {
     const scrim = { at, radius, color: colour, alpha };
-    best = { scrim, after: minRatio(look, scrim, zone, size) };
+    best = { scrim, after: minRatio(look, colours, scrim, zone, size) };
     if (best.after >= TARGET_RATIO) break;
   }
   return { ...best, before };

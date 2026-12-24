@@ -4,6 +4,7 @@ import { el } from "../core/svg.js";
 import { parseId, parseSize } from "../core/validate.js";
 import { gradient, grainLayer } from "../gradient/index.js";
 import { pattern } from "../pattern/index.js";
+import { paintArt } from "./cover-art.js";
 import { BANNER_SIZE, CARD_SIZE, SCRIM_SOLID } from "./cover-contrast.js";
 import { coverLook } from "./cover-look.js";
 import { assertLook } from "./cover-validate.js";
@@ -64,9 +65,17 @@ export function coverSvgParts(
   const scrim = opts.scrim === undefined ? look.scrim : opts.scrim;
   assertLook(look, scrim);
   const { grain, grainBlend, ...rest } = look.spec;
-  const art = gradient({ ...rest, size, idPrefix: id });
-  const defs = [art.defs];
-  const body = [art.svg];
+  const defs: string[] = [];
+  const body: string[] = [];
+  if (look.art) {
+    const picture = paintArt({ ...look, art: look.art }, size, `${id}-v`);
+    defs.push(picture.defs);
+    body.push(picture.body);
+  } else {
+    const picture = gradient({ ...rest, size, idPrefix: id });
+    defs.push(picture.defs);
+    body.push(picture.svg);
+  }
 
   const tx = look.texture;
   if (tx) {

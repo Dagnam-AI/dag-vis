@@ -22,6 +22,7 @@ const cover = coverSpec({
   item: "building-a-reasoning-model",
   theme: "dark",
   variant: "banner",
+  palette: "ember",
 });
 const input = {
   title: "Building a reasoning model",

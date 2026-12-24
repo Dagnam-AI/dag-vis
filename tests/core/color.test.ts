@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  labHex,
+  labOf,
   mix,
   parseColor,
   ramp,
@@ -291,4 +293,23 @@ describe("parseColor on adversarial whitespace", () => {
       expect(performance.now() - start).toBeLessThan(500);
     },
   );
+});
+
+describe("labOf / labHex", () => {
+  it("round-trips every in-gamut colour", () => {
+    for (const hex of ["#000000", "#ffffff", "#ef4444", "#0a3bd6", "#d6f96b"])
+      expect(labHex(labOf(hex))).toBe(hex);
+  });
+
+  it("brings an out-of-gamut colour in by chroma: same hue and lightness, not a clipped channel", () => {
+    const [l, a, b] = labOf("#ff2d6b");
+    const got = labOf(labHex([l, a * 2, b * 2]));
+    expect(got[0]).toBeCloseTo(l, 1);
+    expect(Math.atan2(got[2], got[1])).toBeCloseTo(Math.atan2(b, a), 1);
+  });
+
+  it("clamps the lightness", () => {
+    expect(labHex([2, 0.1, 0])).toBe("#ffffff");
+    expect(labHex([-1, 0, 0])).toBe("#000000");
+  });
 });

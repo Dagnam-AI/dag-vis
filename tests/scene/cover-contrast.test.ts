@@ -16,8 +16,9 @@ import {
 } from "../../src/scene/cover-contrast.js";
 import type { GradientSpec } from "../../src/gradient/index.js";
 import { coverLook } from "../../src/scene/cover-look.js";
-import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import { ART_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { CoverLook } from "../../src/scene/cover-look-types.js";
+import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import { coverSvg } from "../../src/scene/cover-svg.js";
 import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";
 import { rasterize } from "../helpers/render.js";
@@ -128,7 +129,12 @@ describe("coverContrast: the analytic model", () => {
   });
 
   it("refuses a layer it cannot model", () => {
-    const l = coverLook({ item: "a", theme: "dark", variant: "banner" });
+    const l = coverLook({
+      item: "a",
+      theme: "dark",
+      variant: "banner",
+      look: "ember",
+    });
     const mesh: CoverLook = {
       ...l,
       spec: { kind: "mesh", base: "#000", points: [] },
@@ -138,7 +144,12 @@ describe("coverContrast: the analytic model", () => {
   });
 
   it("models a linear layer, top to bottom unless an angle says otherwise", () => {
-    const l = coverLook({ item: "a", theme: "dark", variant: "banner" });
+    const l = coverLook({
+      item: "a",
+      theme: "dark",
+      variant: "banner",
+      look: "ember",
+    });
     const stops = ["#ffffff", "#000000"];
     const at = (spec: GradientSpec, y: number): number =>
       coverContrast(
@@ -151,7 +162,12 @@ describe("coverContrast: the analytic model", () => {
   });
 
   it("models a radial layer: a circle by the short side, an ellipse by the box, and the defaults", () => {
-    const l = coverLook({ item: "a", theme: "dark", variant: "banner" });
+    const l = coverLook({
+      item: "a",
+      theme: "dark",
+      variant: "banner",
+      look: "ember",
+    });
     const at = (spec: GradientSpec, x: number): number =>
       coverContrast(
         { ...l, texture: null, scrim: null, spec },
@@ -176,6 +192,46 @@ describe("coverContrast: the analytic model", () => {
     const ellipse: GradientSpec = { ...circle, shape: "ellipse" };
     expect(at(ellipse, 0.5 + 140 / 1600)).toBeLessThan(3);
     expect(at(ellipse, 0.5 + 399 / 1600)).toBeGreaterThan(10);
+  });
+});
+
+describe("coverContrast: vector looks", () => {
+  it(
+    "every look in every palette reads at the target on a banner, in both themes",
+    { timeout: 60_000 },
+    () => {
+      for (const look of ART_LOOKS)
+        for (const { name: palette } of COVER_PALETTES)
+          for (const theme of THEMES)
+            for (const hue of [0, 120]) {
+              const { contrast, scrim } = coverLook({
+                item: "a",
+                theme,
+                variant: "banner",
+                look,
+                palette,
+                hue,
+              });
+              const label = `${look} ${palette} ${theme} ${hue}`;
+              expect(contrast.after, label).toBeGreaterThanOrEqual(
+                TARGET_RATIO,
+              );
+              expect(scrim?.alpha ?? 0, label).toBeLessThan(0.7);
+            }
+    },
+  );
+
+  it("is a floor for the whole picture: the same in every zone", () => {
+    const l = coverLook({
+      item: "a",
+      theme: "dark",
+      variant: "banner",
+      look: "sun",
+    });
+    const bare = { ...l, scrim: null };
+    expect(coverContrast(bare, { x: 0, y: 0, w: 0.1, h: 0.1 })).toBe(
+      coverContrast(bare),
+    );
   });
 });
 
@@ -272,7 +328,7 @@ describe("scrimFor", () => {
 
 describe("the model against the resvg raster", () => {
   it(
-    "is never optimistic by more than 1, and the raster reads at 4.5:1 or better, for 6 seeds x 5 looks x 2 themes",
+    "is never optimistic by more than 1, and the raster reads at 4.5:1 or better, for 6 seeds x every look x 2 themes",
     { timeout: 60_000 },
     () => {
       const lin = (c: number): number => {

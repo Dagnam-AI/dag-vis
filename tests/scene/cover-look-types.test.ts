@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import {
+  ART_LOOKS,
   COVER_LOOKS,
+  COVER_LOOK_INFO,
   LOOK_EXPECTED,
+  isClassicLook,
   isCoverLook,
   isLookName,
   parseLookName,
@@ -12,15 +15,44 @@ import { coverLook } from "../../src/scene/cover-look.js";
 import { coverSpec } from "../../src/scene/cover.js";
 
 describe("look names", () => {
-  it("are the five looks, in weight order", () => {
+  it("are the fourteen vector looks, then the five classic ones", () => {
+    expect(ART_LOOKS).toEqual([
+      "mesh",
+      "sun",
+      "reeded",
+      "orb",
+      "blobs",
+      "paper",
+      "ribbons",
+      "pills",
+      "capsules",
+      "petals",
+      "fan",
+      "bars",
+      "rings",
+      "tubes",
+    ]);
     expect(COVER_LOOKS).toEqual([
+      ...ART_LOOKS,
       "ember",
       "aurora",
       "contour",
       "silk",
       "halftone",
     ]);
-    expect(LOOK_EXPECTED).toBe("one of ember, aurora, contour, silk, halftone");
+    expect(LOOK_EXPECTED).toBe(`one of ${COVER_LOOKS.join(", ")}`);
+  });
+
+  it("are listed for an editor with a unique label and a group", () => {
+    expect(COVER_LOOK_INFO.map((l) => l.name)).toEqual(COVER_LOOKS);
+    expect(new Set(COVER_LOOK_INFO.map((l) => l.label)).size).toBe(
+      COVER_LOOKS.length,
+    );
+    expect(new Set(COVER_LOOK_INFO.map((l) => l.group))).toEqual(
+      new Set(["soft", "flow", "shapes", "3d", "classic"]),
+    );
+    for (const { name, group } of COVER_LOOK_INFO)
+      expect(isClassicLook(name)).toBe(group === "classic");
   });
 
   it("isLookName accepts exactly those", () => {
@@ -36,7 +68,7 @@ describe("look names", () => {
     for (const bad of ["nope", 1, "", {}]) {
       expect(() => parseLookName(bad)).toThrow(VisError);
       expect(() => parseLookName(bad)).toThrow(
-        /^cover\.look: expected one of ember, aurora, contour, silk, halftone, got /,
+        `cover.look: expected ${LOOK_EXPECTED}, got `,
       );
     }
   });

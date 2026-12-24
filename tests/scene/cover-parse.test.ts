@@ -13,6 +13,11 @@ import {
   parseCoverChoices,
   parseCoverInput,
 } from "../../src/scene/cover-parse.js";
+import { LOOK_EXPECTED } from "../../src/scene/cover-look-types.js";
+import {
+  COVER_PALETTES,
+  PALETTE_EXPECTED,
+} from "../../src/scene/cover-palettes.js";
 
 const base = { item: "hello-world", theme: "dark", variant: "card" } as const;
 const long = "x".repeat(201);
@@ -40,8 +45,8 @@ describe("parseCoverInput: accepts", () => {
     ["a seed", { ...base, seed: "abc12345" }],
     ["an empty seed (a cleared editor field)", { ...base, seed: "" }],
     ["a null seed", { ...base, seed: null }],
-    ["hue at its lower bound", { ...base, hue: -15 }],
-    ["hue at its upper bound", { ...base, hue: 15 }],
+    ["hue at its lower bound", { ...base, hue: -180 }],
+    ["hue at its upper bound", { ...base, hue: 180 }],
     ["hue 0", { ...base, hue: 0 }],
     ["a null hue", { ...base, hue: null }],
     ["region at its lower bound", { ...base, region: 0 }],
@@ -272,44 +277,44 @@ describe("parseCoverInput: rejects, naming the field", () => {
       "cover.count: expected an integer in 1..10000, got NaN",
     ],
     [
-      "hue 15.0001",
-      { ...base, hue: 15.0001 },
-      "cover.hue: expected a number in -15..15, got 15.0001",
+      "hue 180.0001",
+      { ...base, hue: 180.0001 },
+      "cover.hue: expected a number in -180..180, got 180.0001",
     ],
     [
-      "hue 20",
-      { ...base, hue: 20 },
-      "cover.hue: expected a number in -15..15, got 20",
+      "hue 200",
+      { ...base, hue: 200 },
+      "cover.hue: expected a number in -180..180, got 200",
     ],
     [
-      "hue -15.5",
-      { ...base, hue: -15.5 },
-      "cover.hue: expected a number in -15..15, got -15.5",
+      "hue -180.5",
+      { ...base, hue: -180.5 },
+      "cover.hue: expected a number in -180..180, got -180.5",
     ],
     [
       "a string hue",
       { ...base, hue: "10" },
-      'cover.hue: expected a number in -15..15, got "10"',
+      'cover.hue: expected a number in -180..180, got "10"',
     ],
     [
       "NaN hue",
       { ...base, hue: NaN },
-      "cover.hue: expected a number in -15..15, got NaN",
+      "cover.hue: expected a number in -180..180, got NaN",
     ],
     [
       "Infinity hue",
       { ...base, hue: Infinity },
-      "cover.hue: expected a number in -15..15, got Infinity",
+      "cover.hue: expected a number in -180..180, got Infinity",
     ],
     [
       "-Infinity hue",
       { ...base, hue: -Infinity },
-      "cover.hue: expected a number in -15..15, got -Infinity",
+      "cover.hue: expected a number in -180..180, got -Infinity",
     ],
     [
       "a boolean hue",
       { ...base, hue: true },
-      "cover.hue: expected a number in -15..15, got true",
+      "cover.hue: expected a number in -180..180, got true",
     ],
     [
       "region -1",
@@ -383,7 +388,7 @@ describe("parseCoverInput: rejects, naming the field", () => {
 
   it("lists the allowed keys on an unknown key", () => {
     expect(message(() => parseCoverInput({ ...base, extra: 1 }))).toContain(
-      "(allowed: family, item, index, count, theme, variant, seed, hue, region, intensity, look)",
+      "(allowed: family, item, index, count, theme, variant, seed, palette, variation, hue, region, intensity, look)",
     );
   });
 });
@@ -492,8 +497,8 @@ describe("parseCoverInput: index and count", () => {
 
 describe("parseCoverInput: edges, own data and exotic input", () => {
   it.each<[string, Record<string, unknown>, string]>([
-    ["hue -15.0001", { hue: -15.0001 }, "cover.hue"],
-    ["hue 15.0001", { hue: 15.0001 }, "cover.hue"],
+    ["hue -180.0001", { hue: -180.0001 }, "cover.hue"],
+    ["hue 180.0001", { hue: 180.0001 }, "cover.hue"],
     ["intensity 0.5999", { intensity: 0.5999 }, "cover.intensity"],
     ["intensity 1.4001", { intensity: 1.4001 }, "cover.intensity"],
   ])("rejects %s (just outside the bound)", (_label, fields, path) => {
@@ -519,6 +524,30 @@ describe("parseCoverInput: edges, own data and exotic input", () => {
   });
 });
 
+describe("parseCoverInput and parseCoverChoices: palette and variation", () => {
+  it("accepts every palette, and null for derive", () => {
+    for (const palette of [...COVER_PALETTES.map((p) => p.name), null]) {
+      expect(parseCoverInput({ ...base, palette })).toEqual({
+        ...base,
+        palette,
+      });
+      expect(parseCoverChoices({ palette })).toEqual({ palette });
+    }
+    expect(parseCoverChoices({ variation: null })).toEqual({ variation: null });
+  });
+
+  it("rejects anything else, naming the field", () => {
+    for (const palette of ["nope", 1, "", {}])
+      expect(message(() => parseCoverChoices({ palette }))).toContain(
+        `cover.palette: expected ${PALETTE_EXPECTED}, got `,
+      );
+    for (const variation of [-0.01, 1.01, NaN, "0.5", true])
+      expect(message(() => parseCoverInput({ ...base, variation }))).toMatch(
+        /^cover\.variation: expected a number in 0\.\.1, got /,
+      );
+  });
+});
+
 describe("parseCoverInput and parseCoverChoices: look", () => {
   it("accepts each look, and null for derive", () => {
     for (const look of [
@@ -536,8 +565,8 @@ describe("parseCoverInput and parseCoverChoices: look", () => {
 
   it("rejects anything else, naming cover.look", () => {
     for (const look of ["nope", 1, "", true, {}]) {
-      expect(message(() => parseCoverInput({ ...base, look }))).toMatch(
-        /^cover\.look: expected one of ember, aurora, contour, silk, halftone, got /,
+      expect(message(() => parseCoverInput({ ...base, look }))).toContain(
+        `cover.look: expected ${LOOK_EXPECTED}, got `,
       );
       expect(message(() => parseCoverChoices({ look }))).toMatch(
         /^cover\.look: /,
@@ -553,8 +582,11 @@ describe("parseCoverChoices", () => {
     ["a null family", { family: null }],
     ["a seed", { seed: "abc12345" }],
     ["an empty seed", { seed: "" }],
-    ["hue -15", { hue: -15 }],
-    ["hue 15", { hue: 15 }],
+    ["hue -180", { hue: -180 }],
+    ["hue 180", { hue: 180 }],
+    ["a palette", { palette: "lagoon" }],
+    ["variation 0", { variation: 0 }],
+    ["variation 1", { variation: 1 }],
     ["region 0", { region: 0 }],
     ["region 4", { region: 4 }],
     ["intensity 0.6", { intensity: 0.6 }],
@@ -582,7 +614,7 @@ describe("parseCoverChoices", () => {
     const text = message(() => parseCoverChoices(value));
     expect(text).toContain("cover: unknown key");
     expect(text).toContain(
-      "(allowed: family, seed, hue, region, intensity, look)",
+      "(allowed: family, seed, palette, variation, hue, region, intensity, look)",
     );
     if (!key.includes(" ")) expect(text).toContain(`"${key}"`);
   });
@@ -605,14 +637,14 @@ describe("parseCoverChoices", () => {
 
   it.each<[string, unknown, string]>([
     [
-      "hue 15.0001",
-      { hue: 15.0001 },
-      "cover.hue: expected a number in -15..15, got 15.0001",
+      "hue 180.0001",
+      { hue: 180.0001 },
+      "cover.hue: expected a number in -180..180, got 180.0001",
     ],
     [
       "NaN hue",
       { hue: NaN },
-      "cover.hue: expected a number in -15..15, got NaN",
+      "cover.hue: expected a number in -180..180, got NaN",
     ],
     [
       "region 4.5",

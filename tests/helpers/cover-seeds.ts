@@ -1,4 +1,11 @@
+import {
+  COVER_LOOKS,
+  isClassicLook,
+} from "../../src/scene/cover-look-types.js";
 import type { CoverLookInput } from "../../src/scene/cover-look-types.js";
+
+/** The five gradient looks of 0.2.0, whose pinned output must never move. */
+export const CLASSIC_LOOKS = COVER_LOOKS.filter(isClassicLook);
 
 /** The course family of the verification seeds: one chapter's lessons. */
 export const FAMILY =
