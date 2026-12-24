@@ -5,6 +5,20 @@ import type { CoverLookInput, CoverLookName } from "./cover-look-types.js";
 
 /** The flow shape each look moves in. */
 const SHAPES: Record<CoverLookName, FlowShape> = {
+  mesh: "bloom",
+  sun: "bloom",
+  reeded: "band",
+  orb: "bloom",
+  blobs: "wave",
+  paper: "band",
+  ribbons: "wave",
+  pills: "band",
+  capsules: "band",
+  petals: "noise",
+  fan: "swirl",
+  bars: "band",
+  rings: "swirl",
+  tubes: "swirl",
   ember: "bloom",
   aurora: "aurora",
   contour: "band",

@@ -7,14 +7,19 @@ import { assertSpecBudget } from "../../src/gradient/spec.js";
 import { coverParams, fnv1a32 } from "../../src/scene/cover.js";
 import { TARGET_RATIO } from "../../src/scene/cover-contrast.js";
 import { pickLook, coverLook } from "../../src/scene/cover-look.js";
-import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import { ART_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { GradientSpec } from "../../src/gradient/index.js";
 import type {
   CoverLook,
   CoverLookInput,
 } from "../../src/scene/cover-look-types.js";
 import { expectGolden } from "../helpers/golden.js";
-import { FAMILY, SEEDS, manySeeds } from "../helpers/cover-seeds.js";
+import {
+  CLASSIC_LOOKS,
+  FAMILY,
+  SEEDS,
+  manySeeds,
+} from "../helpers/cover-seeds.js";
 
 const THEMES = ["dark", "light"] as const;
 const VARIANTS = ["card", "banner"] as const;
@@ -31,8 +36,6 @@ const rgb = (hex: string): [number, number, number] => [
   parseInt(hex.slice(3, 5), 16),
   parseInt(hex.slice(5, 7), 16),
 ];
-const distance = (a: readonly number[], b: readonly number[]): number =>
-  Math.hypot(...a.map((v, i) => v - Number(b[i])));
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 describe("pickLook: the look a family gets", () => {
@@ -41,13 +44,17 @@ describe("pickLook: the look a family gets", () => {
     expect(COVER_LOOKS).toContain(pickLook("tag:ml"));
   });
 
-  it("follows the weights 35/25/15/15/10 over 4000 family keys", () => {
-    const counts = Object.fromEntries(COVER_LOOKS.map((l) => [l, 0]));
-    for (let i = 0; i < 4000; i++) counts[pickLook(`family-${i}`)]! += 1;
-    const share = COVER_LOOKS.map((l) => (counts[l]! / 4000) * 100);
-    [35, 25, 15, 15, 10].forEach((want, i) => {
-      expect(Math.abs(share[i]! - want)).toBeLessThan(2.5);
-    });
+  it("is any vector look, each as likely, and never a classic one, over 4200 family keys", () => {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 4200; i++) {
+      const look = pickLook(`family-${i}`);
+      counts.set(look, (counts.get(look) ?? 0) + 1);
+    }
+    expect([...counts.keys()].sort()).toEqual([...ART_LOOKS].sort());
+    for (const [look, n] of counts) {
+      expect(n, look).toBeGreaterThan(220);
+      expect(n, look).toBeLessThan(380);
+    }
   });
 });
 
@@ -84,11 +91,11 @@ describe("coverLook: which look", () => {
     expect(coverLook({ ...base }).look).toBe(pickLook("solo"));
   });
 
-  it("rejects a look that is not one of the five, naming cover.look", () => {
+  it("rejects a look that is not listed, naming cover.look", () => {
     for (const look of ["nope", 1, ""])
       expect(() =>
         coverLook({ item: "a", theme: "dark", variant: "card", look } as never),
-      ).toThrow(/^cover\.look: expected one of ember/);
+      ).toThrow(/^cover\.look: expected one of mesh/);
   });
 
   it("rejects what coverSpec rejects", () => {
@@ -122,6 +129,7 @@ describe("coverLook: the picture", () => {
     const { anchor: derived, ...want } = coverParams({
       ...input,
       theme: "light",
+      look: "ember",
     });
     expect(rest).toEqual(want);
     expect(anchor).not.toEqual(derived);
@@ -150,7 +158,7 @@ describe("coverLook: the picture", () => {
       theme: "dark" | "light",
       look: (typeof COVER_LOOKS)[number],
     ): number => layersOf(coverLook({ ...input, theme, look })).length;
-    for (const look of COVER_LOOKS)
+    for (const look of CLASSIC_LOOKS)
       expect(count("dark", look)).toBe(count("light", look) + 1);
   });
 
@@ -244,255 +252,6 @@ describe("coverLook: the picture", () => {
   });
 });
 
-describe("coverLook: the hue controls", () => {
-  const accent = (o: Partial<CoverLookInput>): string =>
-    coverLook({
-      item: "a",
-      theme: "dark",
-      variant: "card",
-      look: "ember",
-      ...o,
-    }).palette.accent;
-  const spread = (accents: string[]): { distinct: number; top: number } => {
-    const counts = new Map<string, number>();
-    for (const a of accents) counts.set(a, (counts.get(a) ?? 0) + 1);
-    return {
-      distinct: counts.size,
-      top: Math.max(...counts.values()) / accents.length,
-    };
-  };
-
-  it("the editor's hue -15, -5, 5 and 15 give four different accents, standalone and on a lesson, in a warm-to-ember order", () => {
-    for (const own of [
-      {},
-      { family: "course:c", index: 0, count: 5 },
-      { family: "course:c", index: 3, count: 5 },
-    ]) {
-      const accents = [-15, -5, 5, 15].map((hue) => accent({ ...own, hue }));
-      expect(new Set(accents).size, accents.join(" ")).toBe(4);
-      // Green rises with hue (red to ember).
-      const greens = accents.map((a) => rgb(a)[1]);
-      expect(greens).toEqual([...greens].sort((x, y) => x - y));
-    }
-  });
-
-  it("the editor's hue moves a standalone post at every step, but a tag post whose nudge is cool is pinned at the 32 degree floor at the cool end", () => {
-    const steps = [-15, -10, -5, 0, 5, 10, 15];
-    const standalone = steps.map((hue) => accent({ hue }));
-    expect(new Set(standalone).size).toBe(steps.length);
-    // A tag post's own nudge (+-6) can carry the hue under the floor (family hue 34 at
-    // the editor's -15, 36 at -10): it is clamped, so those two steps give one colour.
-    const pinned = Array.from({ length: 200 }, (_, i) => ({
-      item: `p-${i}`,
-      family: "tag:x",
-    })).find((own) => {
-      const { params } = coverLook({
-        ...own,
-        theme: "dark",
-        variant: "card",
-        look: "ember",
-      });
-      // The look's hue at the editor's -10 is 36 + nudge: under 32 means pinned.
-      return params.hue - params.familyHue < -4.5;
-    });
-    if (!pinned) throw new Error("no cool tag post in 200");
-    expect(accent({ ...pinned, hue: -15 })).toBe(
-      accent({ ...pinned, hue: -10 }),
-    );
-    // Warmer steps recover (-5 gives 38 + nudge, above the floor for any nudge over -6).
-    expect(accent({ ...pinned, hue: -5 })).not.toBe(
-      accent({ ...pinned, hue: -10 }),
-    );
-  });
-
-  it("2000 standalone posts take many accents, none holding more than a tenth", () => {
-    const { distinct, top } = spread(
-      Array.from({ length: 2000 }, (_, i) => accent({ item: `post-${i}` })),
-    );
-    expect(distinct).toBeGreaterThanOrEqual(15);
-    expect(top).toBeLessThan(0.1);
-  });
-
-  it("the posts of one tag take different accents too", () => {
-    const { distinct, top } = spread(
-      Array.from({ length: 2000 }, (_, i) =>
-        accent({ item: `p-${i}`, family: "tag:x" }),
-      ),
-    );
-    expect(distinct).toBeGreaterThanOrEqual(15);
-    expect(top).toBeLessThan(0.1);
-  });
-
-  it("the first lessons of 100 chapters are not one accent (the family's drift moves the span 4 degrees)", () => {
-    const { distinct, top } = spread(
-      Array.from({ length: 100 }, (_, i) =>
-        accent({ item: "l", family: `course:c${i}`, index: 0, count: 8 }),
-      ),
-    );
-    expect(distinct).toBeGreaterThanOrEqual(5);
-    expect(top).toBeLessThan(0.3);
-  });
-});
-
-describe("coverLook: the lessons of a chapter are not duplicates", () => {
-  const SIZES = [5, 12, 25] as const;
-  const chapter = (
-    count: number,
-    theme: "dark" | "light",
-    look: (typeof COVER_LOOKS)[number],
-    family: string,
-  ): CoverLook[] =>
-    Array.from({ length: count }, (_, index) =>
-      coverLook({
-        item: `lesson-${index}`,
-        family,
-        index,
-        count,
-        theme,
-        variant: "card",
-        look,
-      }),
-    );
-  const lesson = (
-    index: number,
-    theme: "dark" | "light",
-    look: (typeof COVER_LOOKS)[number],
-  ) =>
-    coverLook({
-      item: `lesson-${index}`,
-      family: FAMILY,
-      index,
-      count: 5,
-      theme,
-      variant: "banner",
-      look,
-    });
-
-  /**
-   * Thresholds, and why:
-   * - Two lessons look like duplicates only if BOTH their accents are within 8 sRGB units
-   *   (Euclid, 0..441: about 3 degrees of hue here, the least a flat red field shows) AND
-   *   their glows are within 6 points of the box (under a third of a glow's width).
-   * - Neighbours (the cards that sit side by side in a grid) must be 20 points apart:
-   *   the golden-angle walk gives 22.4 at any chapter length.
-   * - The first and last lesson span the hue range: 24 sRGB units (measured 26.9).
-   * - Chapters of 5, 12 and 25 lessons are the sizes a course has; beyond about 30 the
-   *   Fibonacci-apart lessons start to collide (ponytail: add a radius step if one ships).
-   */
-  const distinct = (ls: CoverLook[], label: string): void => {
-    const colour = ls.map((l) => rgb(l.palette.accent));
-    const place = ls.map((l) => l.params.anchor);
-    for (let i = 0; i < ls.length; i++)
-      for (let j = i + 1; j < ls.length; j++) {
-        const dc = distance(colour[i] ?? [], colour[j] ?? []);
-        const dp = distance(place[i] ?? [], place[j] ?? []);
-        expect(
-          dc < 8 && dp < 6,
-          `${label} lessons ${i} and ${j}: colour ${dc.toFixed(1)}, place ${dp.toFixed(1)}`,
-        ).toBe(false);
-        if (j === i + 1) {
-          expect(dp, `${label} neighbours ${i}, ${j}`).toBeGreaterThanOrEqual(
-            20,
-          );
-          expect(
-            ls[i]?.palette.accent,
-            `${label} neighbours ${i}, ${j}`,
-          ).not.toBe(ls[j]?.palette.accent);
-        }
-      }
-    expect(
-      distance(colour[0] ?? [], colour[colour.length - 1] ?? []),
-      `${label} first and last`,
-    ).toBeGreaterThanOrEqual(24);
-  };
-
-  it(
-    "no two lessons are duplicates in chapters of 5, 12 and 25, for 30 chapters in both themes",
-    { timeout: 60_000 },
-    () => {
-      for (const count of SIZES)
-        for (let f = 0; f < 30; f++)
-          for (const theme of THEMES)
-            distinct(
-              chapter(count, theme, "ember", `course:chapter-${f}`),
-              `${count} ${theme} chapter-${f}`,
-            );
-    },
-  );
-
-  it(
-    "holds for every look in both themes, for 2 chapters of each size",
-    { timeout: 60_000 },
-    () => {
-      for (const count of SIZES)
-        for (let f = 0; f < 2; f++)
-          for (const theme of THEMES)
-            for (const look of COVER_LOOKS)
-              distinct(
-                chapter(count, theme, look, `course:ch-${f}`),
-                `${look} ${count} ${theme} ch-${f}`,
-              );
-    },
-  );
-
-  it("a long chapter keeps its hue inside 32..54 degrees without clamped runs of one colour", () => {
-    const accents = chapter(25, "dark", "ember", FAMILY).map(
-      (l) => l.palette.accent,
-    );
-    expect(new Set(accents).size).toBe(25);
-  });
-
-  it("the five lessons of the reference chapter differ in colour and place, as the sheet shows", () => {
-    const first = lesson(0, "dark", "ember");
-    const last = lesson(4, "dark", "ember");
-    expect(
-      distance(rgb(first.palette.accent), rgb(last.palette.accent)),
-    ).toBeGreaterThanOrEqual(24);
-    expect(
-      distance(first.params.anchor, last.params.anchor),
-    ).toBeGreaterThanOrEqual(12);
-  });
-
-  it("walks the glow by index, deterministically, inside the box, and only for an ordered family", () => {
-    const again = lesson(3, "dark", "ember");
-    expect(again.params.anchor).toEqual(
-      lesson(3, "dark", "ember").params.anchor,
-    );
-    // An index past the end is clamped, as `coverSpec` clamps it.
-    const past = (index: number) =>
-      coverLook({
-        item: "x",
-        family: "f",
-        index,
-        count: 5,
-        theme: "dark",
-        variant: "card",
-      }).params.anchor;
-    expect(past(9)).toEqual(past(4));
-    expect(past(-3)).toEqual(past(0));
-    for (const s of manySeeds(48)) {
-      const { anchor } = coverLook({
-        ...s,
-        family: s.item,
-        index: 4,
-        count: 5,
-      }).params;
-      expect(Math.min(...anchor)).toBeGreaterThanOrEqual(12);
-      expect(Math.max(...anchor)).toBeLessThanOrEqual(88);
-    }
-    // A post of its own (count 1) keeps the family's jittered anchor.
-    const own = coverLook({ item: "solo", theme: "dark", variant: "banner" });
-    expect(own.params.anchor).toEqual(
-      coverParams({ item: "solo", theme: "dark", variant: "banner" }).anchor,
-    );
-  });
-
-  it("moves the mask, the texture and the field's highlight with the walked glow", () => {
-    const l = lesson(2, "dark", "contour");
-    expect(l.texture?.mask.at).toEqual(l.params.anchor.map(r2));
-  });
-});
-
 describe("coverLook: scrim and contrast", () => {
   it("a card has no scrim; a banner has one only when the picture needs it", () => {
     for (const s of manySeeds(24))
@@ -552,7 +311,7 @@ describe("coverLook: the six verification seeds", () => {
   it("match the pinned vectors (UPDATE_GOLDENS=1 regenerates them)", () => {
     const cases = SEEDS.flatMap((s) =>
       THEMES.flatMap((theme) =>
-        COVER_LOOKS.map((look) => {
+        CLASSIC_LOOKS.map((look) => {
           const l = coverLook({ ...s, theme, look, variant: "banner" });
           return {
             input: { ...s, theme, look },

@@ -6,9 +6,23 @@ import { coverLook } from "../../src/scene/cover-look.js";
 import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { fnv1a32 } from "../../src/scene/cover.js";
 import { expectGoldenNear } from "../helpers/golden.js";
-import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";
+import { CLASSIC_LOOKS, SEEDS, manySeeds } from "../helpers/cover-seeds.js";
 
 const SHAPES = {
+  mesh: "bloom",
+  sun: "bloom",
+  reeded: "band",
+  orb: "bloom",
+  blobs: "wave",
+  paper: "band",
+  ribbons: "wave",
+  pills: "band",
+  capsules: "band",
+  petals: "noise",
+  fan: "swirl",
+  bars: "band",
+  rings: "swirl",
+  tubes: "swirl",
   ember: "bloom",
   aurora: "aurora",
   contour: "band",
@@ -69,8 +83,8 @@ describe("coverField: the animated twin of a cover", () => {
     expect(light.light?.vignette).toBe(0);
   });
 
-  it("draws the same frame every time: five pixels of a 16x9 frame per look are pinned", () => {
-    const pixels = COVER_LOOKS.flatMap((look) => {
+  it("draws the same frame every time: five pixels of a 16x9 frame per classic look are pinned", () => {
+    const pixels = CLASSIC_LOOKS.flatMap((look) => {
       const spec = coverField({
         item: "calculus",
         family: "course:ai/math",

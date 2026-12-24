@@ -15,21 +15,21 @@ Node 22 or newer. Text in PNGs uses the fonts bundled in the package (Inter, Unb
 
 ## What you get
 
-| kind of output     | command                                          | file                                                       |
-| ------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
-| social (OG) card   | `dag-vis og --title ... --out f.png`             | [og.png](docs/demo/og.png)                                 |
-| brand background   | `dag-vis background --palette ocean --out f.png` | [background.png](docs/demo/background.png)                 |
-| gradient from JSON | `dag-vis gradient --spec s.json --out f.png`     | [gradient.png](docs/demo/gradient.png)                     |
-| pattern tile       | `dag-vis pattern --spec s.json --out f.svg`      | [pattern.svg](docs/demo/pattern.svg)                       |
-| field still        | `dag-vis export lunar --out f.png`               | [field-lunar.png](docs/demo/field-lunar.png)               |
-| field animation    | `dag-vis export fluid-dawn --out f.gif --loop`   | [field-fluid-dawn.gif](docs/demo/field-fluid-dawn.gif)     |
-| contact sheet      | `dag-vis sheet --out f.png`                      | [sheet.png](docs/demo/sheet.png)                           |
-| favicon set        | `dag-vis favicons --out DIR`                     | [favicon-icon-512.png](docs/demo/favicon-icon-512.png)     |
-| macOS app icon     | `dag-vis app-icon --out DIR`                     | [app-icon-256.png](docs/demo/app-icon-256.png)             |
-| cover, five looks  | `coverSvg({ look })` (library)                   | [cover-ember.svg](docs/demo/cover-ember.svg) and four more |
-| chapter of lessons | `coverSvg({ family, index, count })` (library)   | [lesson-1.svg](docs/demo/lesson-1.svg) to `lesson-4.svg`   |
-| social card, cover | `ogCard({ cover: coverLook(...) })` (library)    | [og-cover.png](docs/demo/og-cover.png)                     |
-| ribbon             | `ribbon({ ... })` (library)                      | [ribbon.svg](docs/demo/ribbon.svg)                         |
+| kind of output     | command                                          | file                                                     |
+| ------------------ | ------------------------------------------------ | -------------------------------------------------------- |
+| social (OG) card   | `dag-vis og --title ... --out f.png`             | [og.png](docs/demo/og.png)                               |
+| brand background   | `dag-vis background --palette ocean --out f.png` | [background.png](docs/demo/background.png)               |
+| gradient from JSON | `dag-vis gradient --spec s.json --out f.png`     | [gradient.png](docs/demo/gradient.png)                   |
+| pattern tile       | `dag-vis pattern --spec s.json --out f.svg`      | [pattern.svg](docs/demo/pattern.svg)                     |
+| field still        | `dag-vis export lunar --out f.png`               | [field-lunar.png](docs/demo/field-lunar.png)             |
+| field animation    | `dag-vis export fluid-dawn --out f.gif --loop`   | [field-fluid-dawn.gif](docs/demo/field-fluid-dawn.gif)   |
+| contact sheet      | `dag-vis sheet --out f.png`                      | [sheet.png](docs/demo/sheet.png)                         |
+| favicon set        | `dag-vis favicons --out DIR`                     | [favicon-icon-512.png](docs/demo/favicon-icon-512.png)   |
+| macOS app icon     | `dag-vis app-icon --out DIR`                     | [app-icon-256.png](docs/demo/app-icon-256.png)           |
+| cover, every look  | `coverSvg({ look })` (library)                   | [cover-mesh.svg](docs/demo/cover-mesh.svg) and 18 more   |
+| chapter of lessons | `coverSvg({ family, index, count })` (library)   | [lesson-1.svg](docs/demo/lesson-1.svg) to `lesson-4.svg` |
+| social card, cover | `ogCard({ cover: coverLook(...) })` (library)    | [og-cover.png](docs/demo/og-cover.png)                   |
+| ribbon             | `ribbon({ ... })` (library)                      | [ribbon.svg](docs/demo/ribbon.svg)                       |
 
 ## The CLI
 
@@ -203,7 +203,7 @@ ribbon({ width: 800, height: 300, lines: 24, mesh: true }); // the wave-mesh rib
 
 ![ribbon](docs/demo/ribbon.svg)
 
-A cover is one input, `{ family, item, theme, variant }`, and a `look`. `COVER_LOOKS` lists the five looks: `ember,aurora,contour,silk,halftone`. This is [demo-images.mjs](scripts/demo-images.mjs) in miniature:
+A cover is one input, `{ family, item, theme, variant }`, and a `look`. `COVER_LOOKS` lists the nineteen looks (`COVER_LOOK_INFO` adds a label and a group for a picker), and `palette` picks one of the `COVER_PALETTES`; leave either out and the family decides. The last five below are the classic looks, red unless a `palette` is pinned. This is [demo-images.mjs](scripts/demo-images.mjs) in miniature:
 
 ```ts
 import { COVER_LOOKS, coverSvg } from "@dagnam/vis";
@@ -222,6 +222,20 @@ for (const look of COVER_LOOKS) {
 
 The five looks, in order: `ember` (a glow with fine lines), `aurora` (wide glows), `contour` (topographic rings), `silk` (fluted glass) and `halftone` (a dot grid).
 
+![mesh](docs/demo/cover-mesh.svg)
+![sun](docs/demo/cover-sun.svg)
+![reeded](docs/demo/cover-reeded.svg)
+![orb](docs/demo/cover-orb.svg)
+![blobs](docs/demo/cover-blobs.svg)
+![paper](docs/demo/cover-paper.svg)
+![ribbons](docs/demo/cover-ribbons.svg)
+![pills](docs/demo/cover-pills.svg)
+![capsules](docs/demo/cover-capsules.svg)
+![petals](docs/demo/cover-petals.svg)
+![fan](docs/demo/cover-fan.svg)
+![bars](docs/demo/cover-bars.svg)
+![rings](docs/demo/cover-rings.svg)
+![tubes](docs/demo/cover-tubes.svg)
 ![ember](docs/demo/cover-ember.svg)
 ![aurora](docs/demo/cover-aurora.svg)
 ![contour](docs/demo/cover-contour.svg)
@@ -232,7 +246,7 @@ The light theme, here with `silk` (the glow is nested and the texture stays insi
 
 ![silk on light](docs/demo/cover-light.svg)
 
-A chapter or lesson set: give every lesson the chapter's `family` and `count`, and its own `index`. The lessons of one family share a look (this family derives `halftone`) and each lesson's glow lands in a different place. Pin `look` once per chapter if you want a chosen one, and do not pass `region` per lesson.
+A chapter or lesson set: give every lesson the chapter's `family` and `count`, and its own `index`. The lessons of one family share a look and a palette, and each lesson takes its own composition and a shift of the colours; `variation` (0..1, default 0.35) says how far. Pin `look` or `palette` once per chapter if you want a chosen one, and do not pass `region` per lesson.
 
 ```ts
 for (let index = 0; index < 4; index++) {
@@ -284,8 +298,8 @@ Stored or typed data should go through a parser first. It throws a `VisError` th
 import { parseCoverInput, parseFieldPreset } from "@dagnam/vis";
 
 parseFieldPreset("lunar"); // "lunar"
-parseCoverInput({ item: "x", theme: "dark", variant: "card", hue: 20 });
-// VisError: cover.hue: expected a number in -15..15, got 20
+parseCoverInput({ item: "x", theme: "dark", variant: "card", hue: 200 });
+// VisError: cover.hue: expected a number in -180..180, got 200
 parseFieldPreset("lunarr");
 // VisError: field preset: expected one of the known presets, got "lunarr"
 //   (known: violet-dusk, lunar, lagoon, bronze, sunset-ring, citrus-mist, orchid,

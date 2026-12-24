@@ -115,6 +115,14 @@ describe("repository structure", () => {
     }
   });
 
+  it("the_package_exports_tokens_json", () => {
+    const pkg = JSON.parse(
+      readFileSync(join(ROOT, "package.json"), "utf8"),
+    ) as { exports: Record<string, unknown>; scripts: { build: string } };
+    expect(pkg.exports["./tokens.json"]).toBe("./dist/tokens.json");
+    expect(pkg.scripts.build).toContain("node scripts/write-tokens.mjs");
+  });
+
   it.each(sources)("%s imports only leftwards in the layer order", (file) => {
     const text = readFileSync(file, "utf8");
     const layer = layerOf(file);

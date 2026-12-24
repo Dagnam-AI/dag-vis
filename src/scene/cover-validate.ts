@@ -1,6 +1,7 @@
 import { parseColor } from "../core/color.js";
 import { VisError } from "../core/errors.js";
-import { bounded, describeValue } from "../core/validate.js";
+import { bounded, describeValue, parseRgba } from "../core/validate.js";
+import { isClassicLook } from "./cover-look-types.js";
 import type { CoverLook, CoverScrim } from "./cover-look-types.js";
 
 /**
@@ -9,13 +10,45 @@ import type { CoverLook, CoverScrim } from "./cover-look-types.js";
  * field, never a `TypeError` from a missing array or object.
  */
 export function assertLook(look: CoverLook, scrim: CoverScrim | null): void {
-  const pair = (name: string, v: unknown, min: number, max: number): void => {
-    if (!Array.isArray(v) || v.length !== 2)
+  const list = (name: string, v: unknown, n: number, of: string): unknown[] => {
+    if (!Array.isArray(v) || v.length !== n)
       throw new VisError(
-        `${name} must be an array of 2 numbers, got ${describeValue(v)}`,
+        `${name} must be an array of ${n} ${of}, got ${describeValue(v)}`,
       );
-    v.forEach((n: unknown, i) => bounded(`${name}[${i}]`, n, min, max));
+    return v;
   };
+  const numbers = (
+    name: string,
+    v: unknown,
+    n: number,
+    min: number,
+    max: number,
+  ): void => {
+    list(name, v, n, "numbers").forEach((x, i) =>
+      bounded(`${name}[${i}]`, x, min, max),
+    );
+  };
+  const pair = (name: string, v: unknown, min: number, max: number): void => {
+    numbers(name, v, 2, min, max);
+  };
+  const { art } = look;
+  if (isClassicLook(look.look) ? art : !art)
+    throw new VisError(
+      `art must be ${art ? "null" : "an object"} for the look "${look.look}", got ${describeValue(art)}`,
+    );
+  if (art) {
+    list("art.colors", art.colors, 6, "colours").forEach((c, i) =>
+      parseRgba(`art.colors[${i}]`, c),
+    );
+    parseRgba("art.ink", art.ink);
+    parseRgba("art.tint", art.tint);
+    parseRgba("art.page", art.page);
+    bounded("art.seed", art.seed, 0, 0xffffffff);
+    bounded("art.itemSeed", art.itemSeed, 0, 0xffffffff);
+    bounded("art.amount", art.amount, 0, 1);
+    numbers("art.drift", art.drift, 4, -1, 1);
+    pair("params.anchor", look.params.anchor, 0, 100);
+  }
   const tx = look.texture;
   if (tx) {
     bounded("texture.opacity", tx.opacity, 0, 1);

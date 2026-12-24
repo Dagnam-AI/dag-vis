@@ -4,10 +4,12 @@ import {
   HUE_RANGE,
   INTENSITY_RANGE,
   REGION_COUNT,
+  VARIATION_RANGE,
   type CoverChoices,
 } from "./cover.js";
 import { LOOK_EXPECTED, isLookName } from "./cover-look-types.js";
 import type { CoverLookInput } from "./cover-look-types.js";
+import { PALETTE_EXPECTED, isPaletteName } from "./cover-palettes.js";
 
 /**
  * Strict parsers for cover inputs that come from outside the program (front matter, a
@@ -100,6 +102,18 @@ const RULES: {
     nullable: true,
     required: false,
   },
+  palette: {
+    expected: PALETTE_EXPECTED,
+    accepts: isPaletteName,
+    nullable: true,
+    required: false,
+  },
+  variation: {
+    expected: `a number in ${VARIATION_RANGE[0]}..${VARIATION_RANGE[1]}`,
+    accepts: numberIn(...VARIATION_RANGE),
+    nullable: true,
+    required: false,
+  },
   hue: {
     expected: `a number in ${HUE_RANGE[0]}..${HUE_RANGE[1]}`,
     accepts: numberIn(...HUE_RANGE),
@@ -131,6 +145,8 @@ const ALL_KEYS = Object.keys(RULES) as (keyof CoverLookInput)[];
 const CHOICE_KEYS = Object.keys({
   family: true,
   seed: true,
+  palette: true,
+  variation: true,
   hue: true,
   region: true,
   intensity: true,
@@ -198,8 +214,8 @@ export function parseCoverInput(value: unknown): CoverLookInput {
 }
 
 /**
- * The editor's choices alone (`family`, `seed`, `hue`, `region`, `intensity`, `look`), validated
- * like `parseCoverInput` and just as strict: `item`, `theme`, `variant`, `index` and
+ * The editor's choices alone (`family`, `seed`, `palette`, `variation`, `hue`, `region`, `intensity`,
+ * `look`), validated like `parseCoverInput` and just as strict: `item`, `theme`, `variant`, `index` and
  * `count` are unknown keys here. Join the result with the rest at the call site:
  * `coverSpec({ ...parseCoverChoices(x), item, theme, variant })`.
  */

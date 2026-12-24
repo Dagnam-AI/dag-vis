@@ -171,6 +171,8 @@ describe("@dagnam/vis root barrel", () => {
       "BLENDS",
       "BRAND",
       "COVER_LOOKS",
+      "COVER_LOOK_INFO",
+      "COVER_PALETTES",
       "FLOW_PRESET_NAMES",
       "FLOW_SHAPES",
       "FONT_FAMILY",

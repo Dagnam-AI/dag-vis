@@ -8,7 +8,9 @@ export interface Raster {
 }
 
 export function rasterize(svg: string): Raster {
-  const img = new Resvg(svg).render();
+  // Scanning the system's fonts takes most of a render: skip it when there is no text.
+  const font = { loadSystemFonts: svg.includes("<text") };
+  const img = new Resvg(svg, { font }).render();
   return { width: img.width, height: img.height, pixels: img.pixels };
 }
 

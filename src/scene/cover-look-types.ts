@@ -3,16 +3,60 @@ import { describeValue } from "../core/describe.js";
 import type { GradientSpec } from "../gradient/index.js";
 import type { PatternSpec } from "../pattern/index.js";
 import type { CoverInput, CoverParams } from "./cover.js";
+import type { CoverArt } from "./cover-paint.js";
 
-/** The five named looks, in the order the weights are listed in. */
-export const COVER_LOOKS = [
-  "ember",
-  "aurora",
-  "contour",
-  "silk",
-  "halftone",
+const LOOKS = [
+  { name: "mesh", label: "Colour mesh", group: "soft" },
+  { name: "sun", label: "Low sun", group: "soft" },
+  { name: "reeded", label: "Reeded glass", group: "soft" },
+  { name: "orb", label: "Glowing orbs", group: "soft" },
+  { name: "blobs", label: "Wavy shapes", group: "flow" },
+  { name: "paper", label: "Paper layers", group: "flow" },
+  { name: "ribbons", label: "Turning ribbons", group: "flow" },
+  { name: "pills", label: "Two-tone pills", group: "shapes" },
+  { name: "capsules", label: "Stepped capsules", group: "shapes" },
+  { name: "petals", label: "Nested petals", group: "shapes" },
+  { name: "fan", label: "Fan of blades", group: "shapes" },
+  { name: "bars", label: "Glowing bars", group: "shapes" },
+  { name: "rings", label: "Linked rings", group: "3d" },
+  { name: "tubes", label: "S-bend tubes", group: "3d" },
+  { name: "ember", label: "Ember", group: "classic" },
+  { name: "aurora", label: "Aurora", group: "classic" },
+  { name: "contour", label: "Contour lines", group: "classic" },
+  { name: "silk", label: "Silk", group: "classic" },
+  { name: "halftone", label: "Halftone", group: "classic" },
 ] as const;
-export type CoverLookName = (typeof COVER_LOOKS)[number];
+
+type Listed = (typeof LOOKS)[number];
+export type CoverLookName = Listed["name"];
+export type CoverLookGroup = Listed["group"];
+/** The five glow looks of 0.2.0: drawn as gradients, only when pinned. */
+export type ClassicLookName = Extract<Listed, { group: "classic" }>["name"];
+/** The looks drawn as vector art; a cover with no pinned look gets one of these. */
+export type ArtLookName = Exclude<CoverLookName, ClassicLookName>;
+
+/** One look as an editor lists it. */
+export interface CoverLookInfo {
+  /** The value of a cover's `look`. */
+  name: CoverLookName;
+  label: string;
+  group: CoverLookGroup;
+}
+
+/** Every look with its label and group, in the order an editor lists them. */
+export const COVER_LOOK_INFO: readonly CoverLookInfo[] = LOOKS;
+/** The names of the looks, in the same order. */
+export const COVER_LOOKS: readonly CoverLookName[] = LOOKS.map((l) => l.name);
+
+const CLASSIC = new Set<CoverLookName>(
+  LOOKS.filter((l) => l.group === "classic").map((l) => l.name),
+);
+export const isClassicLook = (name: CoverLookName): name is ClassicLookName =>
+  CLASSIC.has(name);
+/** What an unpinned cover picks from. */
+export const ART_LOOKS = COVER_LOOKS.filter(
+  (name): name is ArtLookName => !isClassicLook(name),
+);
 
 export interface CoverLookInput extends CoverInput {
   /** Pin a look; `null` or omitted derives it from the family key. */
@@ -68,11 +112,20 @@ export interface CoverLook {
   palette: CoverPalette;
   /** A plain gradient spec: `gradient()`, `gradientSvg()` and `<Gradient>` take it unchanged. */
   spec: GradientSpec;
+  /**
+   * What a vector look is drawn from (`coverSvg` draws it); null for the classic looks,
+   * whose picture is `spec` and `texture`. For a vector look `spec` is a plain glow in the
+   * same colours: a CSS stand-in, not the picture.
+   */
+  art: CoverArt | null;
   /** The pattern layer and its radial mask, or null. */
   texture: CoverTexture | null;
   /** Present for `variant: "banner"`: the band under the title zone; null when none is needed. */
   scrim: CoverScrim | null;
-  /** Minimum WCAG ratio of the text colour in the title zone, without and with the scrim. */
+  /**
+   * Minimum WCAG ratio of the text colour in the title zone, without and with the scrim. On a
+   * card the two are one number, measured when first read.
+   */
   contrast: { zone: Zone; before: number; after: number };
 }
 

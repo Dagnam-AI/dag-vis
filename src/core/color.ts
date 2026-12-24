@@ -111,7 +111,8 @@ const srgbToLinear = (c: number): number =>
 const linearToSrgb = (c: number): number =>
   c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
 
-type Lab = [number, number, number];
+/** A colour in OKLab: `[L, a, b]`. */
+export type Lab = [number, number, number];
 
 function rgbToOklab(c: Rgba): Lab {
   const r = srgbToLinear(c.r);
@@ -127,20 +128,24 @@ function rgbToOklab(c: Rgba): Lab {
   ];
 }
 
-function oklabToRgb([L, A, B]: Lab, a: number): Rgba {
+/** Linear sRGB channels, unclamped: outside 0..1 the colour is out of gamut. */
+function oklabToLinear([L, A, B]: Lab): Lab {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+function oklabToRgb(lab: Lab, a: number): Rgba {
+  const [r, g, b] = oklabToLinear(lab);
   return {
-    r: clamp01(
-      linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    ),
-    g: clamp01(
-      linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    ),
-    b: clamp01(
-      linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
-    ),
+    r: clamp01(linearToSrgb(r)),
+    g: clamp01(linearToSrgb(g)),
+    b: clamp01(linearToSrgb(b)),
     a,
   };
 }
@@ -218,6 +223,24 @@ export function mix(a: Rgba, b: Rgba, t: number): Rgba {
     la[2] + (lb[2] - la[2]) * k,
   ];
   return oklabToRgb(lab, a.a + (b.a - a.a) * k);
+}
+
+/** A colour string in OKLab (its alpha is dropped). */
+export const labOf = (input: string): Lab => rgbToOklab(parseColor(input));
+
+/** How far outside 0..1 a linear channel may sit before a colour counts as out of gamut. */
+const GAMUT_SLACK = 0.002;
+
+/** An OKLab colour as `#rrggbb`. One outside sRGB loses chroma, never hue or lightness. */
+export function labHex([L, A, B]: Lab): string {
+  const l = clamp01(L);
+  let k = 1;
+  const outside = (): boolean =>
+    oklabToLinear([l, A * k, B * k]).some(
+      (v) => v < -GAMUT_SLACK || v > 1 + GAMUT_SLACK,
+    );
+  while (outside()) k *= 0.94;
+  return toHex(oklabToRgb([l, A * k, B * k], 1));
 }
 
 /** Most colours one ramp may sample: far past any gradient, short of exhausting memory. */

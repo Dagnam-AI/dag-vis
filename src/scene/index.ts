@@ -10,9 +10,11 @@ export type {
 export { coverField } from "./cover-field.js";
 export { coverContrast } from "./cover-contrast.js";
 export { coverLook } from "./cover-look.js";
-export { COVER_LOOKS } from "./cover-look-types.js";
+export { COVER_LOOKS, COVER_LOOK_INFO } from "./cover-look-types.js";
 export type {
   CoverLook,
+  CoverLookGroup,
+  CoverLookInfo,
   CoverLookInput,
   CoverLookName,
   CoverPalette,
@@ -20,6 +22,9 @@ export type {
   CoverTexture,
   Zone as CoverZone,
 } from "./cover-look-types.js";
+export type { CoverArt } from "./cover-paint.js";
+export { COVER_PALETTES } from "./cover-palettes.js";
+export type { CoverPaletteInfo } from "./cover-palettes.js";
 export { coverSvg } from "./cover-svg.js";
 export type { CoverSvgOptions } from "./cover-svg.js";
 export { parseCoverChoices, parseCoverInput } from "./cover-parse.js";

@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
+import { paintArt } from "../../src/scene/cover-art.js";
 import { coverLook } from "../../src/scene/cover-look.js";
-import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import {
+  COVER_LOOKS,
+  isClassicLook,
+} from "../../src/scene/cover-look-types.js";
 import type {
   CoverLook,
   CoverScrim,
@@ -11,6 +15,9 @@ import { coverSvg, coverSvgParts } from "../../src/scene/cover-svg.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
 import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";
+
+// The real thing, counted.
+vi.mock("../../src/scene/cover-art.js", { spy: true });
 
 const base = {
   item: "calculus",
@@ -59,7 +66,7 @@ describe("coverSvg: every look", () => {
     },
   );
 
-  it("stays under 16 KB for a card and 40 KB for a banner, over the six seeds and 64 more", () => {
+  it("stays under 16 KB for a classic card and 40 KB for anything else, over the six seeds and 64 more", () => {
     const inputs = [
       ...SEEDS,
       ...manySeeds(64).map((s) => ({
@@ -75,7 +82,7 @@ describe("coverSvg: every look", () => {
           expect(
             bytes(coverSvg({ ...s, theme, variant: "card", look })),
             `${look} card`,
-          ).toBeLessThan(16 * 1024);
+          ).toBeLessThan((isClassicLook(look) ? 16 : 40) * 1024);
           expect(
             bytes(coverSvg({ ...s, theme, variant: "banner", look })),
             `${look} banner`,
@@ -92,6 +99,49 @@ describe("coverSvg: every look", () => {
       2,
     );
     expect(Math.max(r, g, b)).toBeLessThan(60);
+  });
+});
+
+describe("coverSvg: a look already built", () => {
+  it("draws the same bytes as its input, for every look, theme and variant", () => {
+    for (const look of COVER_LOOKS)
+      for (const theme of ["dark", "light"] as const)
+        for (const variant of ["card", "banner"] as const) {
+          const input = { ...base, theme, variant, look };
+          const opts = { idPrefix: "x" };
+          expect(coverSvg(coverLook(input), opts)).toBe(coverSvg(input, opts));
+        }
+  });
+
+  it("a card paints its art once, and measures its contrast only when asked, once", () => {
+    const paints = vi.mocked(paintArt);
+    paints.mockClear();
+    const input = {
+      ...base,
+      theme: "dark",
+      variant: "card",
+      look: "rings",
+    } as const;
+    coverSvg(input);
+    expect(paints).toHaveBeenCalledTimes(1);
+    const look = coverLook(input);
+    expect(paints).toHaveBeenCalledTimes(1);
+    coverSvg(look);
+    expect(paints).toHaveBeenCalledTimes(2);
+    expect(look.contrast.before).toBeGreaterThan(1);
+    expect(look.contrast.after).toBe(look.contrast.before);
+    expect(paints).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects a forged look, naming the field", () => {
+    const look = coverLook({
+      ...base,
+      theme: "dark",
+      variant: "card",
+      look: "sun",
+    });
+    const forged = { ...look, params: { ...look.params, anchor: [0, 101] } };
+    expect(() => coverSvg(forged as CoverLook)).toThrow(/^params\.anchor\[1\]/);
   });
 });
 
@@ -128,6 +178,30 @@ describe("coverSvg: options", () => {
     expect(() => coverSvg(input, { size: { width: 0, height: 10 } })).toThrow(
       VisError,
     );
+  });
+});
+
+describe("coverSvg: vector looks", () => {
+  const card = { ...base, theme: "light", variant: "card" } as const;
+
+  it("draws the art, not the stand-in spec, with every id under the prefix", () => {
+    const svg = coverSvg({ ...card, look: "rings" }, { idPrefix: "one" });
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1] ?? "");
+    expect(ids.length).toBeGreaterThan(5);
+    expect(ids.every((id) => id.startsWith("one-v-"))).toBe(true);
+    for (const [, ref = ""] of svg.matchAll(/(?:url\(#|href="#)([^)"]+)/g))
+      expect(ids).toContain(ref);
+    expect(svg).not.toContain("<filter");
+  });
+
+  it("a palette recolours a classic look and leaves its structure alone", () => {
+    const shape = (s: string): string =>
+      s.replace(/#[0-9a-f]{6}|rgba?\([^)]*\)/g, "c");
+    const [red, blue] = ["ember", "cobalt"].map((palette) =>
+      coverSvg({ ...card, look: "silk", palette }),
+    );
+    expect(blue).not.toBe(red);
+    expect(shape(blue ?? "").length).toBeCloseTo(shape(red ?? "").length, -3);
   });
 });
 

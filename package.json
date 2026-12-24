@@ -1,6 +1,6 @@
 {
   "name": "@dagnam/vis",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deterministic, parameterised Dagnam.AI visuals: brand tokens, gradients, patterns, OG cards and favicons — browser, React and Node.",
   "license": "Apache-2.0",
   "repository": {
@@ -31,6 +31,7 @@
       "types": "./dist/node/index.d.ts",
       "default": "./dist/node/index.js"
     },
+    "./tokens.json": "./dist/tokens.json",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -42,7 +43,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && mkdir -p dist/node/fonts && cp -R src/node/fonts/. dist/node/fonts/ && node scripts/vendor-muxers.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/write-tokens.mjs && mkdir -p dist/node/fonts && cp -R src/node/fonts/. dist/node/fonts/ && node scripts/vendor-muxers.mjs",
     "prepublishOnly": "npm run build",
     "lint": "eslint .",
     "format": "prettier --write .",

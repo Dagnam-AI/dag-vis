@@ -7,7 +7,13 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "../../src/core/rng.js";
 import { VisError } from "../../src/core/errors.js";
 import { gradient } from "../../src/gradient/index.js";
-import { coverLayers, coverParams, coverSpec } from "../../src/scene/cover.js";
+import {
+  coverLayers,
+  coverParams,
+  coverSpec,
+  paletteTurn,
+} from "../../src/scene/cover.js";
+import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import type { CoverInput } from "../../src/scene/cover.js";
 import { cssLayers } from "../helpers/css.js";
 
@@ -20,12 +26,20 @@ interface Vectors {
   }[];
 }
 
-const vectors = JSON.parse(
+const stored = JSON.parse(
   readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), "cover-vectors.json"),
     "utf8",
   ),
 ) as Vectors;
+/** The reference covers are red: the default palette of 0.2.0. */
+const vectors: Vectors = {
+  ...stored,
+  cases: stored.cases.map((c) => ({
+    ...c,
+    input: { ...c.input, palette: "ember" },
+  })),
+};
 
 const round = (v: number): number => Math.round(v * 100) / 100;
 
@@ -48,7 +62,12 @@ const near = (got: readonly number[], want: readonly number[]): void => {
   });
 };
 
-const ITEM: CoverInput = { item: "post", theme: "dark", variant: "card" };
+const ITEM: CoverInput = {
+  item: "post",
+  theme: "dark",
+  variant: "card",
+  palette: "ember",
+};
 
 describe("coverParams and coverLayers reproduce the reference vectors", () => {
   it.each(vectors.cases.map((c, i) => [i, c] as const))(
@@ -293,15 +312,21 @@ describe("the editor's choices move only what they name", () => {
   const FAMILY: CoverInput = { ...ITEM, family: "tag:ml", item: "post-a" };
   const base = coverParams(FAMILY);
 
-  it("hue replaces the family drift, keeping the item nudge, and clamps to +-15", () => {
+  it("hue replaces the family drift, keeping the item nudge, and clamps to +-180", () => {
     const p = coverParams({ ...FAMILY, hue: 10 });
     expect(p.familyHue).toBeCloseTo(35.3, 9);
     expect(p.hue - p.familyHue).toBeCloseTo(base.hue - base.familyHue, 9);
     expect(p.region).toEqual(base.region);
     expect(p.anchor).toEqual(base.anchor);
     expect(p.radius).toEqual(base.radius);
-    expect(coverParams({ ...FAMILY, hue: 99 }).familyHue).toBeCloseTo(40.3, 9);
-    expect(coverParams({ ...FAMILY, hue: -99 }).familyHue).toBeCloseTo(10.3, 9);
+    expect(coverParams({ ...FAMILY, hue: 999 }).familyHue).toBeCloseTo(
+      205.3,
+      9,
+    );
+    expect(coverParams({ ...FAMILY, hue: -999 }).familyHue).toBeCloseTo(
+      -154.7,
+      9,
+    );
   });
 
   it("region replaces the family region, keeping the item jitter, rounds and clamps to 0..4", () => {
@@ -359,6 +384,65 @@ describe("the editor's choices move only what they name", () => {
   });
 });
 
+describe("palette and variation", () => {
+  const free: CoverInput = { ...ITEM, palette: null };
+
+  it("the palette comes from the family, or is ember for a pinned classic look", () => {
+    const names = new Set(
+      Array.from(
+        { length: 300 },
+        (_, i) => coverParams({ ...free, item: `p${i}` }).palette,
+      ),
+    );
+    expect(names.size).toBe(COVER_PALETTES.length);
+    expect(coverParams({ ...free, item: "a", family: "f" }).palette).toBe(
+      coverParams({ ...free, item: "b", family: "f" }).palette,
+    );
+    expect(coverParams({ ...free, look: "silk" }).palette).toBe("ember");
+    expect(coverSpec({ ...free, look: "silk" })).toEqual(coverSpec(ITEM));
+    expect(coverParams({ ...free, look: "mesh" }).palette).toBe(
+      coverParams(free).palette,
+    );
+  });
+
+  it("another palette colours the two glows, turned by hue, and moves nothing else", () => {
+    const blue = coverLayers({ ...ITEM, palette: "cobalt", hue: 0 });
+    const red = coverLayers({ ...ITEM, hue: 0 });
+    expect(blue.glows.map((g) => [g.at, g.size])).toEqual(
+      red.glows.map((g) => [g.at, g.size]),
+    );
+    const hue = (colour: string): number => Number(colour.split(" ")[2]);
+    expect(hue(blue.glows[0].colour)).toBeGreaterThan(230);
+    expect(hue(blue.glows[0].colour)).toBeLessThan(280);
+    const turned = coverLayers({ ...ITEM, palette: "cobalt", hue: 40 });
+    expect(hue(turned.glows[0].colour) - hue(blue.glows[0].colour)).toBeCloseTo(
+      40,
+      1,
+    );
+  });
+
+  it("variation scales what an item moves, clamps to 0..1 and defaults to 0.35", () => {
+    const at = (variation: number | null) =>
+      coverParams({ ...ITEM, family: "f", variation });
+    expect(at(null)).toEqual(at(0.35));
+    expect(at(-3)).toEqual(at(0));
+    expect(at(9)).toEqual(at(1));
+    const still = at(0);
+    expect(still.hue).toBe(still.familyHue);
+    expect(still.anchor).toEqual([...still.region]);
+    expect(still.radius).toEqual(still.familyRadius);
+    expect(at(1).hue - at(1).familyHue).toBeCloseTo(
+      (at(null).hue - at(null).familyHue) / 0.35,
+      9,
+    );
+  });
+
+  it("turns by the family's hue and twice the item's nudge", () => {
+    const p = coverParams({ ...ITEM, family: "f", hue: 30 });
+    expect(paletteTurn(p)).toBeCloseTo(30 + 2 * (p.hue - p.familyHue), 9);
+  });
+});
+
 describe("input validation", () => {
   const bad = (patch: Record<string, unknown>): CoverInput => ({
     ...ITEM,
@@ -378,6 +462,11 @@ describe("input validation", () => {
     ["theme", "sepia"],
     ["variant", undefined],
     ["variant", "poster"],
+    ["palette", "nope"],
+    ["palette", 1],
+    ["look", "nope"],
+    ["variation", "1"],
+    ["variation", Number.NaN],
     ["hue", "10"],
     ["hue", Number.NaN],
     ["hue", Number.POSITIVE_INFINITY],
