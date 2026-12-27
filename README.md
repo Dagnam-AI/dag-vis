@@ -66,9 +66,9 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
   - A stop is a colour string or `{ color, at?, opacity? }`.
 - **Patterns**: `pattern(spec)` returns `{ svg, defs, fill, cssBackground, tile }`. Kinds: `dots`, `grid`, `lines`, `stripes`, `dagMesh`, `contours`, `noise`.
 - **Covers**: `coverSpec(input)` returns a `glows` gradient spec and `coverLayers(input)` the same cover as `{ base, glows }`: one deterministic look per `family` (a topic; omit it and the `item` is its own family), nudged per `item`, with optional `index`/`count` for an ordered family and the editor choices `seed`, `palette`, `variation`, `hue`, `region` and `intensity` (`null` or omitted means derive as usual). `family: ""` and a `null` `index` or `count` throw a `VisError`, as does any non-finite number; an empty `seed` means no seed. The colours are the family's palette (`COVER_PALETTES`), or `palette`; pass `palette: "ember"` for the red covers of 0.2.0. `coverSpec` lists the echo first so the main glow paints on top. `gradient(coverSpec({ family, item, theme, variant })).css` is the background.
-- **Cover looks**: nineteen finished looks for the same cover input. `COVER_LOOK_INFO` lists them for a picker as `{ name, label, group }` and `COVER_LOOKS` holds the names:
-  - `soft`: `mesh`, `sun`, `reeded`, `orb`; `flow`: `blobs`, `paper`, `ribbons`; `shapes`: `pills`, `capsules`, `petals`, `fan`, `bars`; `3d`: `rings`, `tubes`; `classic`: `ember`, `aurora`, `contour`, `silk`, `halftone` (the glows of 0.2.0).
-  - `look` pins one. `null` or omitted picks a non-classic look from the `family`, each as likely, so a whole course shares a look.
+- **Cover looks**: twenty-three finished looks for the same cover input. `COVER_LOOK_INFO` lists them for a picker as `{ name, label, group }` and `COVER_LOOKS` holds the names:
+  - `soft`: `mesh`, `sun`, `reeded`, `orb`; `flow`: `blobs`, `paper`, `ribbons`; `shapes`: `pills`, `capsules`, `petals`, `fan`, `bars`; `3d`: `rings`, `tubes`; `network`: `graph` (a graph's flow, in crossing bands), `tensor` (a field of blocks), `layers` (a row of standing sheets), `attention` (arcs over a line of tokens); `classic`: `ember`, `aurora`, `contour`, `silk`, `halftone` (the glows of 0.2.0).
+  - `look` pins one. `null` or omitted picks one of the fourteen `soft`, `flow`, `shapes` and `3d` looks from the `family`, each as likely, so a whole course shares a look. The `network` and `classic` looks are drawn only when pinned: adding one never changes a cover that exists.
   - `palette` pins one of the thirteen `COVER_PALETTES` (`{ name, label, colors }`, six colours each: `prism`, `lagoon`, `sunset`, `orchard`, `candy`, `cobalt`, `rose`, `reef`, `aurora`, `citrus`, `grape`, `glacier`, `ember`). `null` or omitted picks one from the `family`; a pinned classic look defaults to `ember`, which draws it exactly as 0.2.0 did.
   - `hue` (-180..180 degrees) turns the palette and `intensity` scales its colour.
   - **A series**: give related items the same `family`. They share the look, the palette and the layout, and `variation` (0..1, default 0.35) says how far each one moves away in composition and colour: 0 is nearly one picture (never quite the same one), 1 is clearly different and still related. For an ordered series give each item its `index` and the `count`: the index spreads them and the `item` moves each a little off that place, so lesson 1 of two chapters in one `family` is not one picture. Without an order the `item` alone places it. `seed` reshuffles one item and leaves the family alone.
@@ -102,6 +102,18 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 - Lines are wrapped by the fonts' advance widths (generated tables in `src/brand/`, no canvas, no font parsing at run time), so the same title wraps the same way in a browser and in Node. `renderPng` draws the card in the bundled fonts.
 - **The SVG names its fonts (`moonhouse` and `Unbounded`) but does not embed them.** Rasterise it with `renderPng`, or, to draw it in a browser, make both faces available under exactly those family names (an SVG shown through `<img>` or drawn onto a canvas cannot use the page's fonts: register them inside the SVG, for instance as `data:` URIs in an `@font-face`). A face under another name (the app's `Unbounded Variable`, say) is not used.
 - `seed` and `idPrefix` are the card's own: the card's `seed` (default 1) overrides a `seed` inside the `cover` spec, and its `idPrefix` any `idPrefix` there. This changes nothing for `coverSpec` (the `glows` kind uses no random numbers), but a seeded kind or `grain` in a hand-written `cover` takes the card's seed, so pass the seed you want to `ogCard`.
+
+### Share cards
+
+`shareCard({ title, subtitle?, kind?, layout?, theme?, cover?, idPrefix? })` draws the `og:image` of any public page: 1200x630, one SVG under 50 KB, a large title and the page's art.
+
+- `kind` is the kind of page. `SHARE_KINDS` holds the built-in ones (`home`, `pricing`, `docs`, `blog`, `course`, `lesson`, `model`, `design`, `about`, `changelog`, `roadmap`): each is a `label` and the cover choices it pins. **A new kind is data**: pass `{ label: "Glossary", look: "tensor", palette: "grape" }` in place of a name.
+- `cover` is the page's own cover (`{ item, family, index, count, look, palette, ... }`, as in `coverSvg`; `item` defaults to the title). It wins over the kind. In `steps` the card shows exactly the picture `coverSvg` draws from the same data with `variant: "card"`, so the page and its card match.
+- `layout` is one of `SHARE_LAYOUTS`: `steps` (default: the art fills the card, the title stands on solid steps), `node` (the title is a node of a graph and its bands leave for the right edge) or `poster` (one flat colour and one very large title, no subtitle).
+- Titles are set in Moonhouse capitals at the largest size that fits, 136 px down to 58, in up to four lines; a longer one is cut at a whole word and ends in `...`. A title with a character Moonhouse lacks (it has only Latin) is set in Unbounded as written, and a script that neither bundled face covers, Cyrillic for one, falls back to Inter. Text always stands on a solid colour, at 4.5:1 or more.
+- The fonts are named, not embedded, as in the social card above: rasterise with `renderPng`.
+
+`dag-vis set` draws a whole set from one file, see [CLI](#cli).
 
 ### API conventions
 
@@ -385,9 +397,36 @@ npx dag-vis export lunar --out lunar.png --size og
 npx dag-vis export fluted-ember --out ember.mp4 --w 1920 --h 1080 --fps 30 --duration 6 --loop
 npx dag-vis export ./my-field.json --out seq --format png-seq
 npx dag-vis sheet --out sheet.png                     # every preset in one contact sheet
+npx dag-vis set --spec demo/brand-set.json --out out  # share cards and covers from one file, and their contact sheet
 ```
 
 A spec is a JSON object in a file of at most 1 MiB, for example `{ "kind": "linear", "angle": 90, "stops": ["#ef4444", "#10abba"] }` for `gradient` and `{ "kind": "dots", "spacing": 24 }` for `pattern`. Numbers are plain decimals (`600`, `0.5`). Options take `--name value` or `--name=value`. `dag-vis --help` (or `-h`, anywhere among the arguments) prints every option.
+
+`set` draws every share card and cover that a JSON file lists, and `contact-sheet.png` of them all, into the folder `--out` (`--format svg` writes the markup instead):
+
+```json
+{
+  "layout": "steps",
+  "theme": "dark",
+  "kinds": {
+    "glossary": { "label": "Glossary", "look": "tensor", "palette": "grape" }
+  },
+  "cards": [
+    { "name": "home", "kind": "home", "title": "Build AI Systems Visually" },
+    {
+      "name": "attention",
+      "kind": "glossary",
+      "title": "Attention",
+      "subtitle": "Who looks at whom."
+    }
+  ],
+  "covers": [
+    { "name": "course", "look": "tensor", "palette": "lagoon", "count": 4 }
+  ]
+}
+```
+
+A card takes the options of `shareCard` and a `name`; `layout` and `theme` at the top are the defaults, and `kinds` adds kinds of page or replaces a built-in one. A cover takes the cover choices, `count` (a family of that many), `themes` (default `["light", "dark"]`), `variant` (`card`, 800x450, by default, or `banner`, 1600x512) and `size`. Files are `card-<name>.png` and `cover-<name>[-n]-<theme>.png`; a name is lowercase letters, digits and `-`. A set holds at most 100 pictures, and nothing is written unless the whole file is valid. `demo/brand-set.json` is a full example.
 
 For `og`, `background`, `gradient` and `pattern`, `--out` must end in `.svg` or `.png` (any case). `.png` is rasterised with the bundled fonts (it needs `@resvg/resvg-js`) and `.svg` is written as is; anything else (`card.jpg`, `.webp`, no extension, a trailing dot, `-`) exits `1` with `dag-vis: --out must end in .svg or .png, got "card.jpg"` and writes nothing. `favicons --out` and `app-icon --out` are directories and have no extension rule. `app-icon` also takes `--preset`, `--shape`, `--corner-radius`, `--margin`, `--mark-scale`, `--flat`, `--opaque` and `--sizes 120,512` (see the Node API for what they mean). Those commands and `sheet` write files atomically (a temp file renamed over the target, so an existing file is replaced even if read-only and the new one gets the default mode) and create missing parent directories. Exit status is `0` on success and `1` with a single `dag-vis: …` line on stderr for any invalid option or spec.
 

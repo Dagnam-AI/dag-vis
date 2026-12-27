@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+### Added
+
+- Scenes: `shareCard({ title, subtitle?, kind?, layout?, theme?, cover? })`, the `og:image` of any public page, in three layouts (`SHARE_LAYOUTS`: `steps`, `node`, `poster`). `SHARE_KINDS` holds eleven kinds of page as data (a label and the cover choices it pins); a kind of your own is an object in place of a name. Types `ShareCardOptions`, `ShareCover`, `ShareLayout`, `ShareKind` and `ShareKindName`.
+- Scenes: four cover looks in a new group, `network`: `graph`, `tensor`, `layers` and `attention`. They are drawn only when pinned: a cover with no `look` is picked from the same fourteen as in 0.3.0, so every existing cover keeps its bytes.
+- CLI: `dag-vis set --spec set.json --out DIR` draws a whole set of share cards and covers from one JSON file, and a contact sheet of them. `demo/brand-set.json` is an example.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

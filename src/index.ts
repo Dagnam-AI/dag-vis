@@ -91,6 +91,8 @@ export type {
 // scene
 export {
   FONT_FAMILY,
+  SHARE_KINDS,
+  SHARE_LAYOUTS,
   brandBackground,
   brandBackgroundLayers,
   COVER_LOOKS,
@@ -108,6 +110,7 @@ export {
   parseCoverInput,
   ribbon,
   ribbonCurves,
+  shareCard,
   wrapText,
 } from "./scene/index.js";
 export type {
@@ -132,6 +135,11 @@ export type {
   OgCardOptions,
   RibbonOptions,
   RibbonSvgOptions,
+  ShareCardOptions,
+  ShareCover,
+  ShareKind,
+  ShareKindName,
+  ShareLayout,
   Weight,
 } from "./scene/index.js";
 

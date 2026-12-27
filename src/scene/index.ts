@@ -30,6 +30,14 @@ export type { CoverSvgOptions } from "./cover-svg.js";
 export { parseCoverChoices, parseCoverInput } from "./cover-parse.js";
 export { ogCard } from "./og-card.js";
 export type { OgBackground, OgCardOptions } from "./og-card.js";
+export { SHARE_LAYOUTS, shareCard } from "./share-card.js";
+export type {
+  ShareCardOptions,
+  ShareCover,
+  ShareLayout,
+} from "./share-card.js";
+export { SHARE_KINDS } from "./share-kinds.js";
+export type { ShareKind, ShareKindName } from "./share-kinds.js";
 export {
   FONT_FAMILY,
   MAX_LINES,
