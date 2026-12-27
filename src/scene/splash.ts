@@ -148,6 +148,7 @@ function layerHtml(layer: SplashLayer, used: Classes): string {
         // With the block refused these leave nothing to draw; the block sizes them.
         width: 0,
         height: 0,
+        display: "block",
         viewBox: front ? FRONT_VIEW : `0 0 ${BACK} ${BACK}`,
         preserveAspectRatio: front ? undefined : "xMidYMid slice",
       },
@@ -242,7 +243,7 @@ ${[...rules, art.keyframes].join("\n")}
 ${css}
 </style>
 <div id="app-splash" aria-hidden="true" role="presentation">
-${defs.length === 0 ? "" : `<svg class="d" width="0" height="0">${defs.join("")}</svg>\n`}${layers}
+${defs.length === 0 ? "" : `<svg class="d" width="0" height="0" display="block">${defs.join("")}</svg>\n`}${layers}
 </div>
 `;
 }

@@ -57,6 +57,7 @@ test("a splash whose style block is refused draws nothing", async ({
     await page.setContent(
       `<!doctype html><meta http-equiv="Content-Security-Policy" content="style-src 'none'">${html}`,
     );
-    expect((await page.evaluate(sizes)).drawn, name).toBe(0);
+    const { block, drawn } = await page.evaluate(sizes);
+    expect([block[1], drawn], name).toEqual([0, 0]);
   }
 });

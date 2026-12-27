@@ -80,7 +80,9 @@ describe("splashHtml under a Content-Security-Policy", () => {
   it.each(SPLASH_NAMES)("%s draws nothing with its block refused", (name) => {
     const html = splashHtml({ name });
     for (const [tag] of html.matchAll(/<svg [^>]*>/g))
-      expect(tag).toContain('width="0" height="0"');
+      // Block, not inline: an empty inline box would still take a line of the page.
+      for (const attr of ['width="0"', 'height="0"', 'display="block"'])
+        expect(tag).toContain(attr);
     // The block gives back the height the attribute took.
     expect(html).toMatch(/#app-splash \.f\{[^}]*height:auto/);
   });
