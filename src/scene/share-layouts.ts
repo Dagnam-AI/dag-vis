@@ -265,7 +265,6 @@ function wantsInk(hex: string): boolean {
  * of flat blocks along the bottom, a tensor's values as heights.
  */
 export function poster(card: Card): Parts {
-  const dark = card.theme === "dark";
   const title = fitTitle(card.title, W - 2 * PAD, (size) =>
     size > 112 ? 2 : size > 72 ? 3 : 4,
   );
@@ -276,11 +275,11 @@ export function poster(card: Card): Parts {
   const art = painted(card, (b) => {
     const k = b.w / W;
     const colours = card.art.colors.map(labOf);
-    // The most colourful one is the paper; the dark card's is a deep shade of it.
+    // One of the palette's stronger colours is the paper, in both themes.
     const chroma = (c: Lab): number => Math.hypot(c[1], c[2]);
-    const loud = colours.reduce((a, c) => (chroma(c) > chroma(a) ? c : a));
-    const paper = dark ? deepen(loud, 0.35) : loud;
-    ground = b.hex(paper);
+    const most = Math.max(...colours.map(chroma));
+    const loud = b.f.pick(colours.filter((c) => chroma(c) > most * 0.5));
+    ground = b.hex(loud);
     b.fill(ground);
     const side = 62 * k;
     const [dx, dy] = [side * 0.866, side * 0.5];
