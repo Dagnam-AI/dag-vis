@@ -89,6 +89,7 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
   ```
 
 - **Scenes**: `brandBackground(opts)` (and `brandBackgroundLayers` for composition), `ogCard(opts)` (`title`, `subtitle`, `eyebrow`, `footer`, `theme`, `background`; or `title`, `excerpt` and `cover` for the social card), `ribbon(opts)` (SVG) and `ribbonCurves(opts)` (the pure curve geometry). The light theme of the brand card is white with near-black text and the deep mark red (`BRAND.mark`) for the logo, eyebrow, rule and `.AI`: crisp hairline curves and a tight glow at the right edge, no pink wash and no vignette; any `background` option overrides these defaults.
+- **Splash screens**: `splashHtml({ name, palette?, fontUrl? })` returns the boot screen of a web app as one block for its `index.html`; `splashSvg({ name, theme, width, height, palette? })` draws the same picture at rest. See [Splash screens](#splash-screens).
 - **Text and core helpers**: `measureText`, `wrapText`, `FONT_FAMILY`, `createRng`, `fmt`, colour helpers (`parseColor`, `toHex`, `toCss`, `mix`, `ramp`, `withAlpha`, `toVec3`), `VisError`. `measureText` and `wrapText` take at most 10,000 characters of text and `wrapText` returns at most 100 lines. The SVG builder, the validators, the stop pipeline, the geometry helpers and the font metrics are internal and not exported.
 
 ### Social card
@@ -114,6 +115,27 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 - The fonts are named, not embedded, as in the social card above: rasterise with `renderPng`.
 
 `dag-vis set` draws a whole set from one file, see [CLI](#cli).
+
+### Splash screens
+
+A splash masks the blank page while an app's bundle loads. `SPLASH_NAMES` lists six:
+
+| name          | what it shows                                                                           |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `signal`      | the mark, with packets of colour running through its three strands                      |
+| `layers`      | a model as its layers, wide, narrow and wide again, each lifting in turn                |
+| `graph`       | a network across the whole screen, activity passing from layer to layer behind the name |
+| `bands`       | the mark as a poster: every strand a bundle of colour that runs off the screen          |
+| `activations` | the mark as a feature map whose cells fire from left to right                           |
+| `attention`   | the name as tokens, joined by arcs of attention                                         |
+
+- `splashHtml` returns a `<style>` and a `#app-splash` element, 3 to 8 KB in all. It needs no script and makes no request but the Moonhouse font (`fontUrl`, default `/fonts/moonhouse.ttf`), which the page should preload. It is light, or dark under `html.dark`.
+- The picture is whole on the first frame and the movement starts from it, so it follows a launch image without a jump in the drawing. Only `transform` and `opacity` of whole layers move, which browsers can do off the main thread while the app boots. Under `prefers-reduced-motion` it stands still.
+- To take it away add the class `is-hidden` (a 0.4 s fade), then remove the element. If the app never starts it hides itself after 12 s.
+- `palette` is `stripes` (the brand's four colours, the default) or the name of one of the `COVER_PALETTES`.
+- **Launch images**: an installed web app on iOS shows an image before any HTML. `splashFiles({ outDir, name, palette?, fontUrl?, href? })` in the Node API (or `dag-vis splash`) writes `splash.html`, `launch-links.html` (the tags for the `<head>`) and the images, 62 PNGs: 13 iPhone screens in portrait, the open iPhone Duo and 8 iPad screens both ways up, each light and dark. `LAUNCH_SCREENS` lists the screens with their devices, as given by the simulator profiles of Xcode 27.3. iOS uses an image only when its size matches the screen exactly, so a new device needs a new line there.
+- `launch-links.html` is about 15 KB (1 KB compressed), and the 62 images together are 3 to 19 MB depending on the splash; a device downloads only the ones that match it.
+- `splashSheetSvg({ palette? })` (or `dag-vis splash-sheet`) draws every splash on a desktop and a phone in both themes.
 
 ### API conventions
 
@@ -148,6 +170,8 @@ await appIcon({ outDir: "build/store", preset: "store", sizes: [120, 512] }); //
   | `round`    | circle             | 0.05   | 0.55            | yes  | no     | avatars                                            |
 
   `shape` is `"squircle"`, `"rounded"`, `"circle"` or `"square"`. `cornerRadius` (0..0.5 of the plate side, default 0.22) belongs to `"rounded"` only: any other shape throws instead of ignoring it. `margin` is the transparent border on each side as a fraction of the canvas (0..0.4; 0 puts the plate on the canvas edge). `markScale` is the mark's box as a fraction of the plate side (0.2..0.9). `flat` drops the sheen and the hairline. `opaque` declares that no pixel is transparent and needs `shape: "square"`, `margin: 0` and an opaque `background`; an explicit `opaque: true` with another shape or margin throws. A preset's own `opaque` is not an error when you override it: it just stops applying, so `{ preset: "store", shape: "circle" }` is a plain circle and `{ preset: "store", margin: 0.05 }` an inset square. The plate colour already fills the canvas when it applies. A `maskable` mark is a 0.5 box, so its corners sit 0.354 of the canvas from the centre, inside the 0.4 radius of the safe zone.
+
+- `splashFiles(opts)`, `launchImages()`, `launchLinks(href?)`, `LAUNCH_SCREENS` and `splashSheetSvg(opts?)`: see [Splash screens](#splash-screens).
 
 - `icoFromPngs(pngs)` packs PNG buffers into an `.ico`; `FONT_FILES` lists the bundled font paths; `run(argv, io)` is the CLI entry (it never calls `process.exit`).
 
@@ -398,6 +422,8 @@ npx dag-vis export fluted-ember --out ember.mp4 --w 1920 --h 1080 --fps 30 --dur
 npx dag-vis export ./my-field.json --out seq --format png-seq
 npx dag-vis sheet --out sheet.png                     # every preset in one contact sheet
 npx dag-vis set --spec demo/brand-set.json --out out  # share cards and covers from one file, and their contact sheet
+npx dag-vis splash --name signal --out public/splash  # boot screen, launch images and their tags
+npx dag-vis splash-sheet --out splashes.png           # every splash, desktop and phone, light and dark
 ```
 
 A spec is a JSON object in a file of at most 1 MiB, for example `{ "kind": "linear", "angle": 90, "stops": ["#ef4444", "#10abba"] }` for `gradient` and `{ "kind": "dots", "spacing": 24 }` for `pattern`. Numbers are plain decimals (`600`, `0.5`). Options take `--name value` or `--name=value`. `dag-vis --help` (or `-h`, anywhere among the arguments) prints every option.

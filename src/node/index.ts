@@ -24,3 +24,16 @@ export { appIcon, appIconFiles, APP_ICON_FILES } from "./app-icon.js";
 export type { AppIconOptions } from "./app-icon.js";
 export { run } from "./cli.js";
 export type { CliIo } from "./cli.js";
+export {
+  LAUNCH_SCREENS,
+  launchImages,
+  launchLinks,
+  splashFiles,
+  splashSheetSvg,
+} from "./splash.js";
+export type {
+  LaunchImage,
+  LaunchScreen,
+  SplashFilesOptions,
+  SplashSheetOptions,
+} from "./splash.js";
