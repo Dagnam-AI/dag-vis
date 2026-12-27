@@ -71,4 +71,10 @@ describe("dag-vis set", () => {
     const text = readFileSync(join(ROOT, "demo", "brand-set.json"), "utf8");
     expect(artSet(JSON.parse(text)).length).toBeGreaterThan(20);
   });
+
+  // The example is any company's: no Dagnam words, and no pinned palette over the brand's colours.
+  it("the example file names no company and pins no colours", () => {
+    const text = readFileSync(join(ROOT, "demo", "brand-set.json"), "utf8");
+    expect(text).not.toMatch(/dagnam|studio|"palette"/i);
+  });
 });

@@ -2,14 +2,14 @@
   "layout": "fade",
   "theme": "dark",
   "kinds": {
-    "glossary": { "label": "Glossary", "look": "tensor", "palette": "grape" }
+    "glossary": { "label": "Glossary", "look": "tensor" }
   },
   "cards": [
     {
       "name": "home",
       "kind": "home",
-      "title": "Build AI Systems Visually",
-      "subtitle": "A simpler way to design and orchestrate modern AI workflows."
+      "title": "Make the work visible",
+      "subtitle": "One place to plan, build and ship what you make."
     },
     {
       "name": "pricing",
@@ -35,7 +35,7 @@
       "kind": "course",
       "title": "Core Machine Learning",
       "subtitle": "Eleven lessons, from loss to deployment.",
-      "cover": { "family": "core-ml", "look": "tensor", "palette": "lagoon" }
+      "cover": { "family": "core-ml", "look": "tensor" }
     },
     {
       "name": "lesson",
@@ -47,8 +47,7 @@
         "family": "core-ml",
         "index": 3,
         "count": 11,
-        "look": "tensor",
-        "palette": "lagoon"
+        "look": "tensor"
       }
     },
     {
@@ -62,18 +61,18 @@
       "name": "design",
       "kind": "design",
       "title": "Two-tower recommender",
-      "subtitle": "14 layers, open in Studio."
+      "subtitle": "14 layers, ready to open."
     },
     {
       "name": "about",
       "kind": "about",
       "title": "About us",
-      "subtitle": "Design AI visually, train effortlessly."
+      "subtitle": "Who we are and what we make."
     },
     {
       "name": "changelog",
       "kind": "changelog",
-      "title": "What's new in Dagnam"
+      "title": "What's new this month"
     },
     { "name": "roadmap", "kind": "roadmap", "title": "What we're building" },
     {
@@ -90,11 +89,10 @@
     { "name": "glossary", "kind": "glossary", "title": "Attention" }
   ],
   "covers": [
-    { "name": "course", "look": "tensor", "palette": "lagoon", "count": 4 },
+    { "name": "course", "look": "tensor", "count": 4 },
     {
       "name": "lesson",
       "look": "graph",
-      "palette": "prism",
       "variant": "banner",
       "themes": ["dark"]
     }
