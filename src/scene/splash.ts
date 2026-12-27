@@ -55,6 +55,8 @@ export interface SplashHtmlOptions extends SplashOptions {
    * Without it the page uses a face it already has.
    */
   fontUrl?: string;
+  /** The page's CSP nonce, put on the `<style>` block: its one part that a policy governs. */
+  nonce?: string;
 }
 
 export interface SplashStillOptions extends SplashOptions, Size {
@@ -122,34 +124,43 @@ const ownDisplay = (brand: Brand): boolean =>
 
 const FRONT_VIEW = `0 0 ${FRONT.width} ${FRONT.height}`;
 
-function layerHtml(layer: SplashLayer, windows: string[]): string {
+/** The rules the block's classes stand for: no `style` attribute, which a CSP would refuse. */
+interface Classes {
+  animations: string[];
+  windows: string[];
+}
+
+const classOf = (values: string[], value: string): number => {
+  const k = values.indexOf(value);
+  return k === -1 ? values.push(value) - 1 : k;
+};
+
+function layerHtml(layer: SplashLayer, used: Classes): string {
   const front = layer.box === "front";
   const svg = (cls: string): string =>
     el(
       "svg",
       {
-        class: cls,
+        class:
+          layer.animation === undefined
+            ? cls
+            : `${cls} a${classOf(used.animations, layer.animation)}`,
         viewBox: front ? FRONT_VIEW : `0 0 ${BACK} ${BACK}`,
         preserveAspectRatio: front ? undefined : "xMidYMid slice",
-        style:
-          layer.animation === undefined
-            ? undefined
-            : `animation:${layer.animation}`,
       },
       layer.body,
     );
   if (layer.window === undefined) return svg(front ? "f" : "b");
-  let k = windows.indexOf(layer.window);
-  if (k === -1) k = windows.push(layer.window) - 1;
-  return `<div class="f" style="clip-path:url(#s-w${k})">${svg("w")}</div>`;
+  return `<div class="f c${classOf(used.windows, layer.window)}">${svg("w")}</div>`;
 }
 
 /**
  * The boot splash as one block for an app's index.html: a `<style>` and the
  * `#app-splash` element. It paints on the first frame (no request but a
- * preloaded font, no script), follows `html.dark`, moves only opacity and
- * transform of whole layers, rests as a still picture under reduced motion, and
- * hides itself after 12 s. Add the class `is-hidden` to fade it (0.4 s), then remove it.
+ * preloaded font, no script), is dark under `html.dark`, or when the system is
+ * dark and `html` has not said `light`, moves only opacity and transform of
+ * whole layers, rests as a still picture under reduced motion, and hides itself
+ * after 12 s. Add the class `is-hidden` to fade it (0.4 s), then remove it.
  */
 export function splashHtml(opts: SplashHtmlOptions): string {
   assertOptions(opts);
@@ -160,10 +171,18 @@ export function splashHtml(opts: SplashHtmlOptions): string {
   if (
     fontUrl !== undefined &&
     (typeof fontUrl !== "string" ||
-      !/^(?:https:\/)?\/[\w./~%-]+$/.test(fontUrl))
+      !/^(?:https:\/\/|\/(?!\/))[\w./~%-]+$/.test(fontUrl))
   )
     throw new VisError(
       `fontUrl must be a root-absolute path or an https URL with no query, got ${describeValue(fontUrl)}`,
+    );
+  const nonce: unknown = opts.nonce;
+  if (
+    nonce !== undefined &&
+    (typeof nonce !== "string" || !/^[\w+/=-]{1,256}$/.test(nonce))
+  )
+    throw new VisError(
+      `nonce must be 1 to 256 base64 characters, got ${describeValue(nonce)}`,
     );
   const font = pageFont(brand);
   const art = ART[name]({
@@ -173,8 +192,9 @@ export function splashHtml(opts: SplashHtmlOptions): string {
     font: font.stack,
     loaded: fontUrl !== undefined && ownDisplay(brand),
   });
-  const windows: string[] = [];
-  const layers = art.layers.map((l) => layerHtml(l, windows)).join("\n");
+  const used: Classes = { animations: [], windows: [] };
+  const layers = art.layers.map((l) => layerHtml(l, used)).join("\n");
+  const { windows } = used;
   const defs = windows.map((shape, i) =>
     el(
       "clipPath",
@@ -189,24 +209,37 @@ export function splashHtml(opts: SplashHtmlOptions): string {
     fontUrl === undefined
       ? ""
       : `@font-face{font-family:${font.alias};src:url("${fontUrl}") format("truetype");font-display:block}\n`;
-  const css = `${loads}html{background:${brand.background.light};color-scheme:light}
-html.dark{background:${brand.background.dark};color-scheme:dark}
-#app-splash{${variables("light", brand)};position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:var(--s-bg);transition:opacity .4s ease;animation:app-splash-failsafe 0s linear 12s forwards}
-html.dark #app-splash{${variables("dark", brand)}}
-#app-splash.is-hidden{opacity:0}
+  const rules = [
+    ...used.animations.map(
+      (value, i) => `#app-splash .a${i}{animation:${value}}`,
+    ),
+    ...windows.map((_, i) => `#app-splash .c${i}{clip-path:url(#s-w${i})}`),
+    defs.length === 0 ? "" : "#app-splash .d{position:absolute}",
+  ].filter(Boolean);
+  const page = (theme: SplashTheme): string =>
+    `{background:${brand.background[theme]};color-scheme:${theme}}`;
+  const dark = variables("dark", brand);
+  // The page is styled only while the splash is in it.
+  const css = `${loads}html:has(#app-splash)${page("light")}
+html.dark:has(#app-splash)${page("dark")}
+#app-splash{display:block;${variables("light", brand)};position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:var(--s-bg);transition:opacity .4s ease;animation:app-splash-failsafe 0s linear 12s forwards !important}
+html.dark #app-splash{${dark}}
+@media (prefers-color-scheme:dark){html:not(.light):has(#app-splash)${page("dark")}
+html:not(.light) #app-splash{${dark}}}
+#app-splash.is-hidden{opacity:0;pointer-events:none}
 #app-splash svg{fill:none;overflow:visible}
 #app-splash .f{position:absolute;inset:0;margin:auto;width:min(90vw,${FRONT.max}px,108vh);aspect-ratio:${FRONT.width}/${FRONT.height}}
 #app-splash .w{display:block;width:100%;height:100%}
 #app-splash .b{position:absolute;inset:0;width:100%;height:100%}
 @media (orientation:portrait){#app-splash .b{inset:calc(50% - 50vw) auto auto calc(50% - 50vh);width:100vh;height:100vw;rotate:90deg}}
-${art.keyframes}
+${[...rules, art.keyframes].join("\n")}
 @keyframes app-splash-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 @media (prefers-reduced-motion:reduce){#app-splash{transition:none}#app-splash *{animation:none!important}}`;
-  return `<style>
+  return `<style${nonce === undefined ? "" : ` nonce="${nonce}"`}>
 ${css}
 </style>
-<div id="app-splash" aria-hidden="true" role="presentation">
-${defs.length === 0 ? "" : `<svg width="0" height="0" style="position:absolute">${defs.join("")}</svg>\n`}${layers}
+<div id="app-splash" hidden aria-hidden="true" role="presentation">
+${defs.length === 0 ? "" : `<svg class="d" width="0" height="0">${defs.join("")}</svg>\n`}${layers}
 </div>
 `;
 }

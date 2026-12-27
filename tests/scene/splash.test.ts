@@ -27,13 +27,19 @@ describe("splashHtml", () => {
 
   it.each(SPLASH_NAMES)("%s keeps the contract of the page", (name) => {
     const html = splashHtml({ name });
+    // `hidden` until the style block says otherwise: blocked by a CSP, it shows nothing.
     expect(html).toContain(
-      '<div id="app-splash" aria-hidden="true" role="presentation">',
+      '<div id="app-splash" hidden aria-hidden="true" role="presentation">',
     );
-    expect(html).toContain("#app-splash.is-hidden{opacity:0}");
+    expect(html).toContain("#app-splash{display:block;");
+    // Faded out, it must not eat the clicks meant for the app.
+    expect(html).toContain(
+      "#app-splash.is-hidden{opacity:0;pointer-events:none}",
+    );
     expect(html).toContain("html.dark #app-splash{");
     expect(html).toContain(
-      "animation:app-splash-failsafe 0s linear 12s forwards",
+      // An app's `animation: none !important` reset must not reach it.
+      "animation:app-splash-failsafe 0s linear 12s forwards !important}",
     );
     // Reduced motion stills the children only: the failsafe sits on the element itself.
     expect(html).toContain(
@@ -44,7 +50,8 @@ describe("splashHtml", () => {
   it("scales a clip shape to the box and defines each only once", () => {
     const html = splashHtml({ name: "signal" });
     expect(html.match(/<clipPath/g)).toHaveLength(1);
-    expect(html.match(/clip-path:url\(#s-w0\)/g)).toHaveLength(2);
+    expect(html).toContain("#app-splash .c0{clip-path:url(#s-w0)}");
+    expect(html.match(/<div class="f c0">/g)).toHaveLength(2);
     expect(html).toContain(
       'transform="scale(0.00208333 0.00250000) translate(',
     );
@@ -55,10 +62,56 @@ describe("splashHtml", () => {
     expect(
       splashHtml({ name: "bands", fontUrl: "https://a.example/m-1.ttf" }),
     ).toContain('src:url("https://a.example/m-1.ttf")');
-    for (const fontUrl of ['/a.ttf")', "a.ttf", "http://a/b.ttf", "", 5])
+    for (const fontUrl of [
+      '/a.ttf")',
+      "a.ttf",
+      "http://a/b.ttf",
+      "//evil.example/x.ttf",
+      "",
+      5,
+    ])
       expect(() =>
         splashHtml({ name: "bands", fontUrl: fontUrl as string }),
       ).toThrow(VisError);
+  });
+});
+
+describe("splashHtml under a Content-Security-Policy", () => {
+  it.each(SPLASH_NAMES)(
+    "%s needs no style attribute, only its block",
+    (name) => {
+      const html = splashHtml({ name, nonce: "R4nd0m+/=_-" });
+      expect(html).not.toMatch(/ style=|<script/);
+      expect(html.startsWith('<style nonce="R4nd0m+/=_-">')).toBe(true);
+      expect(splashHtml({ name }).startsWith("<style>")).toBe(true);
+      // Every animated layer has its rule.
+      const used = [...html.matchAll(/class="[fbw] (a\d+)"/g)].map((m) => m[1]);
+      for (const cls of used)
+        expect(html).toContain(`#app-splash .${cls}{animation:s-`);
+    },
+  );
+
+  it("refuses a nonce that could leave the attribute", () => {
+    for (const nonce of ['a"b', "a b", "", "<", 7])
+      expect(() =>
+        splashHtml({ name: "bands", nonce: nonce as string }),
+      ).toThrow("nonce must be");
+  });
+});
+
+describe("splashHtml and the page's theme", () => {
+  const html = splashHtml({ name: "bands" });
+
+  it("follows the system when the page says neither light nor dark", () => {
+    expect(html).toMatch(
+      /@media \(prefers-color-scheme:dark\)\{html:not\(\.light\):has\(#app-splash\)\{background:#\w{6};color-scheme:dark\}\s*html:not\(\.light\) #app-splash\{--s-bg:/,
+    );
+  });
+
+  it("styles the page only while the splash is in it", () => {
+    const rules = html.match(/(?:^|[{}\n])html[^{ ]*\{/g) ?? [];
+    expect(rules.length).toBeGreaterThanOrEqual(3);
+    for (const rule of rules) expect(rule).toContain(":has(#app-splash)");
   });
 });
 

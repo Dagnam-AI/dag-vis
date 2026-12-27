@@ -117,6 +117,13 @@ describe("splashSheetSvg", () => {
     expect(width).toBe(600);
   });
 
+  it("renames its clip shapes only, never a name that looks like one", () => {
+    const svg = splashSheetSvg({ brand: { name: "Glas-w3" } });
+    expect(svg).toContain("as-w3");
+    expect(svg).not.toContain("-s-w3");
+    expect(svg).toMatch(/url\(#signal-light-1440-s-w0\)/);
+  });
+
   it("leaves out the row a nameless brand cannot spell", () => {
     const svg = splashSheetSvg();
     expect(svg).not.toContain(">attention</text>");

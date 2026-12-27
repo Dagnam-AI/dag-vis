@@ -213,7 +213,7 @@ export function splashSheetSvg(opts: SplashSheetOptions = {}): string {
           { transform: `translate(${fmt(x)} ${y + label}) scale(${fmt(k)})` },
           // Nested documents share one id space: number the clip shapes apart.
           svg.replace(
-            /s-w\d+/g,
+            /(?<=id="|url\(#)s-w\d+/g,
             (id) => `${name}-${theme}-${size.width}-${id}`,
           ),
         );
