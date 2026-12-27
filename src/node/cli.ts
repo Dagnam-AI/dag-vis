@@ -19,6 +19,7 @@ import {
   wantsHelp,
 } from "./cli-args.js";
 import { EXPORT_COMMANDS } from "./cli-export.js";
+import { SPLASH_COMMANDS, SPLASH_NOTES, SPLASH_USAGE } from "./cli-splash.js";
 import {
   numeric,
   readSpec,
@@ -48,6 +49,7 @@ export const USAGE = `Dagnam visuals from the command line (dag-vis <command> [o
                  [--fps N --duration S --loop] [--quality Q] [--t S] [--alpha] [--poster FILE]
   dag-vis presets
   dag-vis sheet --out f.png [--tile 300x170 --gap 32 --columns 4]
+${SPLASH_USAGE}
 
 For og, background, gradient and pattern an --out must end in .svg or .png (any
 case), or the command exits 1 and writes nothing; .png is rasterised with the
@@ -100,6 +102,7 @@ rename and does not create the folder of --out (png-seq creates its own
 folder); sheet --out must end in .png and creates missing folders like the
 commands above. presets prints one name and kind per line, in the order of the
 sheet, which draws every preset in a grid.
+${SPLASH_NOTES}
 Warnings (a GIF wider than 800 px or faster than 50 fps) go to stderr and the
 exit status stays 0.
 Exit status 0 on success, 1 on any error (one line on stderr).
@@ -143,6 +146,7 @@ async function emit(svg: string, out: string, io: CliIo): Promise<void> {
 // A Map, not an object: `constructor`, `__proto__` and friends must be unknown commands.
 const COMMANDS = new Map<string, Command>([
   ...EXPORT_COMMANDS,
+  ...SPLASH_COMMANDS,
   [
     "og",
     {

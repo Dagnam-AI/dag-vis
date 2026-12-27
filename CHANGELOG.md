@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+### Added
+
+- Splash screens: `splashHtml` and `splashSvg` (`SPLASH_NAMES`: `signal`, `layers`, `graph`, `bands`, `activations`, `attention`) draw the boot screen of a web app, light and dark, as one block of inline HTML and CSS with no script, and the same picture as an SVG. `palette` recolours them with any of the `COVER_PALETTES`.
+- Node: `splashFiles` writes a splash with its iPhone and iPad launch images and their `<link>` tags; `launchImages`, `launchLinks`, `LAUNCH_SCREENS` and `splashSheetSvg` are its parts.
+- CLI: `dag-vis splash` and `dag-vis splash-sheet`.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

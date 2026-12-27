@@ -42,3 +42,11 @@ export { ribbonCurves } from "./ribbon-curves.js";
 export type { RibbonOptions } from "./ribbon-curves.js";
 export { ribbon } from "./ribbon.js";
 export type { RibbonSvgOptions } from "./ribbon.js";
+export { SPLASH_NAMES, splashHtml, splashSvg } from "./splash.js";
+export type {
+  SplashHtmlOptions,
+  SplashName,
+  SplashOptions,
+  SplashStillOptions,
+  SplashTheme,
+} from "./splash.js";

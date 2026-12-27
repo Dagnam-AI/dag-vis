@@ -108,6 +108,9 @@ export {
   parseCoverInput,
   ribbon,
   ribbonCurves,
+  SPLASH_NAMES,
+  splashHtml,
+  splashSvg,
   wrapText,
 } from "./scene/index.js";
 export type {
@@ -132,6 +135,11 @@ export type {
   OgCardOptions,
   RibbonOptions,
   RibbonSvgOptions,
+  SplashHtmlOptions,
+  SplashName,
+  SplashOptions,
+  SplashStillOptions,
+  SplashTheme,
   Weight,
 } from "./scene/index.js";
 
