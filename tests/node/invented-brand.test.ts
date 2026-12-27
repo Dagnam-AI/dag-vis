@@ -177,7 +177,8 @@ describe("with no brand at all", () => {
     clean("og", ogCard({ title: "Hello" }));
     clean("logo", logoSvg());
     clean("icon", appIconSvg());
-    for (const name of SPLASH_NAMES) clean(name, splashHtml({ name }));
+    for (const name of SPLASH_NAMES)
+      if (name !== "attention") clean(name, splashHtml({ name }));
     for (const item of ["a", "b", "c", "d", "e", "f", "g", "h"])
       clean(item, coverSvg({ item, theme: "dark", variant: "card" }));
   });

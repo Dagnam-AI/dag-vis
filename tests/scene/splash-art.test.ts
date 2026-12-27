@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import * as art from "../../src/scene/splash-art.js";
 import { defineBrand } from "../../src/brand/define-brand.js";
+import { VisError } from "../../src/core/errors.js";
+import { splashSvg } from "../../src/scene/splash.js";
 import { DAGNAM } from "../helpers/dagnam.js";
 import type { SplashInk } from "../../src/scene/splash-types.js";
 
@@ -37,18 +39,20 @@ const BRANDS = {
 };
 
 describe.each(Object.entries(BRANDS))("any brand: %s", (_label, brand) => {
-  it.each(Object.entries(drawings))(
-    "draws %s without Dagnam",
-    (_name, draw) => {
-      const { layers, keyframes } = draw({ ...ink, brand });
-      const all = JSON.stringify(layers);
-      expect(all).not.toMatch(/dagnam|NaN|undefined|Infinity/i);
-      expect(layers.some((l) => l.animation !== undefined)).toBe(true);
-      expect(keyframes).toMatch(/^@keyframes s-/);
-      if (brand.name === "") expect(textOf(layers)).toBe("");
-      else expect(textOf(layers).length).toBeGreaterThan(0);
-    },
+  // `attention` spells the name: without two characters it is refused (below).
+  const drawable = Object.entries(drawings).filter(
+    ([name]) =>
+      name !== "attentionArt" || art.attentionTokens(brand).length > 1,
   );
+  it.each(drawable)("draws %s without Dagnam", (_name, draw) => {
+    const { layers, keyframes } = draw({ ...ink, brand });
+    const all = JSON.stringify(layers);
+    expect(all).not.toMatch(/dagnam|NaN|undefined|Infinity/i);
+    expect(layers.some((l) => l.animation !== undefined)).toBe(true);
+    expect(keyframes).toMatch(/^@keyframes s-/);
+    if (brand.name === "") expect(textOf(layers)).toBe("");
+    else expect(textOf(layers).length).toBeGreaterThan(0);
+  });
 });
 
 it("cuts a name into tokens", () => {
@@ -93,4 +97,34 @@ describe.each(Object.entries(drawings))("%s", (_name, draw) => {
     expect(draw(ink)).toEqual({ layers, keyframes });
     expect(JSON.stringify(layers)).not.toMatch(/NaN|undefined|Infinity/);
   });
+});
+
+describe("attention without a name to spell", () => {
+  const draw = (brand?: object): string =>
+    splashSvg({
+      name: "attention",
+      theme: "dark",
+      width: 390,
+      height: 844,
+      ...(brand && { brand }),
+    });
+
+  it.each([undefined, { name: "Z" }, { suffix: ".ai" }])(
+    "is refused, never drawn with blank tokens (%j)",
+    (brand) => {
+      expect(() => draw(brand)).toThrow(VisError);
+      expect(() => draw(brand)).toThrow("set `name` to two characters or more");
+    },
+  );
+
+  it.each([{ name: "Ab" }, { name: "Z", suffix: ".ex" }])(
+    "puts a letter in every token (%j)",
+    (brand) => {
+      const svg = draw(brand);
+      // The tokens' squares are the only paths that close over a height of their own width.
+      const boxes = svg.match(/h(\d+)v\1h-\1z/g) ?? [];
+      expect(boxes.length).toBeGreaterThan(1);
+      expect(svg.match(/<text/g)?.length).toBeGreaterThanOrEqual(boxes.length);
+    },
+  );
 });

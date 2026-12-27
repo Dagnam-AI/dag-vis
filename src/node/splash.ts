@@ -6,6 +6,7 @@ import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
 import { el, svgDoc } from "../core/svg.js";
 import { assertOptions, describeValue } from "../core/validate.js";
+import { attentionTokens } from "../scene/splash-art.js";
 import { SPLASH_NAMES, splashHtml, splashSvg } from "../scene/splash.js";
 import type {
   SplashHtmlOptions,
@@ -180,7 +181,7 @@ export interface SplashSheetOptions {
   brand?: Brand | object;
 }
 
-/** The contact sheet: each splash in a row, on a desktop and a phone, light then dark, as one SVG. */
+/** The contact sheet: each splash the brand can draw in a row, on a desktop and a phone, light then dark, as one SVG. */
 export function splashSheetSvg(opts: SplashSheetOptions = {}): string {
   assertOptions(opts);
   const views = [
@@ -191,7 +192,10 @@ export function splashSheetSvg(opts: SplashSheetOptions = {}): string {
   const gap = 24;
   const label = 36;
   let width = 0;
-  const rows = SPLASH_NAMES.map((name, row) => {
+  // `attention` spells the name, so a brand without one has no such row.
+  const spells = attentionTokens(resolveBrand(opts.brand)).length > 1;
+  const names = SPLASH_NAMES.filter((name) => name !== "attention" || spells);
+  const rows = names.map((name, row) => {
     const y = gap + row * (tall + label + gap);
     let x = gap;
     const cells = THEMES.flatMap((theme) =>

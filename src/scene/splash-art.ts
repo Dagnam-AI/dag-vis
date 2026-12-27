@@ -1,6 +1,9 @@
+import type { Brand } from "../brand/presets.js";
+import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
 import { createRng } from "../core/rng.js";
 import { el, text } from "../core/svg.js";
+import { describeValue } from "../core/validate.js";
 import { cycle } from "./cover-palettes.js";
 import {
   footer,
@@ -297,14 +300,24 @@ const ARCS: [number, number, number][] = [
 ];
 const WEIGHTS = ARCS.map((arc) => arc[2]);
 
-/** The name as tokens that attend to each other; blank tokens without a name. */
-export function attentionArt(ink: SplashInk): SplashArt {
-  const { brand } = ink;
+/** What the tokens of `attention` spell: the name's, then the suffix. It needs two or more. */
+export function attentionTokens(brand: Brand): string[] {
   const [name, suffix] = wordParts(brand);
   const words = tokensOf(name);
   if (suffix !== "") words.push(suffix);
-  const tokens =
-    words.length > 1 ? words : ["", "", "", words[0] ?? "", "", "", ""];
+  return words;
+}
+
+/** The name as tokens that attend to each other. */
+export function attentionArt(ink: SplashInk): SplashArt {
+  const { brand } = ink;
+  const [, suffix] = wordParts(brand);
+  const tokens = attentionTokens(brand);
+  // Never blank tokens: a splash that would spell nothing is refused.
+  if (tokens.length < 2)
+    throw new VisError(
+      `attention spells the brand's name: set \`name\` to two characters or more, got ${describeValue(brand.name)}`,
+    );
   const n = tokens.length;
   const pitch = Math.min(66, Math.floor(462 / n));
   const box = pitch - 8;
@@ -344,26 +357,24 @@ export function attentionArt(ink: SplashInk): SplashArt {
         d: `M${centre(i) - box / 2} ${y}h${box}v${box}h-${box}z`,
         fill: last ? ink.accent : ink.fg,
       }) +
-      (t === ""
-        ? ""
-        : el(
-            "text",
-            {
-              x: centre(i),
-              // The preset's face sits where it was drawn; any other is centred by its capitals.
-              y:
-                brand.splashArt === undefined
-                  ? y + box / 2 + (display.cap * size) / 2
-                  : y + (last ? 40 : 46),
-              "font-family": ink.font,
-              "font-size": size,
-              "font-weight":
-                display.weight === 400 ? undefined : String(display.weight),
-              "text-anchor": "middle",
-              fill: last ? ink.fg : ink.bg,
-            },
-            text(t),
-          ))
+      el(
+        "text",
+        {
+          x: centre(i),
+          // The preset's face sits where it was drawn; any other is centred by its capitals.
+          y:
+            brand.splashArt === undefined
+              ? y + box / 2 + (display.cap * size) / 2
+              : y + (last ? 40 : 46),
+          "font-family": ink.font,
+          "font-size": size,
+          "font-weight":
+            display.weight === 400 ? undefined : String(display.weight),
+          "text-anchor": "middle",
+          fill: last ? ink.fg : ink.bg,
+        },
+        text(t),
+      )
     );
   });
   return {

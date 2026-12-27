@@ -108,13 +108,19 @@ describe("splashFiles", () => {
 
 describe("splashSheetSvg", () => {
   it("draws every splash four times with ids of their own, and renders", async () => {
-    const svg = splashSheetSvg();
+    const svg = splashSheetSvg({ brand: { preset: "dagnam" } });
     for (const name of SPLASH_NAMES) expect(svg).toContain(`>${name}</text>`);
     expect(svg.match(/<svg /g)).toHaveLength(1 + 4 * SPLASH_NAMES.length);
     const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(ids.length);
     const [width] = pngSize(await renderPng(svg, { width: 600 }));
     expect(width).toBe(600);
+  });
+
+  it("leaves out the row a nameless brand cannot spell", () => {
+    const svg = splashSheetSvg();
+    expect(svg).not.toContain(">attention</text>");
+    expect(svg.match(/<svg /g)).toHaveLength(1 + 4 * (SPLASH_NAMES.length - 1));
   });
 
   it("takes a palette", () => {

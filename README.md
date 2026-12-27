@@ -172,7 +172,7 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 
 ### Splash screens
 
-A splash masks the blank page while an app's bundle loads. Each works with any name and logo (without a logo, the initial; without either, a ring and blank shapes). `SPLASH_NAMES` lists six:
+A splash masks the blank page while an app's bundle loads. All work with any logo (without one, the initial of the name; without either, a ring). `attention` spells the name, so it needs a `name` of two characters or more (or a name and a suffix) and says so with a `VisError`; the other five also work with no brand at all. `SPLASH_NAMES` lists six:
 
 | name          | what it shows                                                                           |
 | ------------- | --------------------------------------------------------------------------------------- |
