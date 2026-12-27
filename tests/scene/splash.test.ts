@@ -27,9 +27,9 @@ describe("splashHtml", () => {
 
   it.each(SPLASH_NAMES)("%s keeps the contract of the page", (name) => {
     const html = splashHtml({ name });
-    // `hidden` until the style block says otherwise: blocked by a CSP, it shows nothing.
+    // No `hidden`: a CSS reset's `[hidden]{display:none!important}` would beat the block.
     expect(html).toContain(
-      '<div id="app-splash" hidden aria-hidden="true" role="presentation">',
+      '<div id="app-splash" aria-hidden="true" role="presentation">',
     );
     expect(html).toContain("#app-splash{display:block;");
     // Faded out, it must not eat the clicks meant for the app.
@@ -77,6 +77,14 @@ describe("splashHtml", () => {
 });
 
 describe("splashHtml under a Content-Security-Policy", () => {
+  it.each(SPLASH_NAMES)("%s draws nothing with its block refused", (name) => {
+    const html = splashHtml({ name });
+    for (const [tag] of html.matchAll(/<svg [^>]*>/g))
+      expect(tag).toContain('width="0" height="0"');
+    // The block gives back the height the attribute took.
+    expect(html).toMatch(/#app-splash \.f\{[^}]*height:auto/);
+  });
+
   it.each(SPLASH_NAMES)(
     "%s needs no style attribute, only its block",
     (name) => {

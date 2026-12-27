@@ -145,6 +145,9 @@ function layerHtml(layer: SplashLayer, used: Classes): string {
           layer.animation === undefined
             ? cls
             : `${cls} a${classOf(used.animations, layer.animation)}`,
+        // With the block refused these leave nothing to draw; the block sizes them.
+        width: 0,
+        height: 0,
         viewBox: front ? FRONT_VIEW : `0 0 ${BACK} ${BACK}`,
         preserveAspectRatio: front ? undefined : "xMidYMid slice",
       },
@@ -228,7 +231,7 @@ html.dark #app-splash{${dark}}
 html:not(.light) #app-splash{${dark}}}
 #app-splash.is-hidden{opacity:0;pointer-events:none}
 #app-splash svg{fill:none;overflow:visible}
-#app-splash .f{position:absolute;inset:0;margin:auto;width:min(90vw,${FRONT.max}px,108vh);aspect-ratio:${FRONT.width}/${FRONT.height}}
+#app-splash .f{position:absolute;inset:0;margin:auto;width:min(90vw,${FRONT.max}px,108vh);height:auto;aspect-ratio:${FRONT.width}/${FRONT.height}}
 #app-splash .w{display:block;width:100%;height:100%}
 #app-splash .b{position:absolute;inset:0;width:100%;height:100%}
 @media (orientation:portrait){#app-splash .b{inset:calc(50% - 50vw) auto auto calc(50% - 50vh);width:100vh;height:100vw;rotate:90deg}}
@@ -238,7 +241,7 @@ ${[...rules, art.keyframes].join("\n")}
   return `<style${nonce === undefined ? "" : ` nonce="${nonce}"`}>
 ${css}
 </style>
-<div id="app-splash" hidden aria-hidden="true" role="presentation">
+<div id="app-splash" aria-hidden="true" role="presentation">
 ${defs.length === 0 ? "" : `<svg class="d" width="0" height="0">${defs.join("")}</svg>\n`}${layers}
 </div>
 `;

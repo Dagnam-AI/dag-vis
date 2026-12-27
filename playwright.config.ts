@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch:
-    /(gallery|field-parity|vis-background|field-preset-picker)\.spec\.ts$/,
+    /(gallery|field-parity|vis-background|field-preset-picker|splash)\.spec\.ts$/,
   forbidOnly: !!process.env.CI,
   fullyParallel: false,
   workers: 1,
