@@ -1,6 +1,6 @@
 # A tour of `@dagnam/vis`
 
-This page shows what the package makes, with the commands that made it. Every command below was run in this repo and every image is its real output, stored in [`docs/demo/`](docs/demo/). The images are small on purpose (240 px fields, 400 px covers), so a real export at 1200 x 630 is sharper than what you see here.
+This page shows what the package makes, with the commands that made it. Every command below was run in this repo and every image is its real output, stored in [`docs/demo/`](docs/demo/). The images are small on purpose (240 px fields, 400 px covers), so a real export at 1200 x 630 is sharper than what you see here. Without a brand file the pictures are neutral; the cards and icons here pass [an invented company's](demo/brands/zorblat.json) with `--brand`.
 
 The CLI runs as `npx dag-vis ...` once the package is installed. In this repo it was run as `node bin/dag-vis.mjs ...` after `npm run build`; the output is the same. The paths are the ones used for these images, so use your own.
 
@@ -26,7 +26,7 @@ Node 22 or newer. Text in PNGs uses the fonts bundled in the package (Inter, Unb
 | contact sheet      | `dag-vis sheet --out f.png`                      | [sheet.png](docs/demo/sheet.png)                         |
 | favicon set        | `dag-vis favicons --out DIR`                     | [favicon-icon-512.png](docs/demo/favicon-icon-512.png)   |
 | macOS app icon     | `dag-vis app-icon --out DIR`                     | [app-icon-256.png](docs/demo/app-icon-256.png)           |
-| cover, every look  | `coverSvg({ look })` (library)                   | [cover-mesh.svg](docs/demo/cover-mesh.svg) and 18 more   |
+| cover, every look  | `coverSvg({ look })` (library)                   | [cover-mesh.svg](docs/demo/cover-mesh.svg) and 22 more   |
 | chapter of lessons | `coverSvg({ family, index, count })` (library)   | [lesson-1.svg](docs/demo/lesson-1.svg) to `lesson-4.svg` |
 | social card, cover | `ogCard({ cover: coverLook(...) })` (library)    | [og-cover.png](docs/demo/og-cover.png)                   |
 | ribbon             | `ribbon({ ... })` (library)                      | [ribbon.svg](docs/demo/ribbon.svg)                       |
@@ -38,27 +38,53 @@ npx dag-vis --help
 ```
 
 ```text
-Dagnam visuals from the command line (dag-vis <command> [options])
+Brand visuals from the command line (dag-vis <command> [options])
 
-  dag-vis og --title T [--subtitle S --eyebrow E --footer F --theme dark|light --w 1200 --h 630] --out f.(svg|png)
-  dag-vis background --w W --h H [--focus x,y --scale N --palette red|mono|stripes|ocean|ember] --out f.(svg|png)
+  dag-vis og --title T [--subtitle S --eyebrow E --footer F --theme dark|light --w 1200 --h 630]
+             [--brand F] --out f.(svg|png)
+  dag-vis background --w W --h H [--focus x,y --scale N --palette red|mono|stripes|ocean|ember]
+                     [--brand F] --out f.(svg|png)
   dag-vis gradient --spec spec.json [--w W --h H] --out f.(svg|png)
   dag-vis pattern --spec spec.json --out f.(svg|png)
-  dag-vis favicons --out DIR [--background C --color C]
-  dag-vis app-icon --out DIR [--background C --color C]
+  dag-vis favicons --out DIR [--background C --color C] [--brand F]
+  dag-vis app-icon --out DIR [--preset macos|store|maskable|round] [--shape squircle|rounded|circle|square]
+                   [--corner-radius N] [--margin N] [--mark-scale N] [--flat] [--opaque]
+                   [--sizes 120,512] [--background C --color C] [--brand F]
   dag-vis export <preset|spec.json> --out FILE [--format F] [--w N --h N | --size NAME]
                  [--fps N --duration S --loop] [--quality Q] [--t S] [--alpha] [--poster FILE]
   dag-vis presets
   dag-vis sheet --out f.png [--tile 300x170 --gap 32 --columns 4]
+  dag-vis set --spec set.json --out DIR [--format png|svg] [--brand F]
+  dag-vis splash --name signal|layers|graph|bands|activations|attention --out DIR
+                 [--palette stripes|<cover palette>] [--font URL] [--href /splash] [--brand F]
+  dag-vis splash-sheet --out f.png [--palette P] [--brand F]
+
+--brand F is a brand.json file: your name, address, colours, logo and fonts
+(the README shows one). Without it the pictures are neutral, with no name.
+{"preset":"dagnam"} in that file is Dagnam's own look.
 
 For og, background, gradient and pattern an --out must end in .svg or .png (any
 case), or the command exits 1 and writes nothing; .png is rasterised with the
 bundled fonts (needs @resvg/resvg-js), .svg is written as is. favicons and
 app-icon take a directory as --out: favicons writes favicon.ico, favicon.svg,
 apple-touch-icon.png, icon-192.png, icon-512.png, icon-maskable-512.png and
-site.webmanifest; app-icon writes the macOS app icon (a squircle plate on a
-transparent 1024 canvas) as app-icon.svg, app-icon-<16|32|64|128|256|512|1024>.png
-and app-icon.icns. Both draw the mark in the brand's deep red unless --color is
+site.webmanifest; app-icon writes the app icon as app-icon.svg,
+app-icon-<16|32|64|128|256|512|1024>.png (or the --sizes you list: whole pixels
+16..1024; at most 16) and, for the macos preset only and when all seven of those sizes
+are written, app-icon.icns. The
+default is the macOS dock icon (a squircle plate on a transparent 1024 canvas).
+--preset picks a look: macos (default), store (opaque full-bleed square, flat:
+Google and GitHub logos, app stores), maskable (the same with the mark inside
+the PWA safe zone) or round (a circle with a small margin, for avatars); the
+other options override it. --shape is squircle, rounded (--corner-radius 0..0.5
+of the plate side, default 0.22; an error with any other shape), circle or
+square; --margin is the transparent border as a fraction of the canvas (0..0.4,
+0 puts the plate on the edge); --mark-scale is the mark's box as a fraction of
+the plate side (0.2..0.9); --flat drops the sheen and the hairline; --opaque
+asserts that no pixel is transparent and needs --shape square, --margin 0 and an
+opaque --background; a preset's own opaque just stops applying when you change its
+shape or margin (--preset store --shape circle is a plain circle).
+Both draw the mark in the brand's mark colour unless --color is
 given; --background (opaque) is the tile, or the plate. These commands and sheet
 write atomically (a temp file renamed over the target, so an existing file is
 replaced even if read-only, and the new one gets the default mode) and create
@@ -88,6 +114,18 @@ rename and does not create the folder of --out (png-seq creates its own
 folder); sheet --out must end in .png and creates missing folders like the
 commands above. presets prints one name and kind per line, in the order of the
 sheet, which draws every preset in a grid.
+set draws every share card and cover that a JSON file lists, and a contact
+sheet of them all, into the folder --out (created when missing); the README
+shows the file.
+splash writes a web app's boot screen into the folder --out: splash.html (the
+<style> and #app-splash block for index.html, light and dark, no script),
+launch-links.html (the head tags) and one launch-<w>x<h>-<theme>.png for every
+current iPhone and iPad screen. --font is the URL the page loads the brand's
+display font from; without it (and without a preset's own) the page uses a font
+it already has. --href is the folder the images will be
+served from. splash-sheet draws every splash on a desktop and a phone, in both
+themes, as one PNG. attention spells the brand's name, so it needs one of two
+characters or more; without it the sheet leaves that row out.
 Warnings (a GIF wider than 800 px or faster than 50 fps) go to stderr and the
 exit status stays 0.
 Exit status 0 on success, 1 on any error (one line on stderr).
@@ -98,10 +136,10 @@ There is no `cover` subcommand: covers are a library call, shown further down.
 ### An OG card
 
 ```sh
-npx dag-vis og --title "Build AI Systems Visually" --subtitle "Dagnam.AI" \
-  --eyebrow "Open source" --w 800 --h 420 --out docs/demo/og.png
-npx dag-vis og --title "Build AI Systems Visually" --subtitle "Dagnam.AI" \
-  --theme light --w 800 --h 420 --out docs/demo/og-light.png
+npx dag-vis og --brand demo/brands/zorblat.json --title "Build AI Systems Visually" \
+  --subtitle "Made with dag-vis" --eyebrow "Open source" --w 800 --h 420 --out docs/demo/og.png
+npx dag-vis og --brand demo/brands/zorblat.json --title "Build AI Systems Visually" \
+  --subtitle "Made with dag-vis" --theme light --w 800 --h 420 --out docs/demo/og-light.png
 ```
 
 ![Dark OG card](docs/demo/og.png)
@@ -133,7 +171,7 @@ npx dag-vis export docs/demo/my-field.json --out docs/demo/field-custom.png --w 
 npx dag-vis export fluid-dawn --out docs/demo/field-fluid-dawn.gif --w 160 --h 84 --fps 8 --duration 2 --loop
 ```
 
-Left to right: `lunar` (flow), `fluted-ember` (fluted), `fluid-dawn` (fluid) and your own spec, [my-field.json](docs/demo/my-field.json) (a flow field in the brand reds).
+Left to right: `lunar` (flow), `fluted-ember` (fluted), `fluid-dawn` (fluid) and your own spec, [my-field.json](docs/demo/my-field.json) (a flow field in blues).
 
 ![lunar](docs/demo/field-lunar.png)
 ![fluted-ember](docs/demo/field-fluted-ember.png)
@@ -157,8 +195,8 @@ npx dag-vis sheet --out docs/demo/sheet.png --tile 64x36 --gap 6 --columns 5
 ### Favicons and the app icon
 
 ```sh
-npx dag-vis favicons --out public
-npx dag-vis app-icon --out build/icons
+npx dag-vis favicons --brand demo/brands/zorblat.json --out public
+npx dag-vis app-icon --brand demo/brands/zorblat.json --out build/icons
 ```
 
 `favicons` wrote `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `site.webmanifest`. `app-icon` wrote `app-icon.svg`, `app-icon-16.png` up to `app-icon-1024.png` (16, 32, 64, 128, 256, 512, 1024) and `app-icon.icns`. Two of them:
@@ -180,14 +218,14 @@ import {
   gradientSvg,
 } from "@dagnam/vis";
 
-gradient({ kind: "linear", angle: 90, stops: ["#ef4444", "#10abba"] }).css;
-// "background: linear-gradient(90deg, #ef4444 0%, #10abba 100%);"
+gradient({ kind: "linear", angle: 90, stops: ["#2f55c4", "#2bb3a3"] }).css;
+// "background: linear-gradient(90deg, #2f55c4 0%, #2bb3a3 100%);"
 
 gradient({ kind: "freeform", points: freeformPalette("dawn") }).css;
 // "background: radial-gradient(circle 604.8px at 85% 90%, rgba(59, 130, 246, 0.749) 0%, ..."
 
-gradientSvg({ kind: "radial", stops: ["#ef4444", "#10abba"] }).length; // 341 characters of SVG
-brandBackground({ width: 1200, height: 630 }); // an SVG string, 24817 characters
+gradientSvg({ kind: "radial", stops: ["#2f55c4", "#2bb3a3"] }).length; // 341 characters of SVG
+brandBackground({ width: 1200, height: 630 }); // an SVG string, 2674 characters
 ```
 
 Gradient kinds: `linear`, `radial`, `conic`, `mesh`, `aurora`, `banded`, `layers`, `freeform`, `glows` and `fluted`.
@@ -197,13 +235,13 @@ Gradient kinds: `linear`, `radial`, `conic`, `mesh`, `aurora`, `banded`, `layers
 ```ts
 import { ogCard, ribbon } from "@dagnam/vis";
 
-ogCard({ title: "Build AI Systems Visually", subtitle: "Dagnam.AI" }); // 1200 x 630 SVG, 28765 characters
+ogCard({ title: "Build AI Systems Visually", subtitle: "Made with dag-vis" }); // 1200 x 630 SVG, 3026 characters
 ribbon({ width: 800, height: 300, lines: 24, mesh: true }); // the wave-mesh ribbon
 ```
 
 ![ribbon](docs/demo/ribbon.svg)
 
-A cover is one input, `{ family, item, theme, variant }`, and a `look`. `COVER_LOOKS` lists the nineteen looks (`COVER_LOOK_INFO` adds a label and a group for a picker), and `palette` picks one of the `COVER_PALETTES`; leave either out and the family decides. The last five below are the classic looks, red unless a `palette` is pinned. This is [demo-images.mjs](scripts/demo-images.mjs) in miniature:
+A cover is one input, `{ family, item, theme, variant }`, and a `look`. `COVER_LOOKS` lists the twenty-three looks (`COVER_LOOK_INFO` adds a label and a group for a picker), and `palette` picks one of the `COVER_PALETTES`; leave either out and the family decides. The last five below are the classic looks. This is [demo-images.mjs](scripts/demo-images.mjs) in miniature:
 
 ```ts
 import { COVER_LOOKS, coverSvg } from "@dagnam/vis";
@@ -236,6 +274,10 @@ The five looks, in order: `ember` (a glow with fine lines), `aurora` (wide glows
 ![bars](docs/demo/cover-bars.svg)
 ![rings](docs/demo/cover-rings.svg)
 ![tubes](docs/demo/cover-tubes.svg)
+![graph](docs/demo/cover-graph.svg)
+![tensor](docs/demo/cover-tensor.svg)
+![layers](docs/demo/cover-layers.svg)
+![attention](docs/demo/cover-attention.svg)
 ![ember](docs/demo/cover-ember.svg)
 ![aurora](docs/demo/cover-aurora.svg)
 ![contour](docs/demo/cover-contour.svg)
@@ -266,7 +308,7 @@ for (let index = 0; index < 4; index++) {
 ![lesson 3](docs/demo/lesson-3.svg)
 ![lesson 4](docs/demo/lesson-4.svg)
 
-`coverLook` returns the parts of a look (its gradient spec, texture, title scrim and contrast), and `ogCard` takes one as its `cover` for the social card, with the title in Moonhouse and the excerpt in Unbounded:
+`coverLook` returns the parts of a look (its gradient spec, texture, title scrim and contrast), and `ogCard` takes one as its `cover` for the social card, with the title in the brand's display font and the excerpt in its text font:
 
 ```ts
 import { coverLook, ogCard } from "@dagnam/vis";
@@ -327,7 +369,7 @@ await exportStatic(fieldPresets.lunar, {
   format: "png",
   out: "lunar.png",
   t: 1.5,
-}); // wrote a 74 KB PNG of the frame at 1.5 s
+}); // wrote a 71 KB PNG of the frame at 1.5 s
 
 await exportAnimation(fieldPresets["fluid-dawn"], {
   width: 160,
@@ -337,7 +379,7 @@ await exportAnimation(fieldPresets["fluid-dawn"], {
   fps: 8,
   duration: 2,
   loop: true,
-}); // wrote a 122 KB GIF
+}); // wrote a 119 KB GIF
 
 await exportAnimation(fieldPresets["fluid-dawn"], {
   width: 64,
@@ -379,7 +421,7 @@ import { Gradient, VisBackground } from "@dagnam/vis/react";
   spec={{
     kind: "linear",
     angle: 135,
-    stops: ["#0f172a", "#e64040"],
+    stops: ["#0f172a", "#2bb3a3"],
     idPrefix: "hero",
   }}
   width={120}
@@ -388,10 +430,10 @@ import { Gradient, VisBackground } from "@dagnam/vis/react";
 // <div aria-hidden="true"><svg preserveAspectRatio="xMidYMid slice" style="display:block;width:100%;height:100%"
 //   xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60"><defs>
 //   <linearGradient id="hero-g" gradientUnits="userSpaceOnUse" x1="15" y1="-15" x2="105" y2="75">
-//   <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#e64040"/></linearGradient></defs>
+//   <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#2bb3a3"/></linearGradient></defs>
 //   <rect width="120" height="60" fill="url(#hero-g)"/></svg></div>
 
-<VisBackground effect="dither" options={{ colors: ["#e64040"] }} />;
+<VisBackground effect="dither" options={{ colors: ["#2bb3a3"] }} />;
 // on the server: <div style="overflow:hidden"></div> (the canvas is made in an effect, in the browser)
 ```
 
@@ -409,20 +451,20 @@ shasum -a 256 a1.svg a2.svg a1.png a2.png l1.png l2.png
 ```
 
 ```text
-24fb1b02b90c31b0371c3be48a86c53d1d0910681382997e7ef532394af41ba3  a1.svg
-24fb1b02b90c31b0371c3be48a86c53d1d0910681382997e7ef532394af41ba3  a2.svg
-3acf1222f248ca2ade5d59a24ad5ab6ce15cab2fccbbf904b3fef82795d81576  a1.png
-3acf1222f248ca2ade5d59a24ad5ab6ce15cab2fccbbf904b3fef82795d81576  a2.png
-6e9f70806e220f362bce3470e3d3668875e59739f4e342f17e31956e1d8a4be3  l1.png
-6e9f70806e220f362bce3470e3d3668875e59739f4e342f17e31956e1d8a4be3  l2.png
+9f04c1c17429f3aa9b78d60f06ffa61174a075abf659d8069bbd484ff4bc538c  a1.svg
+9f04c1c17429f3aa9b78d60f06ffa61174a075abf659d8069bbd484ff4bc538c  a2.svg
+4b28c0dd71e662b3322e25f38af8013a17473518b770ffcdc057be76eeddd4b3  a1.png
+4b28c0dd71e662b3322e25f38af8013a17473518b770ffcdc057be76eeddd4b3  a2.png
+d9332e5cbe7b6c7ff6987d60546e19f352e6d2a75ae392a27a7e06bfc834733f  l1.png
+d9332e5cbe7b6c7ff6987d60546e19f352e6d2a75ae392a27a7e06bfc834733f  l2.png
 ```
 
 In the library the seed is an option. The first 16 hex digits of the SHA-256 of `ogCard({ title: "Hi", seed })`:
 
 ```text
-seed 5, first run   b53e9761f422e2f7
-seed 5, second run  b53e9761f422e2f7
-seed 6              c8f9dfbbefb2282e
+seed 5, first run   0d6a55d23de86311
+seed 5, second run  0d6a55d23de86311
+seed 6              c964f6f5b82a8d19
 ```
 
 The PNGs are repeatable for a given `@resvg/resvg-js` build (here 2.6.2, one platform), so pin that version if you need byte-identical PNGs across upgrades. SVG and CSS do not depend on it.
@@ -434,4 +476,4 @@ npm ci && npm run build
 node scripts/demo-images.mjs   # the library images (covers, lessons, social card, ribbon) and the cover hash check
 ```
 
-The CLI commands above make the rest. `demo.md` and `docs/demo/` are not part of the npm package (`files` in `package.json` lists only `dist`, `bin` and `NOTICE`), and the images use only the fonts and brand marks already in the repo.
+The CLI commands above make the rest. `demo.md` and `docs/demo/` are not part of the npm package (`files` in `package.json` lists only `dist`, `bin` and `NOTICE`), and the images use only the bundled fonts and the invented brand.
