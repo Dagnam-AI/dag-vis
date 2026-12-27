@@ -1,7 +1,7 @@
 // `node scripts/store.ts <out/<video>/<video>-<yyyymmdd>-vN.mp4> [--upload]` | `node scripts/store.ts --check`
 //
 // Stores a finished render, its .props.json and its .check.json in TWO places:
-//   (a) the local folder $DAG_VIDEOS_DIR (default ../info/videos beside this checkout; gitignored there): always;
+//   (a) the local folder $DAG_VIDEOS_DIR (default motion/videos, gitignored): always;
 //   (b) the owner's R2 bucket under videos/<video>/<file>: ONLY with --upload.
 // Nothing is overwritten, locally or in the bucket. A videos folder inside a git
 // work tree that does not ignore it is refused.

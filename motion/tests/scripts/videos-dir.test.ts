@@ -8,13 +8,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { videosFolderProblem } from "../../scripts/videos-dir.ts";
 
-// Real git in repositories built under os.tmpdir(); never in the worktree or the
-// info clone. The script's own path logic (nearest existing folder, real paths)
+// Real git in repositories built under os.tmpdir(); never in the worktree or a
+// real checkout. The script's own path logic (nearest existing folder, real paths)
 // is what is under test, with the real git it will run.
 describe("videosFolderProblem", () => {
   let root: string;
@@ -102,5 +103,18 @@ describe("videosFolderProblem", () => {
       if (lang === undefined) delete process.env.LC_ALL;
       else process.env.LC_ALL = lang;
     }
+  });
+});
+
+describe("the default videos folder", () => {
+  it("is motion/videos, which this repository ignores", async () => {
+    vi.stubEnv("DAG_VIDEOS_DIR", "");
+    vi.resetModules();
+    const fresh = await import("../../scripts/videos-dir.ts");
+    vi.unstubAllEnvs();
+    expect(fresh.videosDir).toBe(
+      fileURLToPath(new URL("../../videos", import.meta.url)),
+    );
+    expect(fresh.videosFolderProblem(fresh.videosDir, "probe.mp4")).toBeNull();
   });
 });
