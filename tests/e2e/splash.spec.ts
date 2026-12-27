@@ -2,6 +2,9 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+// Type only: Playwright cannot load `src/brand/presets.ts`, the demo's Vite server does.
+import type * as Splash from "../../src/scene/splash.js";
+
 /** Tailwind v4's preflight and Bootstrap's reboot: what an app may bring that beats a plain id rule. */
 const RESETS = `@layer base{[hidden]:where(:not([hidden='until-found'])){display:none!important}
 img,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}}
@@ -14,7 +17,7 @@ async function blocks(page: Page): Promise<[string, string][]> {
     async (path) => {
       const { SPLASH_NAMES, splashHtml } = (await import(
         path
-      )) as typeof import("../../src/scene/splash.js");
+      )) as typeof Splash;
       return SPLASH_NAMES.map((name): [string, string] => [
         name,
         splashHtml({ name, brand: { name: "Zorblat" } }),
@@ -28,7 +31,7 @@ async function blocks(page: Page): Promise<[string, string][]> {
 const sizes = (): { block: number[]; drawn: number } => {
   const root = document.getElementById("app-splash")!;
   const box = root.getBoundingClientRect();
-  const drawn = [...root.querySelectorAll("svg:not(.d)")].map((svg) => {
+  const drawn = Array.from(root.querySelectorAll("svg:not(.d)"), (svg) => {
     const r = svg.getBoundingClientRect();
     return r.width * r.height;
   });
