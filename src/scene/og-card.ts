@@ -1,10 +1,7 @@
-import { LOGO } from "../brand/logo.js";
-import { MOONHOUSE } from "../brand/moonhouse-metrics.js";
-import { BRAND } from "../brand/tokens.js";
-import { UNBOUNDED } from "../brand/unbounded-metrics.js";
-import { parseColor, toHex } from "../core/color.js";
+import { resolveBrand } from "../brand/define-brand.js";
+import { logoTransform } from "../brand/mark.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
-import { fmt } from "../core/format.js";
 import { el, svgDoc, text } from "../core/svg.js";
 import {
   MAX_DIMENSION,
@@ -20,13 +17,8 @@ import type { CoverLook } from "./cover-look-types.js";
 import { brandBackgroundLayers } from "./brand-background.js";
 import type { BrandBackgroundOptions } from "./brand-background.js";
 import { socialCard } from "./og-social-card.js";
-import {
-  DISPLAY_FAMILY,
-  SANS_FAMILY,
-  middleBaseline,
-  topBaseline,
-  wrapFont,
-} from "./text-fonts.js";
+import { scaleOf } from "./share-text.js";
+import { middleBaseline, topBaseline, wrapFont } from "./text-fonts.js";
 import { cleanText, optionalText } from "./text.js";
 
 /** Overrides for the brand background layers; the card sets size, seed and id. */
@@ -39,13 +31,13 @@ export interface OgCardOptions {
   width?: number;
   /** Px, 16..16384. Default 630. */
   height?: number;
-  /** Required. Whitespace and newlines collapse; at most 3 lines (2 with a subtitle), then "…", wrapped to even lines. Set in Unbounded 400. With `cover`: uppercase, in Moonhouse, 92 px stepping down to 52 to fit 3 lines. */
+  /** Required. Whitespace and newlines collapse; at most 3 lines (2 with a subtitle), then "…", wrapped to even lines. Set in the brand's text face. With `cover`: in its display face, 92 px (for a capital of 0.548 em) stepping down to 52 to fit 3 lines. */
   title: string;
   /** At most 2 lines, wrapped to even lines, in Unbounded. Omitted when blank. */
   subtitle?: string;
   /** Small uppercase label above the title, in Unbounded; one line. Omitted when blank. */
   eyebrow?: string;
-  /** One line along the bottom, in Unbounded; a "•" in it is drawn in the brand red. Omitted when blank. */
+  /** One line along the bottom, in Unbounded; a "•" in it is drawn in the accent. Omitted when blank. */
   footer?: string;
   /**
    * Overrides for the brand background layers. They win over the theme's own defaults
@@ -53,8 +45,8 @@ export interface OgCardOptions {
    */
   background?: OgBackground;
   /**
-   * Default "dark". "light" is a white page with near-black text and `BRAND.mark` (deep
-   * red) accents, and its own background defaults: `band` 0.04, `glow` 0.5 at
+   * Default "dark". "light" is a light page with dark text and the brand's light-ground
+   * accent, and its own background defaults: `band` 0.04, `glow` 0.5 at
    * `glowRadius` 0.09, `hairlineWidth` 2.4, no `vignette`. Any `background` option
    * overrides these.
    */
@@ -72,24 +64,23 @@ export interface OgCardOptions {
    * draws its texture and gets a scrim fitted to the title block, so the card matches the
    * hero; and a `width` of 1200, `height` of 630 and `theme` of
    * "dark", which are all it draws); `subtitle`, `eyebrow`, `footer` and
-   * `background` throw. Its text is set in Moonhouse and Unbounded, which the PNG
-   * pipeline bundles.
+   * `background` throw. Its text is set in the brand's faces; give `renderPng` the
+   * brand's `fontFiles`.
    */
   cover?: GradientSpec | CoverLook;
+  /** Name, address, colours, logo and faces. Default: the neutral brand. */
+  brand?: Brand | object;
   /** The social layout's second text: at most 2 lines, omitted when blank. Needs `cover`. */
   excerpt?: string;
 }
 
 const MIN_SIDE = 16;
-/** The light card's accent: `BRAND.mark` as hex (an oklch token), 6.0:1 on white where the bright `BRAND.red` is 3.8:1. */
-const MARK_HEX = toHex(parseColor(BRAND.mark));
 
 /**
- * A social-preview card: logo + wordmark (Moonhouse), wrapped title, accent rule,
- * subtitle, footer (Unbounded, the site's text face); or, with `cover`, the social
- * layout (title, excerpt and a Dagnam.AI bar over the cover's art). Every line is
- * wrapped by the advance widths of the font it is drawn in, so Node and a browser
- * wrap alike.
+ * A social-preview card: logo + wordmark, wrapped title, accent rule, subtitle and footer;
+ * or, with `cover`, the social layout (title, excerpt and the brand's bar over the cover's
+ * art). Every line is wrapped by the advance widths of the font it is drawn in, so Node and a
+ * browser wrap alike.
  */
 export function ogCard(opts: OgCardOptions): string {
   const input: unknown = opts;
@@ -114,6 +105,8 @@ export function ogCard(opts: OgCardOptions): string {
     MIN_SIDE,
     MAX_DIMENSION,
   );
+  const brand = resolveBrand(opts.brand);
+  const sansFace = brand.text;
   const title = cleanText("title", opts.title);
   if (title === "") throw new VisError("title must not be empty");
   const subtitle = optionalText("subtitle", opts.subtitle);
@@ -141,9 +134,8 @@ export function ogCard(opts: OgCardOptions): string {
     );
 
   const dark = theme === "dark";
-  const fg = dark ? BRAND.foreground.dark : BRAND.foreground.light;
-  // On white the bright BRAND.red is a pale 3.8:1; see MARK_HEX.
-  const red = dark ? BRAND.red : MARK_HEX;
+  const fg = brand.foreground[theme];
+  const accent = brand.accent[theme];
   const bg = within("background", () =>
     brandBackgroundLayers({
       ...(dark
@@ -153,7 +145,7 @@ export function ogCard(opts: OgCardOptions): string {
             // vignette as grey, so the light card keeps the hairlines and the outline
             // (a bit heavier than the dark card's) and only a small, bright bloom where the strokes
             // converge at the right edge (a wide soft one read as a muddy smudge).
-            base: BRAND.background.light,
+            base: brand.background.light,
             band: 0.04,
             glow: 0.5,
             glowRadius: 0.09,
@@ -165,6 +157,7 @@ export function ogCard(opts: OgCardOptions): string {
       height,
       seed,
       idPrefix,
+      brand,
     }),
   );
 
@@ -176,41 +169,61 @@ export function ogCard(opts: OgCardOptions): string {
     size: number,
     extra: Record<string, string | number | undefined>,
   ) => ({
-    "font-family": SANS_FAMILY,
+    "font-family": sansFace.css,
     "font-size": size,
-    "font-weight": "400",
+    "font-weight": String(sansFace.weight),
     fill: fg,
     ...extra,
   });
   const parts: string[] = [bg.body];
 
-  // Logo mark + wordmark (Moonhouse, uppercase, the site's wordmark)
+  // Logo mark + wordmark, each only if the brand has it.
+  const { logo, display } = brand;
   const logoSize = 0.09 * u;
-  const k = logoSize / LOGO.height;
-  parts.push(
-    el(
-      "g",
-      {
-        transform: `translate(${fmt(pad)} ${fmt(pad)}) scale(${fmt(k)}) translate(${fmt(-LOGO.x)} ${fmt(-LOGO.y)})`,
-      },
-      el("path", { d: LOGO.path, fill: red }),
-    ),
+  let wordX = pad;
+  if (logo !== undefined) {
+    const k = Math.min(logoSize / logo.height, (3 * logoSize) / logo.width);
+    wordX += logo.width * k + 0.04 * u;
+    parts.push(
+      el(
+        "g",
+        {
+          transform: logoTransform(
+            logo,
+            pad,
+            pad + (logoSize - logo.height * k) / 2,
+            k,
+          ),
+        },
+        el("path", {
+          d: logo.path,
+          fill: accent,
+          "fill-rule": logo.fillRule,
+        }),
+      ),
+    );
+  }
+  const [name = "", suffix = ""] = [brand.name, brand.suffix].map((part) =>
+    brand.uppercase ? part.toUpperCase() : part,
   );
-  const wordSize = 0.055 * u;
-  parts.push(
-    el(
-      "text",
-      {
-        x: pad + logoSize + 0.04 * u,
-        y: pad + logoSize / 2 + middleBaseline(MOONHOUSE, wordSize),
-        "font-family": DISPLAY_FAMILY,
-        "font-size": wordSize,
-        fill: fg,
-      },
-      "DAGNAM",
-      el("tspan", { fill: red }, ".AI"),
-    ),
-  );
+  const wordSize = 0.055 * u * scaleOf(display);
+  if (name + suffix !== "")
+    parts.push(
+      el(
+        "text",
+        {
+          x: wordX,
+          y: pad + logoSize / 2 + middleBaseline(display.metrics, wordSize),
+          "font-family": display.css,
+          "font-size": wordSize,
+          "font-weight":
+            display.weight === 400 ? undefined : String(display.weight),
+          fill: fg,
+        },
+        text(name),
+        el("tspan", { fill: accent }, text(suffix)),
+      ),
+    );
 
   // Text blocks, measured first so the group can be centred between the header and footer.
   const titleSize = 0.09 * u;
@@ -224,7 +237,7 @@ export function ogCard(opts: OgCardOptions): string {
     maxLines: number,
     extra: { letterSpacing?: number; balance?: boolean } = {},
   ): string[] =>
-    wrapFont(UNBOUNDED, value, { size, maxWidth, maxLines, ...extra });
+    wrapFont(sansFace.metrics, value, { size, maxWidth, maxLines, ...extra });
   const titleLines = wrap(
     title,
     titleSize,
@@ -271,10 +284,10 @@ export function ogCard(opts: OgCardOptions): string {
         "text",
         {
           x: pad,
-          y: top + topBaseline(UNBOUNDED, eyebrowSize),
+          y: top + topBaseline(sansFace.metrics, eyebrowSize),
           ...sans(eyebrowSize, {
             "letter-spacing": eyebrowSpacing,
-            fill: red,
+            fill: accent,
           }),
         },
         text(line),
@@ -288,7 +301,7 @@ export function ogCard(opts: OgCardOptions): string {
         "text",
         {
           x: pad,
-          y: top + topBaseline(UNBOUNDED, titleSize),
+          y: top + topBaseline(sansFace.metrics, titleSize),
           ...sans(titleSize, {}),
         },
         text(line),
@@ -303,7 +316,7 @@ export function ogCard(opts: OgCardOptions): string {
       y: top,
       width: 0.085 * width,
       height: rule,
-      fill: red,
+      fill: accent,
     }),
   );
   top += rule + gap;
@@ -313,7 +326,7 @@ export function ogCard(opts: OgCardOptions): string {
         "text",
         {
           x: pad,
-          y: top + topBaseline(UNBOUNDED, subSize),
+          y: top + topBaseline(sansFace.metrics, subSize),
           ...sans(subSize, { opacity: 0.72 }),
         },
         text(line),
@@ -342,7 +355,9 @@ export function ogCard(opts: OgCardOptions): string {
               ? [
                   el(
                     "tspan",
-                    dark ? { fill: red } : { fill: red, "fill-opacity": 1 },
+                    dark
+                      ? { fill: accent }
+                      : { fill: accent, "fill-opacity": 1 },
                     "•",
                   ),
                 ]

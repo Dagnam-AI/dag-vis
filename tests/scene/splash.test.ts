@@ -1,9 +1,17 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { SPLASH_NAMES, splashHtml, splashSvg } from "../../src/scene/splash.js";
+import {
+  SPLASH_NAMES,
+  splashHtml as plain_splashHtml,
+  splashSvg as plain_splashSvg,
+} from "../../src/scene/splash.js";
 import type { SplashName } from "../../src/scene/splash.js";
+
+const splashHtml = asDagnam(plain_splashHtml);
+const splashSvg = asDagnam(plain_splashSvg);
 
 describe("splashHtml", () => {
   it.each(SPLASH_NAMES)("%s is a self-contained block of a few KB", (name) => {

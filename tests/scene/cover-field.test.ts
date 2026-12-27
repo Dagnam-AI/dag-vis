@@ -1,8 +1,7 @@
+import { coverField, coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { renderField, resolveField } from "../../src/field/index.js";
-import { coverField } from "../../src/scene/cover-field.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { fnv1a32 } from "../../src/scene/cover.js";
 import { expectGoldenNear } from "../helpers/golden.js";

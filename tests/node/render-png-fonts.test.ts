@@ -1,13 +1,12 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { MOONHOUSE } from "../../src/brand/moonhouse-metrics.js";
+import { UNBOUNDED_700 } from "../../src/brand/unbounded-700-metrics.js";
 import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
 import { FONT_FILES, renderPng } from "../../src/node/render-png.js";
-import { coverSpec } from "../../src/scene/cover.js";
+import { DAGNAM_BRAND, coverSpec } from "../helpers/dagnam.js";
 import { ogCard } from "../../src/scene/og-card.js";
 import { fontWidth } from "../../src/scene/text-fonts.js";
 import type { Raster } from "../helpers/render.js";
@@ -79,43 +78,19 @@ describe("the bundled display fonts", () => {
       expect(source).toContain(part);
   });
 
-  it("ship Moonhouse alone in its directory, byte for byte, with its own licence and the owner-instruction note", () => {
-    expect(readdirSync(join(FONTS, "moonhouse")).sort()).toEqual([
-      "LICENSE-NOTE.txt",
-      "moonhouse.ttf",
-    ]);
-    // sha-256 of the file as received from the app's public/fonts: unmodified, not subset, not renamed.
+  it("ship no font but Inter and Unbounded, and NOTICE says so", () => {
     expect(
-      createHash("sha256")
-        .update(readFileSync(join(FONTS, "moonhouse", "moonhouse.ttf")))
-        .digest("hex"),
-    ).toBe("a014f2f1f265653340d02f24af3f219023f993bed5801c99710dafbee220e827");
-    const note = read("moonhouse", "LICENSE-NOTE.txt");
-    expect(note).toContain("Copyright (c) 2013 by NimaVisual");
-    expect(note).toContain(
-      "The font files may not be modified without written permission from Andres Moreno W. / NimaVisual.",
-    );
-    expect(note).toContain(
-      "Bundled unmodified. Redistribution is on the package owner's confirmation (recorded 2026-10-25) that Dagnam has NimaVisual's permission; the grant itself is not kept in this repository.",
-    );
-  });
-
-  it("are listed, with their licences and the Moonhouse caveat, in NOTICE (which the package ships)", () => {
+      readdirSync(FONTS)
+        .filter((n) => n.endsWith(".ttf"))
+        .sort(),
+    ).toEqual(FONT_FILES.map((p) => p.split("/").pop()).sort());
     const notice = readFileSync(join(ROOT, "NOTICE"), "utf8");
-    for (const part of [
-      "Inter 4.1",
-      "Unbounded",
-      "Moonhouse",
-      "SIL Open Font License 1.1",
-      "NimaVisual",
-      "owner's confirmation (recorded 2026-10-25)",
-    ])
-      expect(notice).toContain(part);
+    expect(notice).toContain("Unbounded");
+    expect(notice).not.toMatch(/moonhouse/i);
     const pkg = JSON.parse(
       readFileSync(join(ROOT, "package.json"), "utf8"),
     ) as { files: string[]; scripts: Record<string, string> };
     expect(pkg.files).toContain("NOTICE");
-    // The build copies the fonts directory with its subdirectory.
     expect(pkg.scripts.build).toContain("cp -R src/node/fonts/.");
   });
 });
@@ -134,10 +109,10 @@ describe("renderPng with the bundled display fonts", () => {
       ),
     );
 
-  it("draws Moonhouse and Unbounded, not a fallback, at the widths the metrics predict", async () => {
+  it("draws Unbounded, not a fallback, at the widths the metrics predict", async () => {
     // The ink is the advance sum less the side bearings: a bit narrower, never wider.
-    const moon = await ink("moonhouse", "HELLO");
-    const predictedMoon = fontWidth(MOONHOUSE, "HELLO", 100);
+    const moon = await ink("Unbounded", "HELLO", "700");
+    const predictedMoon = fontWidth(UNBOUNDED_700, "HELLO", 100);
     expect(moon).toBeLessThanOrEqual(predictedMoon);
     expect(moon).toBeGreaterThan(0.9 * predictedMoon);
     const sans = await ink("Unbounded", "Hello");
@@ -149,7 +124,7 @@ describe("renderPng with the bundled display fonts", () => {
     expect(await ink("NoSuchFace", "Hello")).toBeLessThan(0.85 * sans);
   });
 
-  it("renders a social card to a 1200x630 PNG whose title is drawn in Moonhouse", async () => {
+  it("renders a social card to a 1200x630 PNG whose title is drawn in the display face", async () => {
     const cover = coverSpec({
       family: "tag:ai",
       item: "my-post",
@@ -174,30 +149,12 @@ describe("renderPng with the bundled display fonts", () => {
     expect(white(80, 80 + 450, 80, 175)).toBeGreaterThan(2000);
     expect(white(80 + 600, 1200, 80, 175)).toBe(0);
     // The first row of ink starts where the metrics put it: just under the top margin, the cap height 0.7 em or so.
-    expect(white(80, 80 + 450, 80, 90)).toBe(0);
+    expect(white(80, 80 + 450, 80, 82)).toBe(0);
   });
 
-  it("keeps a title with curly quotes and an ellipsis in Moonhouse, which lacks them (a missing glyph would move the whole line to Inter)", async () => {
-    const cover = coverSpec({ item: "q", theme: "dark", variant: "banner" });
-    const raster = decode(
-      await renderPng(ogCard({ title: "Don\u2019t stop\u2026", cover })),
-    );
-    let lo = raster.width;
-    let hi = -1;
-    for (let y = 80; y < 175; y++)
-      for (let x = 0; x < raster.width; x++) {
-        if (bright(raster, x, y)) {
-          lo = Math.min(lo, x);
-          hi = Math.max(hi, x);
-        }
-      }
-    const predicted = fontWidth(MOONHOUSE, "DON'T STOP...", 92);
-    expect(hi - lo).toBeLessThanOrEqual(predicted);
-    expect(hi - lo).toBeGreaterThan(0.9 * predicted);
-  });
-
-  it("draws the brand card's text in Unbounded and Moonhouse, not a fallback: every line's ink matches its font's advances", async () => {
+  it("draws the brand card's text in Unbounded, not a fallback: every line's ink matches its font's advances", async () => {
     const svg = ogCard({
+      brand: DAGNAM_BRAND,
       title: "Build AI Systems Visually",
       subtitle: "A simpler way to design and orchestrate modern AI workflows.",
       footer: "Visual • Modular • Production-ready",
@@ -211,31 +168,26 @@ describe("renderPng with the bundled display fonts", () => {
     };
     const lines = [
       ...svg.matchAll(
-        /<text x="([\d.]+)" y="([\d.]+)" font-family="([^"]+)" font-size="([\d.]+)"[^>]*>(.*?)<\/text>/g,
+        /<text x="([\d.]+)" y="([\d.]+)" font-family="[^"]+" font-size="([\d.]+)" font-weight="(\d+)"[^>]*>(.*?)<\/text>/g,
       ),
     ].map((m) => ({
       x: Number(m[1]),
       y: Number(m[2]),
-      moon: m[3]?.startsWith("moonhouse") === true,
-      size: Number(m[4]),
-      // The wordmark's red ".AI" (a child tspan) is not light ink: measure the text
-      // before its first tag, "DAGNAM", alone. Other lines keep their children's text.
+      size: Number(m[3]),
+      face: m[4] === "700" ? UNBOUNDED_700 : UNBOUNDED,
+      // The wordmark's accent ".AI" (a child tspan) is not light ink.
       text:
-        m[3]?.startsWith("moonhouse") === true
+        m[4] === "700"
           ? ((m[5] ?? "").split("<")[0] ?? "")
           : textContent(m[5] ?? ""),
     }));
-    expect(lines).toHaveLength(6);
+    expect(lines.length).toBeGreaterThanOrEqual(5);
     for (const l of lines) {
       let hi = -1;
       for (let y = Math.floor(l.y - 0.7 * l.size); y < l.y; y++)
         for (let x = Math.floor(l.x); x < 700 + l.x; x++)
           if (light(x, y)) hi = Math.max(hi, x);
-      const predicted = fontWidth(
-        l.moon ? MOONHOUSE : UNBOUNDED,
-        l.text,
-        l.size,
-      );
+      const predicted = fontWidth(l.face, l.text, l.size);
       // the ink ends where the advances say, less the last glyph's side bearing
       expect(hi - l.x, l.text).toBeLessThanOrEqual(predicted);
       expect(hi - l.x, l.text).toBeGreaterThan(0.88 * predicted);

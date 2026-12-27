@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { defineBrand } from "../../src/brand/define-brand.js";
 import { LOGO } from "../../src/brand/logo.js";
 import {
-  MARK,
-  MARK_PATH,
   footer,
-  markAt,
+  markShape,
+  markSize,
+  nameplate,
+  wordParts,
   wordmark,
 } from "../../src/scene/splash-parts.js";
 import { FRONT } from "../../src/scene/splash-types.js";
 import type { SplashInk } from "../../src/scene/splash-types.js";
+import { DAGNAM } from "../helpers/dagnam.js";
 
 const ink: SplashInk = {
   bg: "#fff",
@@ -17,57 +20,107 @@ const ink: SplashInk = {
   line: "#ddd",
   accent: "#f00",
   signal: ["#1", "#2", "#3", "#4"],
-  font: "moonhouse",
+  font: "Testface",
+  brand: DAGNAM,
 };
+const inkOf = (spec: object): SplashInk => ({
+  ...ink,
+  brand: defineBrand(spec),
+});
+const box = { x: 0, y: 0, width: 200, height: 100 };
+const attr = (svg: string, name: string): string =>
+  new RegExp(` ${name}="([^"]*)"`).exec(svg)![1]!;
 const numbers = (s: string): number[] =>
   (s.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 describe("splash parts", () => {
-  it("the short mark has every point of the logo, within a twentieth of a unit, in half the bytes", () => {
+  const drawn = markShape(DAGNAM, box, { fill: "#123" });
+
+  it("the preset mark has every point of the logo, within a twentieth of a unit, in half the bytes", () => {
+    const short = attr(drawn, "d");
     const full = numbers(LOGO.path);
-    const short = numbers(MARK_PATH);
-    expect(short).toHaveLength(full.length);
-    short.forEach((n, i) => {
+    expect(numbers(short)).toHaveLength(full.length);
+    numbers(short).forEach((n, i) => {
       expect(Math.abs(n - full[i]!)).toBeLessThanOrEqual(0.0501);
     });
-    expect(MARK_PATH.length).toBeLessThan(LOGO.path.length * 0.7);
+    expect(short.length).toBeLessThan(LOGO.path.length * 0.7);
   });
 
-  it("MARK is the box of the ink", () => {
-    const points = numbers(MARK_PATH);
-    const xs = points.filter((_, i) => i % 2 === 0);
-    const ys = points.filter((_, i) => i % 2 === 1);
-    expect(Math.min(...xs)).toBeCloseTo(MARK.x, -0.5);
-    expect(Math.max(...xs)).toBeCloseTo(MARK.x + MARK.width, -0.5);
-    expect(Math.min(...ys)).toBeCloseTo(MARK.y, -0.5);
-    expect(Math.max(...ys)).toBeCloseTo(MARK.y + MARK.height, -0.5);
+  it("fits the ink of the preset mark into its box", () => {
+    expect(markSize(DAGNAM, { x: 0, y: 0, width: 307, height: 999 })).toEqual({
+      width: 307,
+      height: 198,
+    });
+    expect(
+      attr(
+        markShape(DAGNAM, { x: 10, y: 20, width: 307, height: 198 }),
+        "transform",
+      ),
+    ).toBe("translate(10 20) scale(0.5) translate(-206 -308)");
   });
 
-  it("markAt scales the ink to a width", () => {
-    expect(markAt(10, 20, 307)).toBe(
-      "translate(10 20) scale(0.5) translate(-206 -308)",
+  it("any logo keeps its path and is centred; an outline keeps its width in the box's units", () => {
+    const brand = defineBrand({
+      logo: {
+        path: "M0 0H10V10H0Z",
+        viewBox: "0 0 10 10",
+        fillRule: "evenodd",
+      },
+    });
+    const svg = markShape(brand, box, { stroke: "#abc", strokeWidth: 20 });
+    expect(attr(svg, "d")).toBe("M0 0H10V10H0Z");
+    expect(attr(svg, "transform")).toBe(
+      "translate(50 0) scale(10) translate(0 0)",
     );
+    expect(attr(svg, "stroke-width")).toBe("2");
+    expect(attr(svg, "fill-rule")).toBe("evenodd");
+    expect(markSize(brand, box)).toEqual({ width: 100, height: 100 });
+  });
+
+  it("without a logo draws the initial, and without a name a ring", () => {
+    const named = defineBrand({ name: "quill" });
+    expect(markShape(named, box, { fill: "#123" })).toContain(">Q</text>");
+    expect(markSize(named, box)).toEqual({ width: 200, height: 100 });
+    const none = markShape(defineBrand({}), box, { fill: "#123" });
+    expect(none).toContain("a46 46 0 1 1");
+    expect(markSize(defineBrand({}), box)).toEqual({ width: 100, height: 100 });
+  });
+
+  it("writes the name as the brand asks", () => {
+    expect(wordParts(DAGNAM)).toEqual(["DAGNAM", ".AI"]);
+    expect(wordParts(defineBrand({ name: "Ox" }))).toEqual(["Ox", ""]);
   });
 
   it("the wordmark is centred, its suffix in the accent, its fill optional", () => {
     const at = (size: number): number =>
-      Number(/ x="([\d.-]+)"/.exec(wordmark(ink, { x: 200, y: 9, size }))![1]);
+      Number(attr(wordmark(ink, { x: 200, y: 9, size, max: 999 }), "x"));
     // Twice the size starts twice as far from the centre.
     expect(200 - at(40)).toBeCloseTo(2 * (200 - at(20)), 2);
-    const plain = wordmark(ink, { x: 200, y: 9, size: 40 });
+    const plain = wordmark(ink, { x: 200, y: 9, size: 40, max: 999 });
     expect(plain).toContain('DAGNAM<tspan fill="#f00">.AI</tspan>');
     expect(plain).toContain('fill="#000"');
-    expect(wordmark(ink, { x: 200, y: 9, size: 40, fill: "#abc" })).toContain(
-      'fill="#abc"',
-    );
+    expect(
+      wordmark(ink, { x: 200, y: 9, size: 40, max: 999, fill: "#abc" }),
+    ).toContain('fill="#abc"');
   });
 
-  it("the footer stands still inside the front box", () => {
-    const layer = footer(ink);
-    expect(layer.box).toBe("front");
-    expect(layer.animation).toBeUndefined();
-    expect(Number(/ y="([\d.]+)"/.exec(layer.body)![1])).toBeLessThan(
-      FRONT.height,
-    );
+  it("is made smaller to stay within max, and centred by the page when no font is loaded", () => {
+    const long = inkOf({ name: "Quillfeather Widget Works International" });
+    const svg = wordmark(long, { x: 200, y: 9, size: 40, max: 300 });
+    expect(Number(attr(svg, "font-size"))).toBeLessThan(20);
+    expect(attr(svg, "x")).toBe("200");
+    expect(attr(svg, "text-anchor")).toBe("middle");
+  });
+
+  it("the footer and the nameplate stand still inside the front box, and need a name", () => {
+    for (const layer of [...footer(ink), ...nameplate(ink)]) {
+      expect(layer.box).toBe("front");
+      expect(layer.animation).toBeUndefined();
+      expect(
+        Number(attr(layer.body.slice(layer.body.indexOf("<text")), "y")),
+      ).toBeLessThan(FRONT.height);
+    }
+    expect(footer(inkOf({}))).toEqual([]);
+    expect(nameplate(inkOf({}))).toEqual([]);
   });
 });

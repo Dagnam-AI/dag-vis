@@ -8,7 +8,7 @@ describe("grid", () => {
   it("strokes the top and left edge of each tile, inset by half the stroke", () => {
     const p = pattern({ kind: "grid", spacing: 32, strokeWidth: 2 });
     expect(p.defs).toContain(
-      '<path d="M0 1H32M1 0V32" fill="none" stroke="#ef4444" stroke-width="2"/>',
+      '<path d="M0 1H32M1 0V32" fill="none" stroke="#3b63d8" stroke-width="2"/>',
     );
   });
 
@@ -27,7 +27,7 @@ describe("grid", () => {
         for (let x = 0; x < r.width; x++) {
           const on = x % 16 < sw || y % 16 < sw;
           expect(pixelAt(r, x, y), `sw=${sw} (${x},${y})`).toEqual(
-            on ? [239, 68, 68, 255] : [0, 0, 0, 0],
+            on ? [59, 99, 216, 255] : [0, 0, 0, 0],
           );
         }
       }

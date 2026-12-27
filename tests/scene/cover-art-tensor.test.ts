@@ -1,9 +1,9 @@
+import { coverSvg } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { labOf } from "../../src/core/color.js";
 import { layers, tensor } from "../../src/scene/cover-art-tensor.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { coverSvg } from "../../src/scene/cover-svg.js";
 import { countTag, drawArt, overSeeds } from "../helpers/cover-art.js";
 
 const LOOKS = { tensor, layers };

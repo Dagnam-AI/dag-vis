@@ -18,7 +18,7 @@ const KINDS: readonly PatternSpec[] = [
 
 describe("pattern()", () => {
   it("assembles defs, fill, a sample svg and a data-uri background", () => {
-    const p = pattern({ kind: "dots", spacing: 16, color: "#ef4444" });
+    const p = pattern({ kind: "dots", spacing: 16, color: "#3b63d8" });
     expect(p.fill).toBe("url(#vis1-p)");
     expect(
       p.defs.startsWith(
@@ -66,9 +66,9 @@ describe("pattern()", () => {
   });
 
   it("folds a colour's own alpha into the opacity, as a separate attribute", () => {
-    const p = pattern({ kind: "dots", color: "#ef444480", opacity: 0.5 });
-    expect(p.defs).toContain('fill="#ef4444" fill-opacity="0.251"');
-    expect(p.defs).not.toContain("#ef444480");
+    const p = pattern({ kind: "dots", color: "#3b63d880", opacity: 0.5 });
+    expect(p.defs).toContain('fill="#3b63d8" fill-opacity="0.251"');
+    expect(p.defs).not.toContain("#3b63d880");
     const bg = pattern({ kind: "dots", background: "rgba(0, 0, 0, 0.5)" });
     expect(bg.svg).toContain('fill="#000000" fill-opacity="0.5"/>');
   });
@@ -90,12 +90,12 @@ describe("pattern()", () => {
     const p = pattern({
       kind: "dots",
       spacing: 20,
-      color: "#ef4444",
+      color: "#3b63d8",
       background: "#0a0a0a",
       size: { width: 40, height: 40 },
     });
     const r = rasterize(p.svg);
-    expect(pixelAt(r, 10, 10)).toEqual([239, 68, 68, 255]);
+    expect(pixelAt(r, 10, 10)).toEqual([59, 99, 216, 255]);
     expect(pixelAt(r, 0, 0)).toEqual([10, 10, 10, 255]);
   });
 

@@ -1,12 +1,15 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { MOONHOUSE } from "../../src/brand/moonhouse-metrics.js";
+import { TEST_FACE } from "../helpers/dagnam.js";
 import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
-import { ogCard } from "../../src/scene/og-card.js";
+import { ogCard as plain_ogCard } from "../../src/scene/og-card.js";
 import { fontWidth } from "../../src/scene/text-fonts.js";
 import { textContent } from "../helpers/svg-text.js";
 import { rasterize } from "../helpers/render.js";
 import type { Raster } from "../helpers/render.js";
+
+const ogCard = asDagnam(plain_ogCard);
 
 const card = ogCard({
   title: "Build AI Systems Visually",
@@ -98,8 +101,8 @@ describe("ogCard light theme", () => {
       const colour = hex(/fill="(#[0-9a-f]{6})"/.exec(attrs)?.[1] ?? "#000000");
       // `opacity` or `fill-opacity`: the regex matches the tail of both.
       const alpha = Number(/opacity="([\d.]+)"/.exec(attrs)?.[1] ?? 1);
-      const font = /font-family="moonhouse/i.test(attrs)
-        ? MOONHOUSE
+      const font = /font-family="Testface/i.test(attrs)
+        ? TEST_FACE.metrics
         : UNBOUNDED;
       const line = textContent(m[2] ?? "");
       const wide =

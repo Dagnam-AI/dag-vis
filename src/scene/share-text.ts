@@ -1,35 +1,23 @@
-import { LOGO } from "../brand/logo.js";
-import { MOONHOUSE } from "../brand/moonhouse-metrics.js";
-import { UNBOUNDED } from "../brand/unbounded-metrics.js";
-import { fmt } from "../core/format.js";
+import { logoTransform } from "../brand/mark.js";
+import type { Brand, Face } from "../brand/presets.js";
 import { el, text } from "../core/svg.js";
-import {
-  DISPLAY_FAMILY,
-  SANS_FAMILY,
-  asciiPunctuation,
-  fontWidth,
-  wrapFont,
-  type FontMetrics,
-} from "./text-fonts.js";
+import { asciiPunctuation, fontWidth, wrapFont } from "./text-fonts.js";
 
 /** The type of the share cards: a title fitted to its box, and lines set by their capitals. */
 
-export interface Face {
-  metrics: FontMetrics;
-  family: string;
-  /** The height of a capital, in ems. */
-  cap: number;
-}
-export const DISPLAY: Face = {
-  metrics: MOONHOUSE,
-  family: DISPLAY_FAMILY,
-  cap: 0.548,
-};
-export const SANS: Face = {
-  metrics: UNBOUNDED,
-  family: SANS_FAMILY,
-  cap: 0.75,
-};
+export type { Face };
+
+/** The capital height every size below is stated for, in ems; a face with taller capitals is set smaller. */
+export const REF_CAP = 0.548;
+
+/** `size`, which is stated for a capital of `REF_CAP`, for this face. */
+export const scaleOf = (face: Face): number => REF_CAP / face.cap;
+
+/** Whether the face has a glyph for every character of `line`. */
+export const covers = (face: Face, line: string): boolean =>
+  Array.from(line).every((ch) =>
+    face.metrics.advances.has(Number(ch.codePointAt(0))),
+  );
 
 export const widthOf = (face: Face, line: string, size: number): number =>
   fontWidth(face.metrics, line, size);
@@ -41,29 +29,44 @@ export interface Fitted {
   lines: string[];
 }
 
-/** The title sizes tried, largest first, for Moonhouse; Unbounded is set smaller to look alike. */
+/** The title sizes tried, largest first, for a capital of `REF_CAP`. */
 const SIZES = [136, 124, 112, 100, 90, 80, 72, 64, 58];
 /** What a single very long word may shrink to, px. */
 const MIN_SIZE = 36;
-const SANS_SCALE = DISPLAY.cap / SANS.cap;
+
+/**
+ * The words of a title and the face they are set in: the brand's display face, in capitals
+ * when it says so, else (a character the face lacks) its text face, as written. Typographic
+ * punctuation a display face may lack is swapped for ASCII first.
+ */
+export function titleWords(
+  brand: Brand,
+  title: string,
+): { face: Face; words: string } {
+  const { display, uppercase } = brand;
+  const ascii = asciiPunctuation(title);
+  const words = uppercase
+    ? ascii.toUpperCase()
+    : covers(display, title)
+      ? title
+      : ascii;
+  return covers(display, words)
+    ? { face: display, words }
+    : { face: brand.text, words: title };
+}
 
 /**
  * `title` at the largest size at which it fits `width` in the lines that size may take, with
- * no word broken; else at the smallest, cut with an ellipsis. It is set in Moonhouse capitals,
- * or in Unbounded as written when Moonhouse lacks one of its characters (it has only Latin).
+ * no word broken; else at the smallest, cut with an ellipsis.
  */
 export function fitTitle(
+  brand: Brand,
   title: string,
   width: number,
   maxLines: (size: number) => number,
 ): Fitted {
-  const upper = asciiPunctuation(title).toUpperCase();
-  const known = Array.from(upper).every((ch) =>
-    MOONHOUSE.advances.has(Number(ch.codePointAt(0))),
-  );
-  const [face, words, scale] = known
-    ? ([DISPLAY, upper, 1] as const)
-    : ([SANS, title, SANS_SCALE] as const);
+  const { face, words } = titleWords(brand, title);
+  const scale = scaleOf(face);
   const longest = Math.max(
     ...words.split(" ").map((word) => widthOf(face, word, 1)),
   );
@@ -90,12 +93,13 @@ export function fitTitle(
       balance: true,
     });
   }
-  return { face, size, lines: endOnWord(lines, words, known ? "..." : "…") };
+  const mark = covers(face, "…") ? "…" : "...";
+  return { face, size, lines: endOnWord(lines, words, mark) };
 }
 
 /**
  * `lines` of `words` as they are, or, when the last one was cut with "…", cut back to a whole
- * word (if it has one) and ended with `mark`: Moonhouse has no "…", and one missing character
+ * word (if it has one) and ended with `mark`: a face may lack "…", and one missing character
  * would send the whole line to another font.
  */
 function endOnWord(
@@ -128,9 +132,9 @@ export function lineAt(
     {
       x,
       y: y + (face.cap * size) / 2,
-      "font-family": face.family,
+      "font-family": face.css,
       "font-size": size,
-      "font-weight": "400",
+      "font-weight": String(face.weight),
       fill,
     },
     ...content,
@@ -139,39 +143,53 @@ export function lineAt(
 
 export const plain = text;
 
-const WORD = ["DAGNAM", ".AI"] as const;
 /** The mark is drawn this tall beside a wordmark of one em, and stands this far from it. */
 const MARK = { height: 1.5, gap: 0.42 };
+/** A wide logo is at most this many times as wide as that height. */
+const WIDEST = 3;
 
-/** The mark and the wordmark, the wordmark at `size` px and both centred on `y`. */
-export function brand(
+/**
+ * The logo and the wordmark, the wordmark stated at `size` px for a capital of `REF_CAP`, both
+ * centred on `y`. A brand without a logo shows its name alone, one without a name its logo.
+ */
+export function brandRow(
+  brand: Brand,
   x: number,
   y: number,
   size: number,
   fill: string,
   accent: string,
 ): { svg: string; width: number } {
-  const side = MARK.height * size;
-  const k = side / LOGO.height;
-  const left = x + side + MARK.gap * size;
-  return {
-    svg:
-      el(
-        "g",
-        {
-          transform: `translate(${fmt(x)} ${fmt(y - side / 2)}) scale(${fmt(k)}) translate(${fmt(-LOGO.x)} ${fmt(-LOGO.y)})`,
-        },
-        el("path", { d: LOGO.path, fill: accent }),
-      ) +
-      lineAt(
-        DISPLAY,
-        left,
-        y,
-        size,
-        fill,
-        WORD[0],
-        el("tspan", { fill: accent }, WORD[1]),
-      ),
-    width: left - x + widthOf(DISPLAY, WORD.join(""), size),
-  };
+  const { logo, display } = brand;
+  const [name = "", suffix = ""] = [brand.name, brand.suffix].map((part) =>
+    brand.uppercase ? part.toUpperCase() : part,
+  );
+  let svg = "";
+  let left = x;
+  let end = x;
+  if (logo !== undefined) {
+    const side = MARK.height * size;
+    const k = Math.min(side / logo.height, (WIDEST * side) / logo.width);
+    end = x + logo.width * k;
+    left = end + MARK.gap * size;
+    svg = el(
+      "g",
+      { transform: logoTransform(logo, x, y - (logo.height * k) / 2, k) },
+      el("path", { d: logo.path, fill: accent, "fill-rule": logo.fillRule }),
+    );
+  }
+  if (name + suffix !== "") {
+    const set = size * scaleOf(display);
+    svg += lineAt(
+      display,
+      left,
+      y,
+      set,
+      fill,
+      text(name),
+      el("tspan", { fill: accent }, text(suffix)),
+    );
+    end = left + widthOf(display, name + suffix, set);
+  }
+  return { svg, width: end - x };
 }

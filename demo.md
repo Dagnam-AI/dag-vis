@@ -11,7 +11,7 @@ npm i @dagnam/vis            # the browser-safe root entry, nothing native
 npm i @resvg/resvg-js        # only to render PNGs: the CLI, favicons, renderPng
 ```
 
-Node 22 or newer. Text in PNGs uses the fonts bundled in the package (Inter, Unbounded, Moonhouse), so output does not depend on the machine's fonts.
+Node 22 or newer. Text in PNGs uses the fonts bundled in the package (Inter, Unbounded) and any your brand file names, so output does not depend on the machine's fonts.
 
 ## What you get
 

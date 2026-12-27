@@ -1,14 +1,13 @@
+import { coverLook, coverSvg } from "../helpers/dagnam.js";
 import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
 import { labOf } from "../../src/core/color.js";
 import { paintArt } from "../../src/scene/cover-art.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { CoverLookInput } from "../../src/scene/cover-look-types.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { coverSvg } from "../../src/scene/cover-svg.js";
 import { expectGolden } from "../helpers/golden.js";
 import { rasterize } from "../helpers/render.js";
 import type { Raster } from "../helpers/render.js";

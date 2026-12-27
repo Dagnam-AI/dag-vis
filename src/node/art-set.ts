@@ -1,3 +1,4 @@
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import type { Size } from "../core/geometry.js";
 import { el, svgDoc, text } from "../core/svg.js";
@@ -79,7 +80,7 @@ const CARD_KEYS = [
 ] as const;
 
 /** The cards: every entry is `shareCard` options, its `kind` one of the file's own first. */
-function cards(set: Json, id: () => string): ArtItem[] {
+function cards(set: Json, id: () => string, brand?: Brand): ArtItem[] {
   const kinds = record("kinds", orDefault<unknown>(set.kinds, {}));
   return entries("cards", set.cards).map(({ name, ...card }) =>
     within(`card ${name}`, () => {
@@ -98,6 +99,7 @@ function cards(set: Json, id: () => string): ArtItem[] {
           ...(theme !== undefined && { theme }),
           ...card,
           ...own,
+          ...(brand !== undefined && { brand }),
           idPrefix: id(),
         } as ShareCardOptions),
       };
@@ -106,7 +108,7 @@ function cards(set: Json, id: () => string): ArtItem[] {
 }
 
 /** The covers: every entry is a family, `count` items long, drawn in each of its `themes`. */
-function covers(set: Json, id: () => string): ArtItem[] {
+function covers(set: Json, id: () => string, brand?: Brand): ArtItem[] {
   return entries("covers", set.covers).flatMap(({ name, ...entry }) =>
     within(`cover ${name}`, () => {
       const { themes, size, ...choices } = entry;
@@ -143,7 +145,11 @@ function covers(set: Json, id: () => string): ArtItem[] {
           return {
             file: `cover-${name}${place}-${theme}`,
             size: box,
-            svg: coverSvg(input, { size: box, idPrefix: id() }),
+            svg: coverSvg(input, {
+              size: box,
+              idPrefix: id(),
+              ...(brand !== undefined && { brand }),
+            }),
           };
         }),
       ).flat();
@@ -152,12 +158,12 @@ function covers(set: Json, id: () => string): ArtItem[] {
 }
 
 /** Every picture of a set file's data, cards first, in the file's order. */
-export function artSet(data: unknown): ArtItem[] {
+export function artSet(data: unknown, brand?: Brand): ArtItem[] {
   const set = record("set", data);
   onlyKeys("set", set, ["layout", "theme", "kinds", "cards", "covers"]);
   let n = 0;
   const id = (): string => `s${(n++).toString(36)}`;
-  const items = [...cards(set, id), ...covers(set, id)];
+  const items = [...cards(set, id, brand), ...covers(set, id, brand)];
   if (items.length === 0 || items.length > MAX_SET)
     throw new VisError(
       `a set must hold 1 to ${MAX_SET} pictures, got ${items.length}`,

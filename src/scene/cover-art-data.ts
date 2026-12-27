@@ -1,3 +1,4 @@
+import type { Brand } from "../brand/presets.js";
 import { labHex } from "../core/color.js";
 import type { Lab } from "../core/color.js";
 import { createRng } from "../core/rng.js";
@@ -30,10 +31,11 @@ const at = ([, a, b]: Lab, l: number, c: number): string => {
 export function coverArt(
   params: CoverParams,
   parsed: Parsed,
+  brand: Brand,
 ): { art: CoverArt; palette: CoverPalette; spec: GradientSpec } {
   const { theme, count, index, seed } = parsed;
   const labs = paletteLabs(
-    params.palette,
+    params.colors ?? params.palette,
     paletteTurn(params),
     params.intensity,
   );
@@ -57,7 +59,7 @@ export function coverArt(
       : item.next();
     return (2 * place - 1) * amount;
   }) as CoverArt["drift"];
-  const palette = { ...palettePaint(labs, theme), base: page };
+  const palette = { ...palettePaint(labs, theme, brand), base: page };
   const [x, y] = params.anchor.map(round) as [number, number];
   return {
     art: {

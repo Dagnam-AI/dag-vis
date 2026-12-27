@@ -1,4 +1,4 @@
-import { coverLook } from "../../src/scene/cover-look.js";
+import { coverLook } from "./dagnam.js";
 import { paint } from "../../src/scene/cover-paint.js";
 import type { Brush, CoverArt, Painted } from "../../src/scene/cover-paint.js";
 

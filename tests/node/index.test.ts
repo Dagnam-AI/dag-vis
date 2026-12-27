@@ -48,6 +48,7 @@ describe("@dagnam/vis/node barrel", () => {
       "icoFromPngs",
       "launchImages",
       "launchLinks",
+      "loadBrand",
       "renderPng",
       "renderRgba",
       "renderSheet",

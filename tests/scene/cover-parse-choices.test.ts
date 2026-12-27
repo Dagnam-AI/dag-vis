@@ -1,3 +1,4 @@
+import { coverSpec } from "../helpers/dagnam.js";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { VisError } from "../../src/core/errors.js";
 import { gradient } from "../../src/gradient/index.js";
 import { parseFieldPreset } from "../../src/field/preset-parse.js";
-import { coverSpec } from "../../src/scene/cover.js";
 import type { CoverChoices, CoverInput } from "../../src/scene/cover.js";
 import {
   parseCoverChoices,

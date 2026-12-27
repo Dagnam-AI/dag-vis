@@ -1,3 +1,5 @@
+import { resolveBrand } from "../brand/define-brand.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { createRng } from "../core/rng.js";
 import {
@@ -97,9 +99,13 @@ export interface CoverParams {
   familyKey: string;
   /** What the item's draws are seeded from: `seed`, else `item`. */
   itemKey: string;
+  /** The brand's hue, when it is not brand red's `BRAND_HUE`. */
+  baseHue?: number;
+  /** The brand's own six colours, in use instead of a built-in palette (`palette` is "brand"). */
+  colors?: readonly string[];
 }
 
-/** Brand red `#ef4444` as an OKLCH hue (HSL's hue steps are uneven around red). */
+/** Dagnam's red `#ef4444` as an OKLCH hue (HSL's hue steps are uneven around red): the zero of `hue`. */
 export const BRAND_HUE = 25.3;
 /** The ranges `coverSpec` clamps to, and `parseCoverInput` enforces. */
 export const HUE_RANGE = [-180, 180] as const;
@@ -131,7 +137,6 @@ const ANCHOR_REGIONS: readonly [
 ];
 /** The editor's `region` is an index into the anchors: 0..REGION_COUNT - 1. */
 export const REGION_COUNT = ANCHOR_REGIONS.length;
-const BASE = { dark: "#0a0a0a", light: "#ffffff" } as const;
 // One lightness/chroma/alpha envelope per theme: siblings stay related.
 const GLOW = {
   dark: { lightness: 0.6, chroma: 0.22, alpha: 0.6 },
@@ -227,11 +232,20 @@ export function parse(input: Input): Parsed {
  * The numbers behind a cover: what the family fixes and what the item moves. Exported
  * from this module for the tests only; the barrels do not carry it.
  */
-export function coverParams(input: Input): CoverParams {
-  return derive(parse(input));
+export function coverParams(input: Input, brand?: Brand | object): CoverParams {
+  return derive(parse(input), resolveBrand(brand));
 }
 
-export function derive(p: Parsed): CoverParams {
+/** What a family picks from when the brand has no colours of its own. */
+const pool = (brand: Brand) =>
+  brand.redPalette
+    ? COVER_PALETTES
+    : COVER_PALETTES.filter((p) => p.name !== "ember");
+
+/** The hue the cover is derived from: the brand's. */
+export const baseHueOf = (p: CoverParams): number => p.baseHue ?? BRAND_HUE;
+
+export function derive(p: Parsed, brand: Brand): CoverParams {
   const itemKey = p.seed ?? p.item;
   const familyKey = p.family ?? itemKey;
   const variation =
@@ -248,7 +262,9 @@ export function derive(p: Parsed): CoverParams {
   const drift = fromFamily.range(-1, 1) * FAMILY_HUE_DRIFT;
   const regionIndex = Math.floor(fromFamily.next() * ANCHOR_REGIONS.length);
   const familyHue =
-    BRAND_HUE + (p.hue === undefined ? drift : clamp(p.hue, ...HUE_RANGE));
+    brand.hue + (p.hue === undefined ? drift : clamp(p.hue, ...HUE_RANGE));
+  // The brand's colours stand in unless the caller pinned a palette.
+  const colors = p.palette === undefined ? brand.palette : undefined;
   // In 0..4 by construction (a floor of next() * 5, or clamped), so a valid key.
   const regionKey = (
     p.region === undefined
@@ -297,13 +313,17 @@ export function derive(p: Parsed): CoverParams {
     regionIndex: regionKey,
     palette:
       p.palette ??
-      (p.look !== undefined && isClassicLook(p.look)
-        ? "ember"
-        : createRng(fnv1a32(`palette:${familyKey}`)).pick(COVER_PALETTES).name),
+      (colors !== undefined
+        ? "brand"
+        : p.look !== undefined && isClassicLook(p.look)
+          ? "ember"
+          : createRng(fnv1a32(`palette:${familyKey}`)).pick(pool(brand)).name),
     variation,
-    hueOffset: hue - BRAND_HUE,
+    hueOffset: hue - brand.hue,
     familyKey,
     itemKey,
+    ...(brand.hue !== BRAND_HUE && { baseHue: brand.hue }),
+    ...(colors !== undefined && { colors }),
   };
 }
 
@@ -312,7 +332,7 @@ export function derive(p: Parsed): CoverParams {
  * `hue`) plus twice the item's nudge, because a many-coloured picture hides a small one.
  */
 export const paletteTurn = (p: CoverParams): number =>
-  p.familyHue - BRAND_HUE + 2 * (p.hue - p.familyHue);
+  p.familyHue - baseHueOf(p) + 2 * (p.hue - p.familyHue);
 
 /** The `L C H` hues and chromas of the two glows: the cover's red, or two of the palette's colours. */
 function glowTones(p: CoverParams, chroma: number): [Tone, Tone] {
@@ -321,7 +341,7 @@ function glowTones(p: CoverParams, chroma: number): [Tone, Tone] {
       [chroma, p.hue],
       [chroma, p.hue],
     ];
-  const labs = paletteLabs(p.palette, paletteTurn(p), 1);
+  const labs = paletteLabs(p.colors ?? p.palette, paletteTurn(p), 1);
   const tone = (i: 1 | 2): Tone => {
     const [, a, b] = cycle(labs, i);
     return [
@@ -338,16 +358,17 @@ type Tone = [chroma: number, hue: number];
  * it moves with the family too), on the theme's base. Hue and alpha in the colour strings
  * are rounded to 2 decimals.
  */
-export function coverLayers(input: Input): CoverLayers {
+export function coverLayers(input: Input, brand?: Brand | object): CoverLayers {
   const parsed = parse(input);
-  const params = derive(parsed);
+  const resolved = resolveBrand(brand);
+  const params = derive(parsed, resolved);
   const { anchor, radius, intensity } = params;
   const glow = GLOW[parsed.theme];
   const [main, echo] = glowTones(params, glow.chroma);
   const colour = ([chroma, hue]: Tone, alpha: number): string =>
     `oklch(${glow.lightness} ${chroma} ${round(hue)} / ${round(alpha * intensity)})`;
   return {
-    base: BASE[parsed.theme],
+    base: resolved.background[parsed.theme],
     glows: [
       { size: radius, at: anchor, colour: colour(main, glow.alpha) },
       {
@@ -364,8 +385,8 @@ export function coverLayers(input: Input): CoverLayers {
  * glows come in paint order (echo first, so the main glow is on top). Pass
  * a `size` on the result's spread (`{ ...coverSpec(i), size }`) to size the SVG output.
  */
-export function coverSpec(input: Input): GlowsSpec {
-  const { base, glows } = coverLayers(input);
+export function coverSpec(input: Input, brand?: Brand | object): GlowsSpec {
+  const { base, glows } = coverLayers(input, brand);
   return {
     kind: "glows",
     base,

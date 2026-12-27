@@ -1,3 +1,5 @@
+import type { Brand } from "../brand/presets.js";
+
 /** The colours a splash is drawn in: CSS variables in the page, `#rrggbb` in a launch image. */
 export interface SplashInk {
   /** Page background. */
@@ -6,12 +8,14 @@ export interface SplashInk {
   fg: string;
   /** Hairlines and resting cells. */
   line: string;
-  /** The wordmark's ".AI". */
+  /** The wordmark's suffix. */
   accent: string;
   /** Four signal colours. */
   signal: readonly [string, string, string, string];
   /** `font-family` of the wordmark. */
   font: string;
+  /** Whose name, mark and faces. */
+  brand: Brand;
 }
 
 /** One stacked drawing. Layers animate as whole boxes, so the browser's compositor can move them while the app boots. */

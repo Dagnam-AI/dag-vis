@@ -5,11 +5,14 @@ export const PUBLIC_DIR = "public";
 /** Under PUBLIC_DIR: where the faces are copied, flat. */
 export const FONT_FOLDER = "fonts";
 
+/** The environment variable naming your copy of the display face, which is not in this repository. */
+export const DISPLAY_FONT_ENV = "DAGNAM_DISPLAY_FONT";
+
 export interface BrandFont {
   readonly family: string;
   readonly weight: "400" | "500" | "700";
-  /** Path under the library's src/node/fonts/. */
-  readonly from: string;
+  /** Path under the library's src/node/fonts/; absent for a face the library does not ship. */
+  readonly from?: string;
   /** Path under motion/public/ (copied flat by scripts/assets.ts, registered by bridge/fonts.ts). */
   readonly file: string;
 }
@@ -19,9 +22,9 @@ export interface BrandFont {
  * Inter for text, Unbounded (400, 500 and 700) for UI. "moonhouse" is lowercase on purpose: it is
  * the family the font file declares and the library's social card sets (resvg
  * matches case-sensitively).
- * Moonhouse's licence forbids redistributing the FILE (README "Fonts"): its
- * copy lives only in the gitignored public/fonts/; only rendered pixels leave
- * the machine.
+ * Moonhouse's licence forbids redistributing the FILE, so it is in neither the
+ * library nor this repository: name your copy in DISPLAY_FONT_ENV. It lands
+ * only in the gitignored public/fonts/; only rendered pixels leave the machine.
  */
 export const BRAND_FONTS: readonly BrandFont[] = [
   {
@@ -57,7 +60,6 @@ export const BRAND_FONTS: readonly BrandFont[] = [
   {
     family: "moonhouse",
     weight: "400",
-    from: "moonhouse/moonhouse.ttf",
     file: `${FONT_FOLDER}/moonhouse.ttf`,
   },
 ];

@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+
+import { defineBrand, resolveBrand } from "../../src/brand/define-brand.js";
+import type { BrandSpec } from "../../src/brand/define-brand.js";
+import { DAGNAM_BRAND, NEUTRAL_BRAND } from "../../src/brand/presets.js";
+import { parseColor } from "../../src/core/color.js";
+import { VisError } from "../../src/core/errors.js";
+import { TEST_FACE } from "../helpers/dagnam.js";
+
+const lum = (hex: string): number => {
+  const { r, g, b } = parseColor(hex);
+  const lin = (v: number): number =>
+    v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const ratio = (a: string, b: string): number => {
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+const logo = { path: "M0 0H10V10H0Z", viewBox: "0 0 10 10" };
+
+describe("defineBrand", () => {
+  it("is the neutral brand when nothing is said", () => {
+    expect(defineBrand()).toEqual({ ...NEUTRAL_BRAND, shortName: "" });
+    expect(defineBrand({ preset: "dagnam" })).toEqual(DAGNAM_BRAND);
+  });
+
+  it.each(["#ffee00", "#101040", "#0f8f7e", "#777777", "#ffffff", "#000000"])(
+    "derives readable accents and a palette from %s",
+    (accent) => {
+      const brand = defineBrand({ accent });
+      expect(
+        ratio(brand.accent.dark, brand.background.dark),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        ratio(brand.accent.light, brand.background.light),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(brand.mark).toBe(accent);
+      expect(brand.palette).toHaveLength(6);
+      expect(brand.signal).toHaveLength(4);
+    },
+  );
+
+  it("takes what is given over what is derived", () => {
+    const brand = defineBrand({
+      name: " Zorblat ",
+      suffix: ".ex",
+      url: "zorblat.example/a/b",
+      uppercase: true,
+      accent: { dark: "#aabbcc", light: "#112233" },
+      mark: "#445566",
+      foreground: { dark: "#eeeeee" },
+      background: { dark: "#101010", light: "#fefefe" },
+      palette: "cobalt",
+      logo: { ...logo, fillRule: "evenodd", iconWeight: 1 },
+    });
+    expect(brand).toMatchObject({
+      name: "Zorblat",
+      shortName: "Zorblat",
+      suffix: ".ex",
+      uppercase: true,
+      accent: { dark: "#aabbcc", light: "#112233" },
+      suffixColor: { dark: "#aabbcc", light: "#112233" },
+      mark: "#445566",
+      stage: "#101010",
+      foreground: { dark: "#eeeeee", light: "#0a0a0a" },
+      logo: { x: 0, y: 0, width: 10, height: 10, iconWeight: 1 },
+    });
+    expect(brand.palette).toHaveLength(6);
+    expect(Object.isFrozen(brand)).toBe(true);
+    expect(defineBrand({ name: "a", shortName: "b", url: "" })).toMatchObject({
+      shortName: "b",
+      url: "",
+    });
+    expect(
+      defineBrand({ palette: ["#000000", "#ffffff"] }).palette,
+    ).toHaveLength(6);
+    expect(defineBrand({ accent: { dark: "#abcdef" } as never }).mark).toBe(
+      NEUTRAL_BRAND.accent.light,
+    );
+  });
+
+  it("keeps the preset's tone for the theme that is not given", () => {
+    expect(
+      defineBrand({ background: { light: "#fefefe" } }).background,
+    ).toEqual({ dark: NEUTRAL_BRAND.background.dark, light: "#fefefe" });
+  });
+
+  it("takes faces, and names their files for the rasteriser", () => {
+    const brand = defineBrand(
+      {},
+      { display: { ...TEST_FACE, file: "/a.ttf" }, text: TEST_FACE },
+    );
+    expect(brand.display.css).toBe("Testface, sans-serif");
+    expect(brand.text.family).toBe("Testface");
+    expect(brand.fontFiles).toEqual(["/a.ttf"]);
+  });
+
+  it("gives another logo nothing drawn for the preset's own mark", () => {
+    expect(defineBrand({ preset: "dagnam", logo }).splashArt).toBeUndefined();
+  });
+
+  it.each<[unknown, RegExp]>([
+    [null, /brand must be an object/],
+    [[], /brand must be an object/],
+    [{ colour: "#fff" }, /unknown key/],
+    [{ preset: "acme" }, /preset/],
+    [{ name: 1 }, /name/],
+    [{ name: "x".repeat(41) }, /at most 40/],
+    [{ name: "a\u{202e}b" }, /control characters/],
+    [{ suffix: "x".repeat(13) }, /suffix/],
+    [{ url: "https://zorblat.example" }, /url must be an address/],
+    [{ url: 'a.example/"><script>' }, /url must be an address/],
+    [{ uppercase: "yes" }, /uppercase/],
+    [{ accent: 'red"/><x' }, /accent/],
+    [{ accent: "#ffffff80" }, /opaque/],
+    [{ accent: { blue: "#fff" } }, /unknown key/],
+    [{ background: "#fff" }, /background must be an object/],
+    [{ palette: "nope" }, /palette must be/],
+    [{ palette: ["#fff"] }, /2 to 6 colours/],
+    [{ logo: { ...logo, path: 'M0 0"/><script>' } }, /logo.path/],
+    [{ logo: { ...logo, path: "M" + "0 ".repeat(20000) } }, /logo.path/],
+    [{ logo: { ...logo, viewBox: "0 0 10" } }, /viewBox/],
+    [{ logo: { ...logo, viewBox: "0 0 -1 10" } }, /viewBox/],
+    [{ logo: { ...logo, viewBox: "0 0 1e9 10" } }, /viewBox/],
+    [{ logo: { ...logo, viewBox: 4 } }, /viewBox/],
+    [{ logo: { ...logo, fillRule: "x" } }, /fillRule/],
+    [{ logo: { ...logo, iconWeight: 9 } }, /iconWeight/],
+    [{ logo: { ...logo, href: "x" } }, /unknown key/],
+  ])("rejects %j", (spec, message) => {
+    expect(() => defineBrand(spec as BrandSpec)).toThrow(VisError);
+    expect(() => defineBrand(spec as BrandSpec)).toThrow(message);
+  });
+});
+
+describe("resolveBrand", () => {
+  it("is neutral for none, a Brand for itself, and defines data", () => {
+    const brand = defineBrand({ name: "Zorblat" });
+    expect(resolveBrand(undefined)).toBe(NEUTRAL_BRAND);
+    expect(resolveBrand(brand)).toBe(brand);
+    expect(resolveBrand(DAGNAM_BRAND)).toBe(DAGNAM_BRAND);
+    expect(resolveBrand({ name: "Zorblat" })).toEqual(brand);
+    // A hand-made object is data, and is checked as data.
+    expect(() => resolveBrand({ ...brand })).toThrow(VisError);
+    expect(() => resolveBrand(3)).toThrow(VisError);
+  });
+});

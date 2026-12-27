@@ -1,24 +1,9 @@
 import { orDefault } from "../core/validate.js";
 import { ZERO_WIDTH, graphemes } from "./text.js";
 
-/**
- * The `font-family` of the brand display face and of the brand text face, as the font
- * files name themselves, lowercase and capitalised: resvg matches family names
- * case-sensitively (a browser does not), and "Moonhouse" would fall back to Inter.
- */
-export const DISPLAY_FAMILY = "moonhouse, sans-serif";
-export const SANS_FAMILY = "Unbounded, sans-serif";
+import type { FontMetrics } from "../brand/font-file.js";
 
-/** What the social card needs of a font: hhea ascent/descent and advances, in font units. */
-export interface FontMetrics {
-  unitsPerEm: number;
-  /** hhea ascender and (positive) descender. */
-  ascent: number;
-  descent: number;
-  advances: ReadonlyMap<number, number>;
-  /** Advance of a code point the table lacks: the font's .notdef. */
-  fallback: number;
-}
+export type { FontMetrics };
 
 /**
  * Width in px of `text` at `size`: the sum of the font's advances, no kerning,
@@ -98,7 +83,7 @@ export function wrapGreedy(
  * quotes, en and em dashes, the bullet, the ellipsis) as its ASCII stand-ins.
  * resvg draws a whole text element in a fallback face when one character of it
  * is missing from the first font, so a title with a single ’ would leave
- * Moonhouse for that line altogether.
+ * the display face for that line altogether.
  */
 export function asciiPunctuation(text: string): string {
   return text

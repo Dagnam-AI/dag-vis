@@ -101,7 +101,7 @@ export function pattern(spec: PatternSpec): PatternResult {
     orDefault<unknown>(spec.idPrefix, `vis${seed}`),
     64,
   );
-  const color = parsePaint("color", orDefault<unknown>(spec.color, "#ef4444"));
+  const color = parsePaint("color", orDefault<unknown>(spec.color, "#3b63d8"));
   const background =
     spec.background === undefined
       ? undefined

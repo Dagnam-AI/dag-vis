@@ -16,8 +16,9 @@ import type {
   AppIconLookOptions,
   ResolvedAppIconLook,
 } from "./app-icon-options.js";
-import { LOGO_ICON_WEIGHT, logoMark } from "./logo.js";
-import { BRAND } from "./tokens.js";
+import { resolveBrand } from "./define-brand.js";
+import { iconWeight, markSvg } from "./mark.js";
+import type { Brand } from "./presets.js";
 
 /**
  * The desktop app icon master, on Apple's 1024 icon grid: an 824 px plate
@@ -41,10 +42,12 @@ const SAMPLES = 32;
 export interface AppIconSvgOptions extends AppIconLookOptions {
   /** Output side in px, 1..16384 (the drawing scales). Default 1024. */
   size?: number;
-  /** Mark colour. Default BRAND.mark, the deep red of every icon surface. */
+  /** Mark colour. Default: the brand's `mark`. */
   color?: string;
-  /** Plate colour. Default BRAND.background.dark. */
+  /** Plate colour. Default: the brand's dark background. */
   background?: string;
+  /** Whose mark and colours. Default: the neutral brand, a plain ring. */
+  brand?: Brand | object;
 }
 
 /** Sample `i` (wrapping) of the superellipse |x|^n + |y|^n = 1 of side `plate`, in canvas px. */
@@ -118,6 +121,7 @@ export function appIconSvg(opts: AppIconSvgOptions = {}): string {
   assertOptions(opts);
   if (Array.isArray(opts))
     throw new VisError(`options must be an object, got ${describeValue(opts)}`);
+  const brand = resolveBrand(opts.brand);
   const size = bounded(
     "app icon size",
     orDefault<unknown>(opts.size, APP_ICON.canvas),
@@ -125,11 +129,11 @@ export function appIconSvg(opts: AppIconSvgOptions = {}): string {
     MAX_DIMENSION,
   );
   const mark = toHex(
-    parseRgba("color", orDefault<unknown>(opts.color, BRAND.mark)),
+    parseRgba("color", orDefault<unknown>(opts.color, brand.mark)),
   );
   const background = parseRgba(
     "background",
-    orDefault<unknown>(opts.background, BRAND.background.dark),
+    orDefault<unknown>(opts.background, brand.background.dark),
   );
   const plateColor = toHex(background);
   const look = resolveAppIconLook(opts);
@@ -175,14 +179,15 @@ export function appIconSvg(opts: AppIconSvgOptions = {}): string {
             "stroke-width": 3,
           }),
         ]),
-    logoMark(
+    markSvg(
+      brand,
       {
         x: (canvas - markBox) / 2,
         y: (canvas - markBox) / 2,
         size: markBox,
       },
       mark,
-      LOGO_ICON_WEIGHT,
+      iconWeight(brand),
     ),
   );
 }

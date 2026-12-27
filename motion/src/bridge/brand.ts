@@ -1,4 +1,4 @@
-import { BRAND, LOGO, logoSvg } from "@dagnam/vis";
+import { BRAND, DAGNAM_BRAND, LOGO, logoSvg } from "@dagnam/vis";
 
 import { svgDataUrl } from "../lib/svg.ts";
 
@@ -22,5 +22,5 @@ export const THEME = {
 export const LOGO_ASPECT = LOGO.width / LOGO.height;
 
 export function logoDataUrl(color: string = BRAND.red, size = 512): string {
-  return svgDataUrl(logoSvg({ color, size }));
+  return svgDataUrl(logoSvg({ brand: DAGNAM_BRAND, color, size }));
 }

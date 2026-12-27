@@ -1,3 +1,4 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -17,15 +18,21 @@ import type * as FsPromises from "node:fs/promises";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { logoSvg } from "../../src/brand/logo.js";
+import { logoSvg as plain_logoSvg } from "../../src/brand/mark.js";
 import { BRAND } from "../../src/brand/tokens.js";
 import { VisError } from "../../src/core/errors.js";
-import { FAVICON_FILES, favicons } from "../../src/node/favicons.js";
+import {
+  FAVICON_FILES,
+  favicons as plain_favicons,
+} from "../../src/node/favicons.js";
 import type { FaviconsOptions } from "../../src/node/favicons.js";
 import { renderPng } from "../../src/node/render-png.js";
 import { expectGolden } from "../helpers/golden.js";
 import type { Raster } from "../helpers/render.js";
 import { PNG_SIG, decode, dims, pixel } from "./png-helpers.js";
+
+const logoSvg = asDagnam(plain_logoSvg);
+const favicons = asDagnam(plain_favicons);
 
 /** Reads `file` from `dir` as a Buffer. */
 const read = (dir: string, file: string): Buffer =>

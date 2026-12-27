@@ -5,9 +5,25 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/). A release is the tag
 `vis/vX.Y.Z` on `main`; `package.json` is the single source of the version.
 
-## [Unreleased]
+## [1.0.0] - Unreleased
+
+The package draws any brand. Dagnam's is now a preset you ask for.
+
+### Breaking changes, and how to get the old look
+
+- **The default brand is neutral.** `shareCard`, `ogCard`, covers, splashes, `brandBackground`, `logoSvg`, `appIconSvg`, `favicons` and `appIcon` draw no Dagnam name, address, logo or red unless asked. Old look: pass `brand: { preset: "dagnam" }` (or `--brand` with a file holding it).
+- **Moonhouse is no longer in the package**, neither the font nor its metrics table. The Dagnam preset is set in the bundled Unbounded until you name your own copy: `{ "preset": "dagnam", "fonts": { "display": "moonhouse.ttf" } }` with `loadBrand`, or `defineBrand({ preset: "dagnam" }, { display: { ...readFont(bytes), file } })`. With it, the pictures match what 0.3.0 and the unreleased work before this drew. In a browser, without the font's bytes, share and social cards cannot be laid out as before.
+- `renderPng` no longer bundles Moonhouse: pass `fontFiles: brand.fontFiles`.
+- `logoSvg()` draws the neutral ring in the neutral blue. `LOGO`, `LOGO_ICON_WEIGHT` and `BRAND` are unchanged and are Dagnam's.
+- Default colours of `pattern` and of the first stop of `ribbon` and `createRibbon` are `#3b63d8`, were `#ef4444`: pass the old colour.
+- `favicons` names the app after the brand ("App" without a name), was "Dagnam.AI".
+- `splashHtml` preloads no font by default (the Dagnam preset still does, from `/fonts/moonhouse.ttf`).
+- The CLI's help is titled "Brand visuals".
+- Unchanged: with the Dagnam preset, every cover look, `coverSpec`, `coverParams` and `coverField` give the bytes of 0.3.0; none depends on a font. Without the preset their hues and palettes follow the neutral blue.
 
 ### Added
+
+- `Brand`: `defineBrand`, `DAGNAM_BRAND`, `NEUTRAL_BRAND`, `readFont` and, in Node, `loadBrand`; a `brand` option on every generator that draws an identity, and `--brand brand.json` on the CLI.
 
 - Scenes: `shareCard({ title, subtitle?, kind?, layout?, theme?, cover? })`, the `og:image` of any public page, in three layouts (`SHARE_LAYOUTS`: `fade`, `node`, `poster`). `SHARE_KINDS` holds eleven kinds of page as data (a label and the cover choices it pins); a kind of your own is an object in place of a name. Types `ShareCardOptions`, `ShareCover`, `ShareLayout`, `ShareKind` and `ShareKindName`.
 - Scenes: four cover looks in a new group, `network`: `graph`, `tensor`, `layers` and `attention`. They are drawn only when pinned: a cover with no `look` is picked from the same fourteen as in 0.3.0, so every existing cover keeps its bytes.

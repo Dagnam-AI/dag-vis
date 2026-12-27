@@ -1,13 +1,19 @@
+import { asDagnam } from "../helpers/dagnam.js";
+import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { coverSvgParts } from "../../src/scene/cover-svg.js";
-import { SHARE_LAYOUTS, shareCard } from "../../src/scene/share-card.js";
+import {
+  SHARE_LAYOUTS,
+  shareCard as plain_shareCard,
+} from "../../src/scene/share-card.js";
 import { SHARE_KINDS } from "../../src/scene/share-kinds.js";
 import type { ShareKindName } from "../../src/scene/share-kinds.js";
 import { rasterize } from "../helpers/render.js";
+
+const shareCard = asDagnam(plain_shareCard);
 
 const base = { title: "Why warmup helps" };
 const bad = (o: object): (() => string) => {

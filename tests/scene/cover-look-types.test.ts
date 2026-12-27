@@ -1,3 +1,4 @@
+import { coverLook, coverSpec } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
@@ -12,8 +13,6 @@ import {
   isLookName,
   parseLookName,
 } from "../../src/scene/cover-look-types.js";
-import { coverLook } from "../../src/scene/cover-look.js";
-import { coverSpec } from "../../src/scene/cover.js";
 
 describe("look names", () => {
   it("are the fourteen automatic looks, the four network ones, then the five classic ones", () => {

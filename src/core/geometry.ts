@@ -69,3 +69,7 @@ export function focalTransform(opts: {
   const ty = opts.focus[1] * opts.height - (opts.motif.height / 2) * k;
   return `translate(${fmt(tx)} ${fmt(ty)}) scale(${fmt(k)})`;
 }
+
+/** `list[i]`, going round past either end; the list is never empty. */
+export const cycle = <T>(list: readonly T[], i: number): T =>
+  list[((i % list.length) + list.length) % list.length] as T;

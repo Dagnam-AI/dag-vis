@@ -1,12 +1,13 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { MOONHOUSE } from "../../src/brand/moonhouse-metrics.js";
+import { TEST_FACE } from "../helpers/dagnam.js";
 import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
 import { VisError } from "../../src/core/errors.js";
 import { coverSpec } from "../../src/scene/cover.js";
 import { coverLook } from "../../src/scene/cover-look.js";
 import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
-import { ogCard } from "../../src/scene/og-card.js";
+import { ogCard as plain_ogCard } from "../../src/scene/og-card.js";
 import { textContent } from "../helpers/svg-text.js";
 import {
   fontWidth,
@@ -17,6 +18,8 @@ import {
 import { MAX_TEXT_LENGTH } from "../../src/scene/text.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const ogCard = asDagnam(plain_ogCard);
 
 const cover = coverSpec({
   family: "tag:ai",
@@ -60,7 +63,7 @@ function texts(svg: string): Text[] {
   }));
 }
 const titleLines = (svg: string): Text[] =>
-  texts(svg).filter((t) => t.family.startsWith("moonhouse") && t.size > 52 - 1);
+  texts(svg).filter((t) => t.family.startsWith("Testface") && t.size > 52 - 1);
 const sizeOf = (title: string): number =>
   titleLines(ogCard({ title, cover }))[0]?.size ?? 0;
 const words = (word: string, n: number): string =>
@@ -203,17 +206,17 @@ describe("ogCard social layout", () => {
     const [first, ...rest] = lines;
     expect(first).toMatchObject({
       x: 80,
-      family: "moonhouse, sans-serif",
+      family: "Testface, sans-serif",
       size: 92,
     });
     expect(first?.attrs).toBe(' fill="#ffffff"');
     expect(first?.text).toBe("BUILDING A");
     expect(lines.map((l) => l.text).join(" ")).toBe(input.title.toUpperCase());
     // SVG's baseline is the top of the em box (80) plus the canvas offset.
-    expect(first?.y).toBeCloseTo(80 + topBaseline(MOONHOUSE, 92), 2);
+    expect(first?.y).toBeCloseTo(80 + topBaseline(TEST_FACE.metrics, 92), 2);
     rest.forEach((l, i) => {
       expect(l.y).toBeCloseTo(
-        80 + (i + 1) * 92 * 1.02 + topBaseline(MOONHOUSE, 92),
+        80 + (i + 1) * 92 * 1.02 + topBaseline(TEST_FACE.metrics, 92),
         2,
       );
       expect(l.x).toBe(80);
@@ -222,11 +225,12 @@ describe("ogCard social layout", () => {
 
   it("steps the title size down 92, 84, 76, 68, 60, 52 until it fits three lines in 1040 px", () => {
     expect(sizeOf("Hello")).toBe(92);
-    expect(sizeOf(words("WORD", 6))).toBe(92); // three lines at 92
-    expect(sizeOf(words("WORD", 7))).toBe(76);
-    expect(sizeOf(words("WORD", 10))).toBe(60);
-    expect(sizeOf(words("WORD", 13))).toBe(52);
-    expect(sizeOf(words("AB", 19))).toBe(68);
+    expect(sizeOf(words("WORD", 9))).toBe(92); // three lines at 92
+    expect(sizeOf(words("WORD", 10))).toBe(84);
+    expect(sizeOf(words("WORD", 13))).toBe(68);
+    expect(sizeOf(words("WORD", 16))).toBe(52);
+    expect(sizeOf(words("AB", 22))).toBe(76);
+    expect(sizeOf(words("AB", 28))).toBe(60);
     const seen = new Set<number>();
     for (const word of ["I", "AB", "WORD", "MOONLIGHT"]) {
       let last = 92;
@@ -238,14 +242,14 @@ describe("ogCard social layout", () => {
         const lines = titleLines(ogCard({ title: words(word, n), cover }));
         expect(lines.length).toBeLessThanOrEqual(3);
         for (const l of lines)
-          expect(fontWidth(MOONHOUSE, l.text, l.size)).toBeLessThanOrEqual(
-            1040,
-          );
+          expect(
+            fontWidth(TEST_FACE.metrics, l.text, l.size),
+          ).toBeLessThanOrEqual(1040);
         // Not a size too small: one step up would not have fitted three lines.
         if (size < 92)
           expect(
             wrapGreedy(
-              (t) => fontWidth(MOONHOUSE, t, size + 8),
+              (t) => fontWidth(TEST_FACE.metrics, t, size + 8),
               words(word, n),
               1040,
               3,
@@ -264,7 +268,9 @@ describe("ogCard social layout", () => {
     expect(lines[2]?.text.endsWith("...")).toBe(true); // Moonhouse has no "…"
     expect(lines[0]?.text.endsWith(".")).toBe(false);
     for (const l of lines)
-      expect(fontWidth(MOONHOUSE, l.text, 52)).toBeLessThanOrEqual(1040);
+      expect(fontWidth(TEST_FACE.metrics, l.text, 52)).toBeLessThanOrEqual(
+        1040,
+      );
   });
 
   it("sets typographic punctuation in the title as ASCII, which Moonhouse has, but leaves the excerpt alone", () => {
@@ -353,13 +359,16 @@ describe("ogCard social layout", () => {
     expect(wordmark).toMatchObject({
       x: 80,
       size: 34,
-      family: "moonhouse, sans-serif",
+      family: "Testface, sans-serif",
       text: "DAGNAM.AI",
     });
     expect(wordmark?.attrs).toBe(' fill="#ffffff"');
     expect(wordmark?.inner).toBe('DAGNAM<tspan fill="#ef4444">.AI</tspan>');
     // Vertically centred in the bar: its middle is 526 + 52.
-    expect(wordmark?.y).toBeCloseTo(578 + middleBaseline(MOONHOUSE, 34), 2);
+    expect(wordmark?.y).toBeCloseTo(
+      578 + middleBaseline(TEST_FACE.metrics, 34),
+      2,
+    );
     expect(address).toMatchObject({
       x: 1120,
       size: 22,

@@ -1,3 +1,5 @@
+import { resolveBrand } from "../brand/define-brand.js";
+import type { Brand } from "../brand/presets.js";
 import { describeValue } from "../core/describe.js";
 import { VisError } from "../core/errors.js";
 import { el, svgDoc } from "../core/svg.js";
@@ -24,7 +26,7 @@ export const SHARE_LAYOUTS = Object.keys(LAYOUTS) as readonly ShareLayout[];
 export type ShareCover = Partial<Omit<CoverLookInput, "theme" | "variant">>;
 
 export interface ShareCardOptions {
-  /** Required. The largest size that fits, in Moonhouse capitals; cut with an ellipsis after 4 lines. */
+  /** Required. The largest size that fits, in the brand's display face; cut with an ellipsis after 4 lines. */
   title: string;
   /** One or two lines under the title. The `poster` layout has no room for it and leaves it out. */
   subtitle?: string;
@@ -41,6 +43,8 @@ export interface ShareCardOptions {
   cover?: ShareCover;
   /** `<defs>` id namespace, as `coverSvg`'s. Default "share". */
   idPrefix?: string;
+  /** Name, colours, logo and faces. Default: the neutral brand. */
+  brand?: Brand | object;
 }
 
 /** Longest `item` of a cover. */
@@ -81,9 +85,14 @@ export function shareCard(opts: ShareCardOptions): string {
   const title = cleanText("title", opts.title);
   if (title === "") throw new VisError("title must not be empty");
   const subtitle = optionalText("subtitle", opts.subtitle);
-  const { label: word, ...choices } = kindOf(
-    orDefault<unknown>(opts.kind, "home"),
-  );
+  const brand = resolveBrand(opts.brand);
+  const kind = orDefault<unknown>(opts.kind, "home");
+  const { label: word, ...choices } = kindOf(kind);
+  // A brand with colours of its own keeps them on the built-in kinds, which pin theirs.
+  if (brand.palette !== undefined && typeof kind === "string") {
+    delete choices.palette;
+    delete choices.hue;
+  }
   const label = optionalText("kind.label", word);
   if (label !== undefined && label.length > MAX_LABEL)
     throw new VisError(
@@ -102,13 +111,19 @@ export function shareCard(opts: ShareCardOptions): string {
     theme,
     variant: "card",
   });
-  const cover = coverLook(input);
+  const cover = coverLook(input, brand);
   // Every vector look has the same drawing data for one input, so any of them stands in for a classic look.
-  const { art } = coverLook({
-    ...input,
-    look: "graph",
-    palette: cover.params.palette,
-  }) as { art: Card["art"] };
+  const { art } = coverLook(
+    {
+      ...input,
+      look: "graph",
+      // A brand's own six colours have no name to pin: they apply by themselves.
+      ...(cover.params.colors === undefined && {
+        palette: cover.params.palette,
+      }),
+    },
+    brand,
+  ) as { art: Card["art"] };
   const { defs, body } = LAYOUTS[layout]({
     title,
     subtitle,
@@ -117,6 +132,7 @@ export function shareCard(opts: ShareCardOptions): string {
     cover,
     art,
     idPrefix,
+    brand,
   });
   return svgDoc(OG_SIZE, el("defs", {}, defs), body);
 }

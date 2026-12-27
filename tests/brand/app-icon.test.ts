@@ -1,10 +1,16 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { APP_ICON, appIconSvg } from "../../src/brand/app-icon.js";
+import {
+  APP_ICON,
+  appIconSvg as plain_appIconSvg,
+} from "../../src/brand/app-icon.js";
 import { BRAND } from "../../src/brand/tokens.js";
 import { VisError } from "../../src/core/errors.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const appIconSvg = asDagnam(plain_appIconSvg);
 
 const MARK = [0xca, 0x03, 0x03, 255];
 const PLATE = [0x0a, 0x0a, 0x0a];

@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 
+import { resolveBrand } from "../brand/define-brand.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
 import { el, svgDoc } from "../core/svg.js";
@@ -142,13 +144,15 @@ export async function splashFiles(opts: SplashFilesOptions): Promise<string[]> {
     throw new VisError(
       `outDir must be a folder path, got ${describeValue(outDir)}`,
     );
+  const brand = resolveBrand(opts.brand);
   const look: SplashOptions = {
     name: opts.name,
+    brand,
     ...defined({ palette: opts.palette }),
   };
   // Every option is checked, by the two texts, before the first file is written.
   const texts: [string, string][] = [
-    ["splash.html", splashHtml(opts)],
+    ["splash.html", splashHtml({ ...opts, brand })],
     ["launch-links.html", launchLinks(opts.href)],
   ];
   const written: string[] = [];
@@ -163,6 +167,7 @@ export async function splashFiles(opts: SplashFilesOptions): Promise<string[]> {
       file,
       await renderPng(splashSvg({ ...look, width, height, theme }), {
         width: width * scale,
+        fontFiles: brand.fontFiles,
       }),
     );
   return written;
@@ -171,6 +176,8 @@ export async function splashFiles(opts: SplashFilesOptions): Promise<string[]> {
 export interface SplashSheetOptions {
   /** See `SplashOptions.palette`. */
   palette?: string;
+  /** See `SplashOptions.brand`. */
+  brand?: Brand | object;
 }
 
 /** The contact sheet: each splash in a row, on a desktop and a phone, light then dark, as one SVG. */
@@ -194,7 +201,7 @@ export function splashSheetSvg(opts: SplashSheetOptions = {}): string {
           name,
           theme,
           ...size,
-          ...defined({ palette: opts.palette }),
+          ...defined({ palette: opts.palette, brand: opts.brand }),
         });
         const cell = el(
           "g",

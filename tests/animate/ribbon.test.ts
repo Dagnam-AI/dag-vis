@@ -111,13 +111,13 @@ describe("createRibbon", () => {
       twist: 2,
       amplitude: 0.12,
       frequency: 1.5,
-      colors: ["#ef4444", "#7c3aed", "#10abba"],
+      colors: ["#3b63d8", "#7c3aed", "#10abba"],
       strokeWidth: 1,
       opacity: 0.8,
       drift: 0.5,
     });
     expect(stops()).toEqual([
-      "addColorStop linear 0 #ef4444",
+      "addColorStop linear 0 #3b63d8",
       "addColorStop linear 0.5 #7c3aed",
       "addColorStop linear 1 #10abba",
     ]);

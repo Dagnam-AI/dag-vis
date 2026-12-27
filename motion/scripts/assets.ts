@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   BRAND_FONTS,
+  DISPLAY_FONT_ENV,
   FONT_FOLDER,
   FONT_SOURCE_DIR,
   PUBLIC_DIR,
@@ -41,10 +42,20 @@ if (check.status !== 0) {
   process.exit(1);
 }
 const from = resolve(MOTION, FONT_SOURCE_DIR);
+const display = process.env[DISPLAY_FONT_ENV];
+if (display === undefined || display === "") {
+  console.error(
+    `assets: set ${DISPLAY_FONT_ENV} to the path of your moonhouse.ttf. Nothing copied.`,
+  );
+  process.exit(1);
+}
 mkdirSync(resolve(MOTION, FONT_DIR), { recursive: true });
 mkdirSync(resolve(MOTION, PUBLIC_DIR, "generated"), { recursive: true });
 for (const f of BRAND_FONTS)
-  copyFileSync(resolve(from, f.from), resolve(MOTION, PUBLIC_DIR, f.file));
+  copyFileSync(
+    f.from === undefined ? resolve(display) : resolve(from, f.from),
+    resolve(MOTION, PUBLIC_DIR, f.file),
+  );
 console.log(
   `assets: ${String(BRAND_FONTS.length)} fonts copied to ${FONT_DIR} (gitignored)`,
 );

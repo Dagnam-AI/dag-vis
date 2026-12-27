@@ -6,20 +6,22 @@ import type { SplashName } from "../scene/splash.js";
 import { defined } from "./cli-args.js";
 import { required, writeOut } from "./cli-support.js";
 import type { Command } from "./cli-support.js";
+import { brandOption } from "./load-brand.js";
 import { renderPng } from "./render-png.js";
 import { splashFiles, splashSheetSvg } from "./splash.js";
 
 /** The lines of the two commands in `dag-vis --help`. */
 export const SPLASH_USAGE = `  dag-vis splash --name signal|layers|graph|bands|activations|attention --out DIR
-                 [--palette stripes|<cover palette>] [--font URL] [--href /splash]
-  dag-vis splash-sheet --out f.png [--palette P]`;
+                 [--palette stripes|<cover palette>] [--font URL] [--href /splash] [--brand F]
+  dag-vis splash-sheet --out f.png [--palette P] [--brand F]`;
 
 /** What they do, for the notes below the list. */
 export const SPLASH_NOTES = `splash writes a web app's boot screen into the folder --out: splash.html (the
 <style> and #app-splash block for index.html, light and dark, no script),
 launch-links.html (the head tags) and one launch-<w>x<h>-<theme>.png for every
-current iPhone and iPad screen. --font is the URL of the Moonhouse .ttf the page
-preloads (default /fonts/moonhouse.ttf); --href is the folder the images will be
+current iPhone and iPad screen. --font is the URL the page loads the brand's
+display font from; without it (and without a preset's own) the page uses a font
+it already has. --href is the folder the images will be
 served from. splash-sheet draws every splash on a desktop and a phone, in both
 themes, as one PNG.`;
 
@@ -27,7 +29,7 @@ export const SPLASH_COMMANDS: readonly [string, Command][] = [
   [
     "splash",
     {
-      options: ["name", "out", "palette", "font", "href"],
+      options: ["name", "out", "palette", "font", "href", "brand"],
       async run(opts, io) {
         const written = await splashFiles({
           outDir: required(opts, "out"),
@@ -36,6 +38,7 @@ export const SPLASH_COMMANDS: readonly [string, Command][] = [
             palette: opts.get("palette"),
             fontUrl: opts.get("font"),
             href: opts.get("href"),
+            brand: await brandOption(opts),
           }),
         });
         io.stdout(written.map((p) => `wrote ${p}\n`).join(""));
@@ -45,16 +48,22 @@ export const SPLASH_COMMANDS: readonly [string, Command][] = [
   [
     "splash-sheet",
     {
-      options: ["out", "palette"],
+      options: ["out", "palette", "brand"],
       async run(opts, io) {
         const out = required(opts, "out");
         if (!/\.png$/i.test(out))
           throw new VisError(
             `--out must end in .png, got ${describeValue(out)}`,
           );
-        const svg = splashSheetSvg(defined({ palette: opts.get("palette") }));
+        const brand = await brandOption(opts);
+        const svg = splashSheetSvg(
+          defined({ palette: opts.get("palette"), brand }),
+        );
         const path = resolve(out);
-        await writeOut(path, await renderPng(svg));
+        await writeOut(
+          path,
+          await renderPng(svg, { fontFiles: brand?.fontFiles ?? [] }),
+        );
         io.stdout(`wrote ${path}\n`);
       },
     },

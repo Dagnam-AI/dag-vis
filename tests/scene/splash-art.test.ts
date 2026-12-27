@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import * as art from "../../src/scene/splash-art.js";
+import { defineBrand } from "../../src/brand/define-brand.js";
+import { DAGNAM } from "../helpers/dagnam.js";
 import type { SplashInk } from "../../src/scene/splash-types.js";
 
 const ink: SplashInk = {
@@ -9,10 +11,60 @@ const ink: SplashInk = {
   line: "#dddddd",
   accent: "#ff0000",
   signal: ["#110000", "#220000", "#330000", "#440000"],
-  font: "moonhouse",
+  font: "Testface",
+  brand: DAGNAM,
 };
 
-describe.each(Object.entries(art))("%s", (_name, draw) => {
+const drawings = Object.fromEntries(
+  Object.entries(art).filter(([name]) => name.endsWith("Art")),
+) as Record<string, (i: SplashInk) => ReturnType<typeof art.signalArt>>;
+const textOf = (layers: readonly { body: string }[]): string =>
+  layers
+    .map((l) => l.body)
+    .join("")
+    .replace(/<[^>]*>/g, "");
+
+const LOGO = { path: "M0 0H40V20H0Z", viewBox: "0 0 40 20" };
+const BRANDS = {
+  "no name, no logo": defineBrand({}),
+  "a name only": defineBrand({ name: "Ox" }),
+  "a logo and a long name": defineBrand({
+    name: "Quillfeather Widget Works",
+    suffix: ".io",
+    logo: LOGO,
+  }),
+  "one letter": defineBrand({ name: "Q", logo: LOGO }),
+};
+
+describe.each(Object.entries(BRANDS))("any brand: %s", (_label, brand) => {
+  it.each(Object.entries(drawings))(
+    "draws %s without Dagnam",
+    (_name, draw) => {
+      const { layers, keyframes } = draw({ ...ink, brand });
+      const all = JSON.stringify(layers);
+      expect(all).not.toMatch(/dagnam|NaN|undefined|Infinity/i);
+      expect(layers.some((l) => l.animation !== undefined)).toBe(true);
+      expect(keyframes).toMatch(/^@keyframes s-/);
+      if (brand.name === "") expect(textOf(layers)).toBe("");
+      else expect(textOf(layers).length).toBeGreaterThan(0);
+    },
+  );
+});
+
+it("cuts a name into tokens", () => {
+  expect(art.tokensOf("Acme")).toEqual(["A", "c", "m", "e"]);
+  expect(art.tokensOf("Quillfeather Widgets")).toEqual([
+    "Quil",
+    "lfea",
+    "ther",
+    "Widg",
+    "ets",
+  ]);
+  expect(art.tokensOf("a".repeat(40))).toHaveLength(7);
+  expect(art.tokensOf("")).toEqual([]);
+});
+
+describe.each(Object.entries(drawings))("%s", (_name, draw) => {
   const { layers, keyframes } = draw(ink);
 
   it("uses all four signal colours and the ink", () => {
@@ -21,11 +73,7 @@ describe.each(Object.entries(art))("%s", (_name, draw) => {
   });
 
   it("names the product", () => {
-    const text = layers
-      .map((l) => l.body)
-      .join("")
-      .replace(/<[^>]*>/g, "");
-    expect(text).toBe("DAGNAM.AI");
+    expect(textOf(layers)).toBe("DAGNAM.AI");
   });
 
   it("moves with its own keyframes, which touch only transform and opacity and rest at both ends", () => {

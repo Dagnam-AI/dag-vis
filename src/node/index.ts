@@ -37,3 +37,4 @@ export type {
   SplashFilesOptions,
   SplashSheetOptions,
 } from "./splash.js";
+export { loadBrand } from "./load-brand.js";

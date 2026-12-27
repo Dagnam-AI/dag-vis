@@ -1,4 +1,6 @@
-import { BRAND } from "../brand/tokens.js";
+import { resolveBrand } from "../brand/define-brand.js";
+import { cssFamily } from "../brand/presets.js";
+import type { Brand } from "../brand/presets.js";
 import { mix, parseColor, toHex } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
@@ -21,7 +23,6 @@ import {
 } from "./splash-art.js";
 import { BACK, FRONT } from "./splash-types.js";
 import type { SplashArt, SplashInk, SplashLayer } from "./splash-types.js";
-import { DISPLAY_FAMILY } from "./text-fonts.js";
 
 const ART = {
   signal: signalArt,
@@ -41,12 +42,17 @@ export const SPLASH_NAMES = Object.freeze(
 
 export interface SplashOptions {
   name: SplashName;
-  /** Colours of the moving parts: `stripes` (the brand's four, the default) or the name of one of the `COVER_PALETTES`. */
+  /** Colours of the moving parts: `stripes` (the brand's four `signal` colours, the default) or the name of one of the `COVER_PALETTES`. */
   palette?: string;
+  /** Name, colours, logo and faces. Default: the neutral brand. */
+  brand?: Brand | object;
 }
 
 export interface SplashHtmlOptions extends SplashOptions {
-  /** URL of the Moonhouse .ttf the page preloads: a root-absolute or https path. Default `/fonts/moonhouse.ttf`. */
+  /**
+   * URL of the display face's file, which the page preloads: a root-absolute or https path.
+   * Default: the brand's `webFont`; without either the page uses a face it already has.
+   */
   fontUrl?: string;
 }
 
@@ -64,9 +70,9 @@ function parseName(v: unknown): SplashName {
   return v as SplashName;
 }
 
-function parseSignal(v: unknown): Signal {
+function parseSignal(v: unknown, brand: Brand): Signal {
   const name = orDefault<unknown>(v, "stripes");
-  if (name === "stripes") return BRAND.stripes;
+  if (name === "stripes") return brand.signal;
   const colors = COVER_PALETTES.find((p) => p.name === name)?.colors;
   if (colors === undefined)
     throw new VisError(
@@ -76,30 +82,38 @@ function parseSignal(v: unknown): Signal {
   return [0, 2, 3, 5].map((i) => colors[i]) as unknown as Signal;
 }
 
+type Colours = Pick<SplashInk, "bg" | "fg" | "line" | "accent">;
+
 /** The page's own colours per theme, as hex: resvg reads no oklch. */
-function themeInk(theme: SplashTheme): Omit<SplashInk, "signal" | "font"> {
-  const bg = BRAND.background[theme];
-  const fg = BRAND.foreground[theme];
+function themeInk(theme: SplashTheme, brand: Brand): Colours {
+  const bg = brand.background[theme];
+  const fg = brand.foreground[theme];
   return {
     bg,
     fg,
     line: toHex(mix(parseColor(bg), parseColor(fg), 0.12)),
-    accent: toHex(parseColor(BRAND.accent[theme])),
+    accent: toHex(parseColor(brand.suffixColor[theme])),
   };
 }
 
-const VAR_INK: Omit<SplashInk, "signal"> = {
+const VAR_INK: Colours = {
   bg: "var(--s-bg)",
   fg: "var(--s-fg)",
   line: "var(--s-line)",
   accent: "var(--s-accent)",
-  font: "MoonhouseSplash,Moonhouse,sans-serif",
 };
 
-const variables = (theme: SplashTheme): string =>
-  Object.entries(themeInk(theme))
+const variables = (theme: SplashTheme, brand: Brand): string =>
+  Object.entries(themeInk(theme, brand))
     .map(([k, v]) => `--s-${k}:${v}`)
     .join(";");
+
+/** The page's names for the display face: the loaded file's alias, then the face itself. */
+function pageFont(brand: Brand): { alias: string; stack: string } {
+  const family = brand.webFont?.family ?? brand.display.family;
+  const alias = cssFamily(`${family.replace(/ /g, "")}Splash`);
+  return { alias, stack: `${alias},${cssFamily(family)},sans-serif` };
+}
 
 const FRONT_VIEW = `0 0 ${FRONT.width} ${FRONT.height}`;
 
@@ -127,7 +141,7 @@ function layerHtml(layer: SplashLayer, windows: string[]): string {
 
 /**
  * The boot splash as one block for an app's index.html: a `<style>` and the
- * `#app-splash` element. It paints on the first frame (no request but the
+ * `#app-splash` element. It paints on the first frame (no request but a
  * preloaded font, no script), follows `html.dark`, moves only opacity and
  * transform of whole layers, rests as a still picture under reduced motion, and
  * hides itself after 12 s. Add the class `is-hidden` to fade it (0.4 s), then remove it.
@@ -135,16 +149,19 @@ function layerHtml(layer: SplashLayer, windows: string[]): string {
 export function splashHtml(opts: SplashHtmlOptions): string {
   assertOptions(opts);
   const name = parseName(opts.name);
-  const signal = parseSignal(opts.palette);
-  const fontUrl = orDefault<unknown>(opts.fontUrl, "/fonts/moonhouse.ttf");
+  const brand = resolveBrand(opts.brand);
+  const signal = parseSignal(opts.palette, brand);
+  const fontUrl = orDefault<unknown>(opts.fontUrl, brand.webFont?.url);
   if (
-    typeof fontUrl !== "string" ||
-    !/^(?:https:\/)?\/[\w./~%-]+$/.test(fontUrl)
+    fontUrl !== undefined &&
+    (typeof fontUrl !== "string" ||
+      !/^(?:https:\/)?\/[\w./~%-]+$/.test(fontUrl))
   )
     throw new VisError(
       `fontUrl must be a root-absolute path or an https URL with no query, got ${describeValue(fontUrl)}`,
     );
-  const art = ART[name]({ ...VAR_INK, signal });
+  const font = pageFont(brand);
+  const art = ART[name]({ ...VAR_INK, signal, brand, font: font.stack });
   const windows: string[] = [];
   const layers = art.layers.map((l) => layerHtml(l, windows)).join("\n");
   const defs = windows.map((shape, i) =>
@@ -157,11 +174,14 @@ export function splashHtml(opts: SplashHtmlOptions): string {
       ),
     ),
   );
-  const css = `@font-face{font-family:MoonhouseSplash;src:url("${fontUrl}") format("truetype");font-display:block}
-html{background:${BRAND.background.light};color-scheme:light}
-html.dark{background:${BRAND.background.dark};color-scheme:dark}
-#app-splash{${variables("light")};position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:var(--s-bg);transition:opacity .4s ease;animation:app-splash-failsafe 0s linear 12s forwards}
-html.dark #app-splash{${variables("dark")}}
+  const loads =
+    fontUrl === undefined
+      ? ""
+      : `@font-face{font-family:${font.alias};src:url("${fontUrl}") format("truetype");font-display:block}\n`;
+  const css = `${loads}html{background:${brand.background.light};color-scheme:light}
+html.dark{background:${brand.background.dark};color-scheme:dark}
+#app-splash{${variables("light", brand)};position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:var(--s-bg);transition:opacity .4s ease;animation:app-splash-failsafe 0s linear 12s forwards}
+html.dark #app-splash{${variables("dark", brand)}}
 #app-splash.is-hidden{opacity:0}
 #app-splash svg{fill:none;overflow:visible}
 #app-splash .f{position:absolute;inset:0;margin:auto;width:min(90vw,${FRONT.max}px,108vh);aspect-ratio:${FRONT.width}/${FRONT.height}}
@@ -193,10 +213,12 @@ export function splashSvg(opts: SplashStillOptions): string {
     width: opts.width,
     height: opts.height,
   });
+  const brand = resolveBrand(opts.brand);
   const ink: SplashInk = {
-    ...themeInk(theme),
-    signal: parseSignal(opts.palette),
-    font: DISPLAY_FAMILY,
+    ...themeInk(theme, brand),
+    signal: parseSignal(opts.palette, brand),
+    font: brand.display.css,
+    brand,
   };
   // The same boxes as the page's CSS: the centred front and the covering, turned back.
   const k = Math.min(0.9 * width, FRONT.max, 1.08 * height) / FRONT.width;

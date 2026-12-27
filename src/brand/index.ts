@@ -1,7 +1,15 @@
 export { BRAND, PALETTES, palette } from "./tokens.js";
 export type { PaletteName } from "./tokens.js";
-export { LOGO, LOGO_ICON_WEIGHT, logoSvg } from "./logo.js";
-export type { LogoSvgOptions } from "./logo.js";
+export { LOGO, LOGO_ICON_WEIGHT } from "./logo.js";
+export type { Logo } from "./logo.js";
+export { logoSvg } from "./mark.js";
+export type { LogoSvgOptions } from "./mark.js";
+export { DAGNAM_BRAND, NEUTRAL_BRAND } from "./presets.js";
+export type { Brand, Face } from "./presets.js";
+export { defineBrand } from "./define-brand.js";
+export type { BrandFonts, BrandSpec } from "./define-brand.js";
+export { readFont } from "./font-file.js";
+export type { FontInfo, FontMetrics } from "./font-file.js";
 export { INTER, advance } from "./inter-metrics.js";
 export { APP_ICON, appIconSvg } from "./app-icon.js";
 export type { AppIconSvgOptions } from "./app-icon.js";

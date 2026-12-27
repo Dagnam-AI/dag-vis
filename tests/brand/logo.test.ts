@@ -1,9 +1,13 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
-import { LOGO, LOGO_ICON_WEIGHT, logoSvg } from "../../src/brand/logo.js";
+import { LOGO, LOGO_ICON_WEIGHT } from "../../src/brand/logo.js";
+import { logoSvg as plain_logoSvg } from "../../src/brand/mark.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const logoSvg = asDagnam(plain_logoSvg);
 
 describe("LOGO", () => {
   it("carries the verbatim viewBox and a single closed path", () => {

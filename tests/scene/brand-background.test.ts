@@ -1,12 +1,16 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import {
-  brandBackground,
-  brandBackgroundLayers,
+  brandBackground as plain_brandBackground,
+  brandBackgroundLayers as plain_brandBackgroundLayers,
 } from "../../src/scene/brand-background.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const brandBackground = asDagnam(plain_brandBackground);
+const brandBackgroundLayers = asDagnam(plain_brandBackgroundLayers);
 
 describe("brandBackground", () => {
   it("renders the six layers with defaults at the og-default size", () => {

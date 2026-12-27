@@ -41,7 +41,10 @@ beforeEach(() => {
     join(motion, "src/lib/font-files.ts"),
   );
   for (const f of BRAND_FONTS) {
-    const file = join(tmp, "src/node/fonts", f.from);
+    const file =
+      f.from === undefined
+        ? join(tmp, "display.ttf")
+        : join(tmp, "src/node/fonts", f.from);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, f.family);
   }
@@ -67,7 +70,11 @@ function run(env: Record<string, string>) {
   const r = spawnSync(process.execPath, [join(motion, "scripts/assets.ts")], {
     cwd: motion,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: {
+      ...process.env,
+      DAGNAM_DISPLAY_FONT: join(tmp, "display.ttf"),
+      ...env,
+    },
   });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
@@ -105,6 +112,13 @@ describe("scripts/assets.ts", () => {
     expect(r.err).toContain("public/fonts/ is not gitignored;");
     expect(r.err).not.toContain("could not verify");
     expect(r.err).toContain("Nothing copied.");
+    expect(noPublic()).toBe(true);
+  });
+
+  it("asks for the display face it does not have, and copies nothing", () => {
+    const r = run({ PATH: fakeGit(0), DAGNAM_DISPLAY_FONT: "" });
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("set DAGNAM_DISPLAY_FONT");
     expect(noPublic()).toBe(true);
   });
 

@@ -1,20 +1,10 @@
-import { toHex } from "../core/color.js";
-import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
 import { fitAspect } from "../core/geometry.js";
-import { el, svgDoc } from "../core/svg.js";
-import {
-  MAX_DIMENSION,
-  assertOptions,
-  bounded,
-  describeValue,
-  orDefault,
-  parseRgba,
-} from "../core/validate.js";
+import { el } from "../core/svg.js";
 import { deepFreeze } from "./tokens.js";
 
 /**
- * The Dagnam mark. Path data and viewBox copied verbatim from the published
+ * The Dagnam mark, part of the Dagnam preset. Path data and viewBox copied verbatim from the published
  * logo-black.svg (https://dagnam.ai/logo-black.svg); `x`/`y` are the viewBox
  * origin, so draw it inside `translate(-x -y)` to put its corner at 0,0.
  */
@@ -34,27 +24,24 @@ export const LOGO = deepFreeze({
  * 16 px to the 180 px apple-touch icon. The plain `LOGO` is untouched.
  */
 export const LOGO_ICON_WEIGHT = 48;
-const MAX_WEIGHT = 200;
 
-export interface LogoSvgOptions {
-  /** Fill colour. Default brand red. */
-  color?: string;
-  /** Square side in px. Default 256. */
-  size?: number;
-  /** Opaque background; omit for transparent. */
-  background?: string;
-  /** Inset on every side as a fraction of `size` (0 ≤ p < 0.5). Default 0. */
-  padding?: number;
-  /**
-   * Extra stroke in mark units, 0..200, drawn in the fill colour with round joins
-   * (use `LOGO_ICON_WEIGHT` for icons). The fitted box grows by it, so `padding`
-   * still bounds the ink. Default 0: the plain mark.
-   */
-  weight?: number;
+/** A mark as data: one SVG path and the box it is drawn in. */
+export interface Logo {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  path: string;
+  /** Default "nonzero". */
+  fillRule?: "nonzero" | "evenodd";
+  /** Extra stroke on icon surfaces, in the logo's units. */
+  iconWeight: number;
+  /** Where the ink is, when the box has empty bands. Default: the whole box. */
+  ink?: { x: number; y: number; width: number; height: number };
 }
 
 /**
- * The mark as a `<g>` fitted and centred inside the square `box` (px; the box
+ * A logo as a `<g>` fitted and centred inside the square `box` (px; the box
  * grows by `weight`, so the ink stays inside it), `fill` a #rrggbb colour. The
  * building block of `logoSvg` and of the icon masters.
  */
@@ -62,72 +49,29 @@ export function logoMark(
   box: { x: number; y: number; size: number },
   fill: string,
   weight: number,
+  logo: Omit<Logo, "iconWeight"> = LOGO,
 ): string {
   const fit = fitAspect(
-    { width: LOGO.width + weight, height: LOGO.height + weight },
+    { width: logo.width + weight, height: logo.height + weight },
     { width: box.size, height: box.size },
   );
   return el(
     "g",
     {
-      transform: `translate(${fmt(box.x + fit.dx)} ${fmt(box.y + fit.dy)}) scale(${fmt(fit.scale)}) translate(${fmt(weight / 2 - LOGO.x)} ${fmt(weight / 2 - LOGO.y)})`,
+      transform: `translate(${fmt(box.x + fit.dx)} ${fmt(box.y + fit.dy)}) scale(${fmt(fit.scale)}) translate(${fmt(weight / 2 - logo.x)} ${fmt(weight / 2 - logo.y)})`,
     },
     el(
       "path",
       weight === 0
-        ? { d: LOGO.path, fill }
+        ? { d: logo.path, fill, "fill-rule": logo.fillRule }
         : {
-            d: LOGO.path,
+            d: logo.path,
             fill,
+            "fill-rule": logo.fillRule,
             stroke: fill,
             "stroke-width": weight,
             "stroke-linejoin": "round",
           },
     ),
   );
-}
-
-/** The mark as a standalone square SVG. */
-export function logoSvg(opts: LogoSvgOptions = {}): string {
-  assertOptions(opts);
-  const size = bounded(
-    "logo size",
-    orDefault<unknown>(opts.size, 256),
-    1,
-    MAX_DIMENSION,
-  );
-  const padding = orDefault<unknown>(opts.padding, 0);
-  if (
-    typeof padding !== "number" ||
-    !Number.isFinite(padding) ||
-    padding < 0 ||
-    padding >= 0.5
-  ) {
-    throw new VisError(
-      `logo padding must be in [0, 0.5), got ${describeValue(padding)}`,
-    );
-  }
-  const weight = bounded(
-    "logo weight",
-    orDefault<unknown>(opts.weight, 0),
-    0,
-    MAX_WEIGHT,
-  );
-  const fill = toHex(
-    parseRgba("color", orDefault<unknown>(opts.color, "#ef4444")),
-  );
-  const inner = size * (1 - 2 * padding);
-  const offset = size * padding;
-  const children: string[] = [];
-  if (opts.background !== undefined) {
-    children.push(
-      el("rect", {
-        width: size,
-        height: size,
-        fill: toHex(parseRgba("background", opts.background)),
-      }),
-    );
-  }
-  children.push(logoMark({ x: offset, y: offset, size: inner }, fill, weight));
-  return svgDoc({ width: size, height: size }, ...children);
 }

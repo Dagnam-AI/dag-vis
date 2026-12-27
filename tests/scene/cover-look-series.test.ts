@@ -1,10 +1,8 @@
+import { coverSvg, coverParams, coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { ART_LOOKS } from "../../src/scene/cover-look-types.js";
-import { coverSvg } from "../../src/scene/cover-svg.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { coverParams } from "../../src/scene/cover.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import type {
   CoverLook,
   CoverLookInput,

@@ -8,7 +8,8 @@ Videos for Dagnam, made in code with [Remotion](https://www.remotion.dev) on top
 
 ```sh
 npm ci                                     # at the repository root first: motion bundles the library's source, which imports gifenc
-cd motion && npm ci && npm run assets      # assets copies the fonts into gitignored public/fonts/
+cd motion && npm ci
+DAGNAM_DISPLAY_FONT=/path/to/moonhouse.ttf npm run assets   # copies the fonts into gitignored public/fonts/
 npm run studio                             # the Remotion Studio
 ```
 
@@ -21,7 +22,7 @@ npm run studio                             # the Remotion Studio
 
 | command                                                                             | what it does                                                                                                                                                         |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run assets`                                                                    | Copies Inter, Unbounded and Moonhouse from the library into `public/fonts/`; refuses unless git says that folder is ignored.                                         |
+| `npm run assets`                                                                    | Copies Inter and Unbounded from the library, and your Moonhouse file (`DAGNAM_DISPLAY_FONT`), into `public/fonts/`; refuses unless git says that folder is ignored.  |
 | `npm run audio -- <video>`                                                          | Synthesises the video's bed (`src/videos/<video>/audio.ts`), normalises it to -16 LUFS and writes `public/generated/<video>.wav`; fails closed.                      |
 | `npm run check:render -- <file.mp4> <video> [--json]`                               | Frame count, size, frame rate, audio length against the picture, loudness and true peak of a finished render; exit 1 with named problems.                            |
 | `npm run captions -- <video>`                                                       | Writes the English WebVTT captions of the video's `CAPTIONS` (in `timing.ts`) to `out/<video>/<video>.vtt`; exit 1, writing nothing, if they overlap or are missing. |
@@ -50,9 +51,9 @@ A revision starts from the existing `BRIEF.md` and renders the next `v<N>`. `src
 
 ## Fonts
 
-Moonhouse (headlines and the wordmark; the family name is lowercase `moonhouse`, as the library's social card sets it), Inter (text) and Unbounded (UI) are copied from the library's `src/node/fonts/` into the gitignored `public/fonts/` by `npm run assets`.
+Moonhouse (headlines and the wordmark; the family name is lowercase `moonhouse`, as the library's social card sets it), Inter (text) and Unbounded (UI) are copied into the gitignored `public/fonts/` by `npm run assets`: Inter and Unbounded from the library's `src/node/fonts/`, Moonhouse from the file named in `DAGNAM_DISPLAY_FONT` (it is not in this repository).
 
-**Standing caution.** Moonhouse's embedded licence (NimaVisual free font) allows "personal and commercial work" but forbids modifying the font file and redistributing it (website, CD-ROM, archive) without written permission, and the package owner has confirmed Dagnam has that permission (2026-10-25, see the root README "Fonts"). Even so, the font files themselves are never committed under `motion/` (the structure test fails any tracked font, image, video or audio file), never uploaded to R2 or a website, and never put in a release asset or a shared Remotion bundle (`sheet.ts` links `public/` instead of copying it for that reason); only rendered pixels (video frames) leave the machine. Moonhouse has no curly quotes, dashes or "…": set text as `${THEME.display}, ${THEME.text}` so a missing glyph falls back to Inter.
+**Standing caution.** Moonhouse's embedded licence (NimaVisual free font) allows "personal and commercial work" but forbids modifying the font file and redistributing it (website, CD-ROM, archive) without written permission. The font file is never committed under `motion/` (the structure test fails any tracked font, image, video or audio file), never uploaded to R2 or a website, and never put in a release asset or a shared Remotion bundle (`sheet.ts` links `public/` instead of copying it for that reason); only rendered pixels (video frames) leave the machine. Moonhouse has no curly quotes, dashes or "…": set text as `${THEME.display}, ${THEME.text}` so a missing glyph falls back to Inter.
 
 ## Remotion licence
 

@@ -4,20 +4,23 @@ import type {
   AppIconLookOptions,
   AppIconPreset,
 } from "../brand/app-icon-options.js";
-import { BRAND } from "../brand/tokens.js";
+import { resolveBrand } from "../brand/define-brand.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { describeValue, integerIn, orDefault } from "../core/validate.js";
 import { icnsFromPngs } from "./icns.js";
 import { parseOpaque, parseOutDir, writeIconFiles } from "./icon-files.js";
-import { renderPng } from "./render-png.js";
+import { outlineText, renderPng } from "./render-png.js";
 
 export interface AppIconOptions extends AppIconLookOptions {
   /** Directory to write into; created (with parents) if missing. Required. */
   outDir: string;
-  /** Plate colour, opaque. Default BRAND.background.dark. */
+  /** Plate colour, opaque. Default: the brand's dark background. */
   background?: string;
-  /** Mark colour, opaque. Default BRAND.mark: the deep red of every icon surface. */
+  /** Mark colour, opaque. Default: the brand's `mark`. */
   color?: string;
+  /** Whose mark and colours. Default: the neutral brand. */
+  brand?: Brand | object;
   /** PNG sides in px, each an integer 16..1024, no repeats; written ascending. Default the seven of the .icns set. */
   sizes?: readonly number[];
 }
@@ -104,13 +107,14 @@ export async function appIcon(opts: AppIconOptions): Promise<string[]> {
       "appIcon does not take size: the master is 1024 units, pick the PNG sides with sizes",
     );
   const out = parseOutDir(outDir);
+  const brand = resolveBrand(opts.brand);
   const background = parseOpaque(
     "background",
-    orDefault<unknown>(opts.background, BRAND.background.dark),
+    orDefault<unknown>(opts.background, brand.background.dark),
   );
   const color = parseOpaque(
     "color",
-    orDefault<unknown>(opts.color, BRAND.mark),
+    orDefault<unknown>(opts.color, brand.mark),
   );
   const sizes = parseSizes(wanted);
   const preset = parsePreset(look.preset);
@@ -120,10 +124,18 @@ export async function appIcon(opts: AppIconOptions): Promise<string[]> {
       ...(size === undefined ? {} : { size }),
       color,
       background,
+      brand,
     });
-  const master = svg();
+  const drawn = svg();
+  // A mark set as text (a brand with no logo) becomes paths in the master.
+  const master = drawn.includes("<text")
+    ? await outlineText(drawn, brand.fontFiles)
+    : drawn;
   const images = await Promise.all(
-    sizes.map(async (size) => ({ size, png: await renderPng(svg(size)) })),
+    sizes.map(async (size) => ({
+      size,
+      png: await renderPng(svg(size), { fontFiles: brand.fontFiles }),
+    })),
   );
   const icnsPngs = images
     .filter(({ size }) => (SIDES as readonly number[]).includes(size))

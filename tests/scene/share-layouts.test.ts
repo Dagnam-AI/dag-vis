@@ -1,12 +1,13 @@
+import { DAGNAM } from "../helpers/dagnam.js";
+import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { coverLook } from "../../src/scene/cover-look.js";
 import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import { coverSvgParts } from "../../src/scene/cover-svg.js";
 import { fade, node, poster } from "../../src/scene/share-layouts.js";
 import type { Card } from "../../src/scene/share-layouts.js";
-import { DISPLAY, SANS, widthOf } from "../../src/scene/share-text.js";
+import { widthOf } from "../../src/scene/share-text.js";
 import { rasterize } from "../helpers/render.js";
 
 const card = (o: Partial<Card> = {}, palette = "prism"): Card => {
@@ -26,11 +27,13 @@ const card = (o: Partial<Card> = {}, palette = "prism"): Card => {
     theme,
     cover,
     art: cover.art,
+    brand: DAGNAM,
     idPrefix: "t",
     ...o,
   };
 };
 const LAYOUTS = { fade, node, poster };
+const { display: DISPLAY, text: SANS } = DAGNAM;
 const TITLES = [
   "Pricing",
   "Build AI Systems Visually",
@@ -101,7 +104,7 @@ describe("fade: words straight on the picture", () => {
       .matchAll(
         /<text x="([\d.]+)" y="([\d.]+)" font-family="([^"]+)" font-size="([\d.]+)"[^>]*? fill="(#\w{6})"[^>]*>(.*?)<\/text>/g,
       )) {
-      const face = String(family).includes("moonhouse") ? DISPLAY : SANS;
+      const face = String(family).includes("Testface") ? DISPLAY : SANS;
       const accent = /<tspan fill="(#\w{6})"/.exec(content)?.[1];
       const words = content.replace(/<[^>]+>/g, "").replace(/&\w+;/g, "&");
       // The mark is drawn left of its word, from the margin.

@@ -1,5 +1,5 @@
-import { BRAND } from "../brand/tokens.js";
-import { labOf, parseColor, toHex } from "../core/color.js";
+import type { Brand } from "../brand/presets.js";
+import { labOf, parseColor } from "../core/color.js";
 import type { Lab } from "../core/color.js";
 import { el } from "../core/svg.js";
 import { OG_SIZE } from "./cover-contrast.js";
@@ -8,8 +8,7 @@ import { deepen, dusk, mixLab, paint, r1 } from "./cover-paint.js";
 import type { Brush, CoverArt } from "./cover-paint.js";
 import { coverSvgParts } from "./cover-svg.js";
 import {
-  SANS,
-  brand,
+  brandRow,
   fitTitle,
   lineAt,
   plain,
@@ -29,6 +28,7 @@ export interface Card {
   /** The same colours and seeds as drawing data, whatever the cover's look. */
   art: CoverArt;
   idPrefix: string;
+  brand: Brand;
 }
 
 export interface Parts {
@@ -39,19 +39,26 @@ export interface Parts {
 const { width: W, height: H } = OG_SIZE;
 /** The card's text margin, px. */
 const PAD = 64;
-const INK = BRAND.background.dark;
-const PAPER = BRAND.foreground.dark;
-/** The brand red that reads on a light ground (6:1 on white; the bright one is 3.8:1). */
-const MARK = toHex(parseColor(BRAND.mark));
 
 /** Text, its ground, the accent and the quieter text, per theme. */
-const tones = (dark: boolean) =>
-  dark
-    ? { text: PAPER, ground: INK, accent: BRAND.red, quiet: "#b8b8b8" }
-    : { text: INK, ground: "#ffffff", accent: MARK, quiet: "#4a4a4a" };
+const tones = ({ brand, theme }: Card) =>
+  theme === "dark"
+    ? {
+        text: brand.foreground.dark,
+        ground: brand.background.dark,
+        accent: brand.accent.dark,
+        quiet: "#b8b8b8",
+      }
+    : {
+        text: brand.foreground.light,
+        ground: brand.background.light,
+        accent: brand.accent.light,
+        quiet: "#4a4a4a",
+      };
 
 /** The subtitle's lines, none when there is no subtitle. */
 const subLines = (
+  face: Brand["text"],
   subtitle: string | undefined,
   size: number,
   maxWidth: number,
@@ -59,7 +66,7 @@ const subLines = (
 ): string[] =>
   subtitle === undefined
     ? []
-    : wrapFont(SANS.metrics, subtitle, {
+    : wrapFont(face.metrics, subtitle, {
         size,
         maxWidth,
         maxLines,
@@ -113,17 +120,17 @@ const REACH = 0.76;
  * page's colour towards the lower left corner, where the words stand on it with a soft shadow.
  */
 export function fade(card: Card): Parts {
-  const { text, ground, accent, quiet } = tones(card.theme === "dark");
-  const { idPrefix } = card;
+  const { text, ground, accent, quiet } = tones(card);
+  const { idPrefix, brand } = card;
   const art = coverSvgParts(card.cover, {
     size: OG_SIZE,
     idPrefix,
     scrim: null,
   });
-  const title = fitTitle(card.title, 1000, (size) =>
+  const title = fitTitle(brand, card.title, 1000, (size) =>
     size > 100 ? 1 : size > 72 ? 2 : size > 58 ? 3 : 4,
   );
-  const sub = subLines(card.subtitle, 28, 860, 2);
+  const sub = subLines(brand.text, card.subtitle, 28, 860, 2);
   const lead = Math.round(title.size * 0.88);
   const cap = title.face.cap * title.size;
   // From the bottom up: the mark, the subtitle's lines, the title's.
@@ -188,9 +195,16 @@ export function fade(card: Card): Parts {
       { filter: `url(#${idPrefix}-soft)` },
       titleAt(title, PAD, first, lead, text),
       ...sub.map((line, i) =>
-        lineAt(SANS, PAD, subTop + (i + 0.5) * 40, 28, quiet, plain(line)),
+        lineAt(
+          brand.text,
+          PAD,
+          subTop + (i + 0.5) * 40,
+          28,
+          quiet,
+          plain(line),
+        ),
       ),
-      brand(PAD, foot, 32, text, accent).svg,
+      brandRow(brand, PAD, foot, 32, text, accent).svg,
     ),
   ];
   return { defs: art.defs + defs.join(""), body: body.join("") };
@@ -208,16 +222,20 @@ const painted = (card: Card, draw: (b: Brush) => void): Parts =>
 
 /**
  * `node`: the title is a node of a graph. What flows into it leaves it as bands of colour that
- * cross and widen to the card's edge, the way the strands of the mark do.
+ * cross and widen to the card's edge, the way strands leave a node.
  */
 export function node(card: Card): Parts {
   const dark = card.theme === "dark";
-  const { text, ground, accent, quiet } = tones(dark);
+  const { brand } = card;
+  const { text, ground, accent, quiet } = tones(card);
   const [x, right] = [40, 858];
   const inner = right - x - 2 * 44;
-  const title = fitTitle(card.title, inner, (size) => (size > 90 ? 3 : 4));
+  const title = fitTitle(brand, card.title, inner, (size) =>
+    size > 90 ? 3 : 4,
+  );
   const lead = title.face.cap * title.size + 34;
   const sub = subLines(
+    brand.text,
     card.subtitle,
     27,
     inner,
@@ -262,7 +280,7 @@ export function node(card: Card): Parts {
         fill: b.grad([right * k, 0, W * k, 0], 6, (t) => band(b, colour, t)),
       });
     });
-    // What comes in: one band, in the brand's red.
+    // What comes in: one band, in the brand's accent.
     b.add(
       el("rect", {
         y: r1((H / 2 - 34) * k),
@@ -273,7 +291,7 @@ export function node(card: Card): Parts {
       el("g", { stroke: b.hex(b.page), "stroke-width": 3 }, ...bands),
     );
   });
-  const mark = brand(x + 44, top + head / 2, 29, text, accent);
+  const mark = brandRow(brand, x + 44, top + head / 2, 29, text, accent);
   let y = top + head + (height - head - body) / 2 + lead / 2;
   const out = [
     box(x, top, right - x, height, ground),
@@ -283,13 +301,13 @@ export function node(card: Card): Parts {
   ];
   y += title.lines.length * lead - lead / 2 + 16 + 20;
   sub.forEach((line, i) => {
-    out.push(lineAt(SANS, x + 44, y + i * 40, 27, quiet, plain(line)));
+    out.push(lineAt(brand.text, x + 44, y + i * 40, 27, quiet, plain(line)));
   });
   if (card.label !== undefined)
     out.push(
       lineAt(
-        SANS,
-        right - 44 - widthOf(SANS, card.label, 24),
+        brand.text,
+        right - 44 - widthOf(brand.text, card.label, 24),
         top + head / 2,
         24,
         quiet,
@@ -318,7 +336,8 @@ function wantsInk(hex: string): boolean {
  * of flat blocks along the bottom, a tensor's values as heights.
  */
 export function poster(card: Card): Parts {
-  const title = fitTitle(card.title, W - 2 * PAD, (size) =>
+  const { brand } = card;
+  const title = fitTitle(brand, card.title, W - 2 * PAD, (size) =>
     size > 112 ? 2 : size > 72 ? 3 : 4,
   );
   const lead = title.face.cap * title.size + 30;
@@ -363,14 +382,14 @@ export function poster(card: Card): Parts {
           b.add(el("path", { d, fill: b.hex(colour) }));
       }
   });
-  const fill = wantsInk(ground) ? INK : "#ffffff";
-  const mark = brand(PAD, 76, 32, fill, fill);
+  const fill = wantsInk(ground) ? brand.background.dark : "#ffffff";
+  const mark = brandRow(brand, PAD, 76, 32, fill, fill);
   const out = [mark.svg, titleAt(title, PAD, titleTop + lead / 2, lead, fill)];
   if (card.label !== undefined)
     out.push(
       lineAt(
-        SANS,
-        W - PAD - widthOf(SANS, card.label, 26),
+        brand.text,
+        W - PAD - widthOf(brand.text, card.label, 26),
         76,
         26,
         fill,
