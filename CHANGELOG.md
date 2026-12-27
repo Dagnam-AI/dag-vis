@@ -22,6 +22,10 @@ The package draws any brand. Dagnam's is now a preset you ask for.
 - The CLI's help is titled "Brand visuals".
 - Unchanged: with the Dagnam preset, every cover look, `coverSpec`, `coverParams` and `coverField` give the bytes of 0.3.0; none depends on a font. Without the preset their hues and palettes follow the neutral blue.
 
+### Fixed
+
+- Words read at 4.5:1 or more with a brand's own colours. `defineBrand` refuses a `background.dark` white text cannot be read on (and a `light` one for black), and a `foreground` or `accent` pair under 4.5:1; the preset's ink and accent move to read on a background you give. The `poster` ink falls back to black or white, the grey subtitle to the ink, and `fade` fades into a darker (or lighter) shade of a middling background. With the Dagnam preset the only change is the `poster` ink on the few cover colours where it was at 4.36:1.
+
 ### Added
 
 - `Brand`: `defineBrand`, `DAGNAM_BRAND`, `NEUTRAL_BRAND`, `readFont` and, in Node, `loadBrand`; a `brand` option on every generator that draws an identity (`coverSpec`, `coverLayers`, `coverLook` and `coverField` take `(input, { brand })`), and `--brand brand.json` on the CLI. A `Brand` is opaque: it cannot be spread, cloned or edited.

@@ -228,6 +228,25 @@ export function mix(a: Rgba, b: Rgba, t: number): Rgba {
 /** A colour string in OKLab (its alpha is dropped). */
 export const labOf = (input: string): Lab => rgbToOklab(parseColor(input));
 
+const linearChannel = (v: number): number =>
+  v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+
+/** WCAG relative luminance, 0..1. */
+export function luminance(input: string): number {
+  const { r, g, b } = parseColor(input);
+  return (
+    0.2126 * linearChannel(r) +
+    0.7152 * linearChannel(g) +
+    0.0722 * linearChannel(b)
+  );
+}
+
+/** WCAG contrast ratio of two colours, 1..21. */
+export function contrast(a: string, b: string): number {
+  const [la, lb] = [luminance(a), luminance(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
 /** How far outside 0..1 a linear channel may sit before a colour counts as out of gamut. */
 const GAMUT_SLACK = 0.002;
 

@@ -1,5 +1,7 @@
 import { NEUTRAL_BRAND } from "../../src/brand/presets.js";
-import { DAGNAM } from "../helpers/dagnam.js";
+import { DAGNAM, TEST_FACE } from "../helpers/dagnam.js";
+import { defineBrand } from "../../src/brand/define-brand.js";
+import { coverLook as plainLook } from "../../src/scene/cover-look.js";
 import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
@@ -158,6 +160,28 @@ describe("fade: words straight on the picture", () => {
           ).toBeGreaterThanOrEqual(4.5);
         }
   });
+
+  it.each(["#1d3557", "#334155", "#6b6b6b", "#c9c9c9"])(
+    "reads at 4.5:1 on a given ground of %s",
+    (ground) => {
+      const theme = ground === "#c9c9c9" ? "light" : "dark";
+      const brand = defineBrand(
+        { name: "Zorblat", suffix: ".ex", background: { [theme]: ground } },
+        { display: TEST_FACE },
+      );
+      const title = String(TITLES[2]);
+      for (const look of COVER_LOOKS) {
+        const cover = plainLook(
+          { item: title, family: look, theme, variant: "card", look },
+          { brand },
+        );
+        expect(
+          lowest(card({ title, theme, cover, brand })),
+          look,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   it("has no block behind a word: over the picture lie two fades and the words", () => {
     const c = card();

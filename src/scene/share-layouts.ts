@@ -1,5 +1,12 @@
 import type { Brand } from "../brand/presets.js";
-import { labOf, parseColor } from "../core/color.js";
+import {
+  contrast,
+  labOf,
+  luminance,
+  mix,
+  parseColor,
+  toHex,
+} from "../core/color.js";
 import type { Lab } from "../core/color.js";
 import { el } from "../core/svg.js";
 import { OG_SIZE } from "./cover-contrast.js";
@@ -41,20 +48,17 @@ const { width: W, height: H } = OG_SIZE;
 const PAD = 64;
 
 /** Text, its ground, the accent and the quieter text, per theme. */
-const tones = ({ brand, theme }: Card) =>
-  theme === "dark"
-    ? {
-        text: brand.foreground.dark,
-        ground: brand.background.dark,
-        accent: brand.accent.dark,
-        quiet: "#b8b8b8",
-      }
-    : {
-        text: brand.foreground.light,
-        ground: brand.background.light,
-        accent: brand.accent.light,
-        quiet: "#4a4a4a",
-      };
+const tones = ({ brand, theme }: Card) => {
+  const text = brand.foreground[theme];
+  const ground = brand.background[theme];
+  const grey = theme === "dark" ? "#b8b8b8" : "#4a4a4a";
+  return {
+    text,
+    ground,
+    accent: brand.accent[theme],
+    quiet: contrast(grey, ground) >= 4.5 ? grey : text,
+  };
+};
 
 /** The subtitle's lines, none when there is no subtitle. */
 const subLines = (
@@ -115,13 +119,30 @@ const fadeStops = (from: number, ground: string, peak = 1): string =>
 /** Where the title's lines may end, 0..1 of the way out: there the fade is still about 0.6. */
 const REACH = 0.76;
 
+/** The least contrast between a theme's ink and the colour `fade` fades into. */
+const VEIL = 18;
+
+/**
+ * What `fade` fades into: the brand's ground, taken towards black (dark) or white (light) until it
+ * is far enough from that theme's ink for words to read with the picture showing through. A preset's
+ * grounds already are, and stay as they are.
+ */
+function veil(ground: string, theme: Card["theme"]): string {
+  const [ink, pole] = theme === "dark" ? ["#fff", "#000"] : ["#000", "#fff"];
+  let out = ground;
+  for (let t = 0.1; contrast(ink, out) < VEIL && t <= 1; t += 0.1)
+    out = toHex(mix(parseColor(ground), parseColor(pole), t));
+  return out;
+}
+
 /**
  * `fade`: the page's cover, as the covers of a course are drawn. The picture fades into the
  * page's colour towards the lower left corner, where the words stand on it with a soft shadow.
  */
 export function fade(card: Card): Parts {
-  const { text, ground, accent, quiet } = tones(card);
+  const { text, accent, quiet, ...flat } = tones(card);
   const { idPrefix, brand } = card;
+  const ground = veil(flat.ground, card.theme);
   const art = coverSvgParts(card.cover, {
     size: OG_SIZE,
     idPrefix,
@@ -326,12 +347,15 @@ const band = (b: Brush, colour: Lab, t: number): Lab =>
     ? dusk(colour, 0.5 * Math.sin(Math.min(1, t * 1.15) * Math.PI))
     : deepen(colour, 0.14 * Math.sin(t * Math.PI));
 
-const linear = (v: number): number =>
-  v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-/** Whether ink reads better than white on `hex` (the two are equal at a luminance of 0.18). */
-function wantsInk(hex: string): boolean {
-  const { r, g, b } = parseColor(hex);
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) > 0.18;
+/**
+ * The poster's ink on `ground`: the brand's dark ground, or white, and where neither reads at
+ * 4.5:1 (equal to black or white at a luminance of 0.18) pure black or white.
+ */
+function inkOn(ground: string, dark: string): string {
+  const onPale = luminance(ground) > 0.18;
+  const wanted = onPale ? dark : "#ffffff";
+  if (contrast(wanted, ground) >= 4.5) return wanted;
+  return onPale ? "#000000" : "#ffffff";
 }
 
 /**
@@ -385,7 +409,7 @@ export function poster(card: Card): Parts {
           b.add(el("path", { d, fill: b.hex(colour) }));
       }
   });
-  const fill = wantsInk(ground) ? brand.background.dark : "#ffffff";
+  const fill = inkOn(ground, brand.background.dark);
   const mark = brandRow(brand, PAD, 76, 32, fill, fill);
   const out = [mark.svg, titleAt(title, PAD, titleTop + lead / 2, lead, fill)];
   if (card.label !== undefined)

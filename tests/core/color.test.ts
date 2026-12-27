@@ -10,6 +10,8 @@ import {
   toHex,
   toVec3,
   withAlpha,
+  contrast,
+  luminance,
 } from "../../src/core/color.js";
 import { VisError } from "../../src/core/errors.js";
 
@@ -311,5 +313,15 @@ describe("labOf / labHex", () => {
   it("clamps the lightness", () => {
     expect(labHex([2, 0.1, 0])).toBe("#ffffff");
     expect(labHex([-1, 0, 0])).toBe("#000000");
+  });
+});
+
+describe("contrast", () => {
+  it("is WCAG's ratio, in either order", () => {
+    expect(luminance("#000000")).toBe(0);
+    expect(luminance("#ffffff")).toBeCloseTo(1, 6);
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 6);
+    expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 6);
+    expect(contrast("#777777", "#777777")).toBe(1);
   });
 });

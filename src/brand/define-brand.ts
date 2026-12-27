@@ -1,4 +1,4 @@
-import { labHex, labOf, parseColor } from "../core/color.js";
+import { contrast, labHex, labOf, luminance } from "../core/color.js";
 import type { Lab } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { cycle } from "../core/geometry.js";
@@ -123,16 +123,38 @@ function tones(
   };
 }
 
-const linear = (v: number): number =>
-  v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-function luminance(hex: string): number {
-  const { r, g, b } = parseColor(hex);
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+type Tones = Brand["background"];
+const THEMES = ["dark", "light"] as const;
+
+/** Each theme's ground must carry that theme's ink: white on dark, black on light. */
+function grounds(background: Tones): void {
+  for (const theme of THEMES) {
+    const ink = theme === "dark" ? "white" : "black";
+    if (contrast(ink === "white" ? "#fff" : "#000", background[theme]) < 4.5)
+      throw new VisError(
+        `background.${theme} must be ${theme} enough for ${ink} text (4.5:1), got ${background[theme]}`,
+      );
+  }
 }
-const ratio = (a: string, b: string): number => {
-  const [la, lb] = [luminance(a), luminance(b)];
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-};
+
+/** `tones`, after checking that those the caller gave read on their ground. */
+function legible(
+  name: string,
+  given: unknown,
+  result: Tones,
+  background: Tones,
+): Tones {
+  const own = (given ?? {}) as Partial<Tones>;
+  for (const theme of THEMES)
+    if (
+      own[theme] !== undefined &&
+      contrast(result[theme], background[theme]) < 4.5
+    )
+      throw new VisError(
+        `${name}.${theme} must be at 4.5:1 or more on background.${theme} (${background[theme]}), got ${result[theme]}`,
+      );
+  return result;
+}
 
 /** `hex`, lightened or darkened in OKLab until it is at 4.5:1 on `ground`. */
 function readable(hex: string, ground: string): string {
@@ -140,7 +162,7 @@ function readable(hex: string, ground: string): string {
   const step = luminance(ground) < 0.18 ? 0.02 : -0.02;
   let out = hex;
   const end = step > 0 ? 1 : 0;
-  while (ratio(out, ground) < 4.5 && l !== end) {
+  while (contrast(out, ground) < 4.5 && l !== end) {
     l = Math.min(1, Math.max(0, l + step));
     out = labHex([l, a, b]);
     [a, b] = [a * 0.98, b * 0.98];
@@ -247,11 +269,21 @@ function parseLogo(v: unknown): Logo {
   };
 }
 
+/** The preset's colours, moved until they read on any ground the caller gave. */
+function fitted(own: Tones, given: unknown, background: Tones): Tones {
+  const moved = (given ?? {}) as Partial<Tones>;
+  const fit = (theme: "dark" | "light"): string =>
+    moved[theme] === undefined
+      ? own[theme]
+      : readable(own[theme], background[theme]);
+  return { dark: fit("dark"), light: fit("light") };
+}
+
 /** The colours that follow from an accent the caller gave. */
 function accented(
   v: unknown,
-  background: { dark: string; light: string },
-  base: BrandData,
+  background: Tones,
+  base: Tones,
 ): Partial<BrandFields> {
   if (v === undefined) return {};
   let raw: string;
@@ -263,7 +295,7 @@ function accented(
       light: readable(raw, background.light),
     };
   } else {
-    accent = tones("accent", v, base.accent);
+    accent = legible("accent", v, tones("accent", v, base), background);
     raw = accent.light;
   }
   return {
@@ -303,8 +335,29 @@ export function defineBrand(
     preset === "dagnam" ? DAGNAM_BRAND : NEUTRAL_BRAND
   ) as BrandData;
   const background = tones("background", o.background, base.background);
-  const foreground = tones("foreground", o.foreground, base.foreground);
-  const given: Partial<BrandFields> = accented(o.accent, background, base);
+  grounds(background);
+  // A preset's ink that no longer reads on a given ground gives way to white or black.
+  const ink = (theme: "dark" | "light"): string =>
+    contrast(base.foreground[theme], background[theme]) >= 4.5
+      ? base.foreground[theme]
+      : theme === "dark"
+        ? "#ffffff"
+        : "#000000";
+  const foreground = legible(
+    "foreground",
+    o.foreground,
+    tones("foreground", o.foreground, {
+      dark: ink("dark"),
+      light: ink("light"),
+    }),
+    background,
+  );
+  const accent = fitted(base.accent, o.background, background);
+  const given: Partial<BrandFields> = {
+    accent,
+    suffixColor: fitted(base.suffixColor, o.background, background),
+    ...accented(o.accent, background, accent),
+  };
   if (o.name !== undefined) given.name = label("name", o.name, 40);
   if (o.suffix !== undefined) given.suffix = label("suffix", o.suffix, 12);
   given.shortName =

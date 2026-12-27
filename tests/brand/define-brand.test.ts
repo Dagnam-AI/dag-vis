@@ -221,3 +221,40 @@ describe("a Brand", () => {
     expect(hidden).toBe(true);
   });
 });
+
+describe("colours text could not be read on", () => {
+  it.each<[BrandSpec, RegExp]>([
+    [{ background: { dark: "#ffffff" } }, /background\.dark.*white text/],
+    [{ background: { dark: "#888888" } }, /background\.dark.*white text/],
+    [{ background: { light: "#101010" } }, /background\.light.*black text/],
+    [{ foreground: { dark: "#444444" } }, /foreground\.dark.*4\.5:1/],
+    [{ foreground: { light: "#bbbbbb" } }, /foreground\.light.*4\.5:1/],
+    [{ accent: { dark: "#222222" } as never }, /accent\.dark.*4\.5:1/],
+    [
+      { preset: "dagnam", accent: { light: "#ffee00" } as never },
+      /accent\.light.*4\.5:1/,
+    ],
+  ])("are refused by name: %j", (spec, message) => {
+    expect(() => defineBrand(spec)).toThrow(VisError);
+    expect(() => defineBrand(spec)).toThrow(message);
+  });
+
+  it.each(["neutral", "dagnam"] as const)(
+    "%s: ink and accent that were not given are chosen to read on a given ground",
+    (preset) => {
+      for (const background of [
+        { dark: "#1d3557", light: "#c9c9c9" },
+        { dark: "#6b6b6b", light: "#888888" },
+      ]) {
+        const brand = defineBrand({ preset, background }) as BrandData;
+        for (const theme of ["dark", "light"] as const)
+          for (const ink of [
+            brand.foreground[theme],
+            brand.accent[theme],
+            brand.suffixColor[theme],
+          ])
+            expect(ratio(ink, background[theme])).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
