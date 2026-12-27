@@ -16,7 +16,6 @@ describe("NEUTRAL_BRAND", () => {
       name: "",
       suffix: "",
       url: "",
-      redPalette: false,
       fontFiles: [],
     });
     expect(NEUTRAL_BRAND.logo).toBeUndefined();
@@ -51,7 +50,6 @@ describe("DAGNAM_BRAND", () => {
       url: "dagnam.ai/blog",
       mark: BRAND.mark,
       hue: 25.3,
-      redPalette: true,
       fontFiles: [],
       webFont: { family: "Moonhouse", url: "/fonts/moonhouse.ttf" },
     });

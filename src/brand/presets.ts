@@ -85,8 +85,6 @@ export interface Brand {
   hue: number;
   /** A built-in palette's name, or six colours of the brand's own; absent: each family picks one. */
   palette?: readonly string[];
-  /** Whether an unpinned cover may pick the red `ember` palette. */
-  redPalette: boolean;
   logo?: Logo;
   display: Face;
   text: Face;
@@ -126,7 +124,6 @@ export const NEUTRAL_BRAND: Brand = deepFreeze({
   mark: NEUTRAL_MARK,
   signal: ["#5b8def", "#2bb3a3", "#e0a63b", "#9b7ede"],
   hue: Math.round(hueOf(NEUTRAL_MARK) * 100) / 100,
-  redPalette: false,
   // Cool, so that nothing drawn without a brand comes out in somebody's red.
   palette: ["#1e2a5a", "#2f55c4", "#3b82c4", "#2bb3a3", "#9b7ede", "#dbe4ff"],
   display: UNBOUNDED_DISPLAY,
@@ -152,7 +149,6 @@ export const DAGNAM_BRAND: Brand = deepFreeze({
   mark: BRAND.mark,
   signal: BRAND.stripes,
   hue: 25.3,
-  redPalette: true,
   logo: {
     ...LOGO,
     iconWeight: LOGO_ICON_WEIGHT,

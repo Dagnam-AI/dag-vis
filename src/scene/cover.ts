@@ -236,12 +236,6 @@ export function coverParams(input: Input, brand?: Brand | object): CoverParams {
   return derive(parse(input), resolveBrand(brand));
 }
 
-/** What a family picks from when the brand has no colours of its own. */
-const pool = (brand: Brand) =>
-  brand.redPalette
-    ? COVER_PALETTES
-    : COVER_PALETTES.filter((p) => p.name !== "ember");
-
 /** The hue the cover is derived from: the brand's. */
 export const baseHueOf = (p: CoverParams): number => p.baseHue ?? BRAND_HUE;
 
@@ -317,7 +311,8 @@ export function derive(p: Parsed, brand: Brand): CoverParams {
         ? "brand"
         : p.look !== undefined && isClassicLook(p.look)
           ? "ember"
-          : createRng(fnv1a32(`palette:${familyKey}`)).pick(pool(brand)).name),
+          : createRng(fnv1a32(`palette:${familyKey}`)).pick(COVER_PALETTES)
+              .name),
     variation,
     hueOffset: hue - brand.hue,
     familyKey,
