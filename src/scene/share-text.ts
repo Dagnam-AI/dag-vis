@@ -150,7 +150,8 @@ const WIDEST = 3;
 
 /**
  * The logo and the wordmark, the wordmark stated at `size` px for a capital of `REF_CAP`, both
- * centred on `y`. A brand without a logo shows its name alone, one without a name its logo.
+ * centred on `y`. A brand without a logo shows its name alone, one without a name its logo. A row
+ * wider than `widest` is set smaller until it fits.
  */
 export function brandRow(
   brand: Brand,
@@ -159,6 +160,7 @@ export function brandRow(
   size: number,
   fill: string,
   accent: string,
+  widest = Infinity,
 ): { svg: string; width: number } {
   const { logo, display } = brand;
   const [name = "", suffix = ""] = [brand.name, brand.suffix].map((part) =>
@@ -191,5 +193,9 @@ export function brandRow(
     );
     end = left + widthOf(display, name + suffix, set);
   }
-  return { svg, width: end - x };
+  const width = end - x;
+  // Everything in the row is stated in `size`, so it shrinks as one.
+  return width > widest
+    ? brandRow(brand, x, y, (size * widest) / width, fill, accent)
+    : { svg, width };
 }

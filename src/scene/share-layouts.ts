@@ -228,11 +228,17 @@ export function fade(card: Card): Parts {
           plain(line),
         ),
       ),
-      brandRow(brand, PAD, foot, 32, text, accent).svg,
+      brandRow(brand, PAD, foot, 32, text, accent, W - 2 * PAD).svg,
     ),
   ];
   return { defs: art.defs + defs.join(""), body: body.join("") };
 }
+
+/** What of `width` the card's label, set at `size`, leaves the brand's row. */
+const beside = (card: Card, width: number, size: number): number =>
+  card.label === undefined
+    ? width
+    : width - widthOf(card.brand.text, card.label, size) - 32;
 
 /** Runs `draw` over the whole card with the card's colours and seeds. */
 const painted = (card: Card, draw: (b: Brush) => void): Parts =>
@@ -315,7 +321,15 @@ export function node(card: Card): Parts {
       el("g", { stroke: b.hex(b.page), "stroke-width": 3 }, ...bands),
     );
   });
-  const mark = brandRow(brand, x + 44, top + head / 2, 29, text, accent);
+  const mark = brandRow(
+    brand,
+    x + 44,
+    top + head / 2,
+    29,
+    text,
+    accent,
+    beside(card, inner, 24),
+  );
   let y = top + head + (height - head - body) / 2 + lead / 2;
   const out = [
     box(x, top, right - x, height, ground),
@@ -410,7 +424,8 @@ export function poster(card: Card): Parts {
       }
   });
   const fill = inkOn(ground, brand.background.dark);
-  const mark = brandRow(brand, PAD, 76, 32, fill, fill);
+  const room = beside(card, W - 2 * PAD, 26);
+  const mark = brandRow(brand, PAD, 76, 32, fill, fill, room);
   const out = [mark.svg, titleAt(title, PAD, titleTop + lead / 2, lead, fill)];
   if (card.label !== undefined)
     out.push(

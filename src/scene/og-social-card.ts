@@ -40,6 +40,8 @@ const SOCIAL = {
   excerptGap: 24,
   wordmarkSize: 34,
   addressSize: 22,
+  /** The least room between the wordmark and the address. */
+  barGap: 32,
 } as const;
 const TEXT_WIDTH = SOCIAL.width - 2 * SOCIAL.pad;
 
@@ -206,7 +208,15 @@ export function socialCard(opts: OgCardOptions): string {
     brand.uppercase ? part.toUpperCase() : part,
   );
   const word = brand.display;
-  const wordSize = SOCIAL.wordmarkSize * scaleOf(word);
+  let wordSize = SOCIAL.wordmarkSize * scaleOf(word);
+  let addressSize: number = SOCIAL.addressSize;
+  // A long name and a long address shrink together until a gap stands between them.
+  const taken =
+    fontWidth(word.metrics, name + suffix, wordSize) +
+    fontWidth(sans.metrics, brand.url, addressSize);
+  const k = Math.min(1, (TEXT_WIDTH - SOCIAL.barGap) / taken);
+  wordSize *= k;
+  addressSize *= k;
   if (name + suffix !== "")
     parts.push(
       line(
@@ -223,9 +233,9 @@ export function socialCard(opts: OgCardOptions): string {
     parts.push(
       line(
         SOCIAL.width - SOCIAL.pad,
-        middle + middleBaseline(sans.metrics, SOCIAL.addressSize),
+        middle + middleBaseline(sans.metrics, addressSize),
         sans.css,
-        SOCIAL.addressSize,
+        addressSize,
         {
           "text-anchor": "end",
           "font-weight": String(sans.weight),
