@@ -50,18 +50,18 @@ In code, pass `brand` to `shareCard`, `ogCard`, `splashHtml`, `splashSvg`, `bran
 
 Every key is optional:
 
-| key                        | what it is                                                                                               | default                         |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `name`, `suffix`           | the wordmark, and its accented end (40 and 12 characters)                                                | none: no wordmark               |
-| `shortName`                | `short_name` of the web manifest                                                                         | `name`                          |
-| `url`                      | the address shown on the social card, such as `example.org/blog`                                         | none                            |
-| `uppercase`                | set the name and titles in capitals                                                                      | `false`                         |
-| `accent`                   | one colour, lightened or darkened to 4.5:1 on each background, or `{ "dark", "light" }`                  | a blue                          |
-| `background`, `foreground` | `{ "dark", "light" }`                                                                                    | near black and white            |
-| `mark`                     | the colour of the icons                                                                                  | `accent`                        |
-| `palette`                  | 2 to 6 colours, or the name of a built-in cover palette                                                  | derived from `accent`           |
-| `logo`                     | `{ "path", "viewBox", "fillRule"?, "iconWeight"? }`: one SVG path (`path` data only, no file, no markup) | your initial, or a ring         |
-| `fonts`                    | `{ "display", "text" }`: paths to `.ttf` or `.otf` files, beside `brand.json` (file and CLI only)        | the bundled Unbounded and Inter |
+| key                        | what it is                                                                                               | default                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `name`, `suffix`           | the wordmark, and its accented end (40 and 12 characters)                                                | none: no wordmark                              |
+| `shortName`                | `short_name` of the web manifest                                                                         | `name`                                         |
+| `url`                      | the address shown on the social card, such as `example.org/blog`                                         | none                                           |
+| `uppercase`                | set the name and titles in capitals                                                                      | `false`                                        |
+| `accent`                   | one colour, lightened or darkened to 4.5:1 on each background, or `{ "dark", "light" }`                  | a blue                                         |
+| `background`, `foreground` | `{ "dark", "light" }`                                                                                    | near black and white                           |
+| `mark`                     | the colour of the icons                                                                                  | `accent`                                       |
+| `palette`                  | 2 to 6 colours, or the name of a built-in cover palette                                                  | derived from `accent` (a cool set without one) |
+| `logo`                     | `{ "path", "viewBox", "fillRule"?, "iconWeight"? }`: one SVG path (`path` data only, no file, no markup) | your initial, or a ring                        |
+| `fonts`                    | `{ "display", "text" }`: paths to `.ttf` or `.otf` files, beside `brand.json` (file and CLI only)        | the bundled Unbounded and Inter                |
 
 Your fonts are measured when the file is loaded, so titles wrap to their real widths, and `renderPng` is given the files. Check that their licences allow what you do with them. SVG names a font and does not embed it: rasterise it, or load the font in the page. For a splash page the display font is preloaded from `--font URL`; without one the page uses a font it already has.
 

@@ -28,6 +28,15 @@ describe("NEUTRAL_BRAND", () => {
     for (const red of DAGNAM_REDS) expect(all.toLowerCase()).not.toContain(red);
   });
 
+  it("has a cool palette of its own", () => {
+    expect(NEUTRAL_BRAND.palette).toHaveLength(6);
+    for (const c of NEUTRAL_BRAND.palette ?? []) {
+      const hue = hueOf(c);
+      expect(hue, c).toBeGreaterThan(120);
+      expect(hue, c).toBeLessThan(320);
+    }
+  });
+
   it("uses the bundled faces", () => {
     expect(NEUTRAL_BRAND.display.family).toBe("Unbounded");
     expect(NEUTRAL_BRAND.text.family).toBe("Inter");
