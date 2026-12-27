@@ -82,8 +82,10 @@ describe("fitTitle", () => {
 
 describe("titleWords", () => {
   it("swaps in ASCII only for a face that lacks the punctuation", () => {
-    const words = (brand: typeof DAGNAM, title: string) =>
-      shareText.titleWords(brand, title).words;
+    const words = (
+      brand: Parameters<typeof shareText.titleWords>[0],
+      title: string,
+    ) => shareText.titleWords(brand, title).words;
     const plain = defineBrand({}, { display: TEST_FACE });
     expect(words(plain, "It\u2019s here")).toBe("It's here");
     expect(words(NEUTRAL_BRAND, "It\u2019s here")).toBe("It\u2019s here");

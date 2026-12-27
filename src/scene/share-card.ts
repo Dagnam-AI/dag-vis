@@ -1,3 +1,4 @@
+import type { BrandSpec } from "../brand/define-brand.js";
 import { resolveBrand } from "../brand/define-brand.js";
 import type { Brand } from "../brand/presets.js";
 import { describeValue } from "../core/describe.js";
@@ -44,7 +45,7 @@ export interface ShareCardOptions {
   /** `<defs>` id namespace, as `coverSvg`'s. Default "share". */
   idPrefix?: string;
   /** Name, colours, logo and faces. Default: the neutral brand. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 /** Longest `item` of a cover. */
@@ -111,7 +112,7 @@ export function shareCard(opts: ShareCardOptions): string {
     theme,
     variant: "card",
   });
-  const cover = coverLook(input, brand);
+  const cover = coverLook(input, { brand });
   // Every vector look has the same drawing data for one input, so any of them stands in for a classic look.
   const { art } = coverLook(
     {
@@ -122,7 +123,7 @@ export function shareCard(opts: ShareCardOptions): string {
         palette: cover.params.palette,
       }),
     },
-    brand,
+    { brand },
   ) as { art: Card["art"] };
   const { defs, body } = LAYOUTS[layout]({
     title,

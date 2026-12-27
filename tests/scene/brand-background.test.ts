@@ -35,7 +35,7 @@ describe("brandBackground", () => {
     expect(svg).toContain('fill="url(#vis1-glow)"'); // 4 glow
     expect(svg).not.toContain("-p)"); // 5 no pattern by default
     expect(svg).toContain('fill="url(#vis1-vig)"'); // 6 vignette
-    // the accent is the dark theme's deep red (#ca0303), not the bright BRAND.red
+    // the accent is the dark theme's deep red (#ca0303), not the bright DAGNAM_TOKENS.red
     expect(svg).toContain('stop-color="#ca0303"');
     expect(svg).not.toContain("#ef4444");
     // motif centre lands at focus (0.82, 0.5): translate is the top-left corner,

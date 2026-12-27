@@ -1,3 +1,4 @@
+import type { BrandSpec } from "./define-brand.js";
 import { toHex } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
@@ -70,12 +71,12 @@ export interface LogoSvgOptions {
   padding?: number;
   /**
    * Extra stroke in the logo's units, 0..200, drawn in the fill colour with round joins
-   * (use `LOGO_ICON_WEIGHT` for Dagnam's icons). The fitted box grows by it, so `padding`
+   * (use `DAGNAM_LOGO_ICON_WEIGHT` for Dagnam's icons). The fitted box grows by it, so `padding`
    * still bounds the ink. Default 0: the plain mark.
    */
   weight?: number;
   /** Whose mark. Default: the neutral brand, a plain ring. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 const MAX_WEIGHT = 200;

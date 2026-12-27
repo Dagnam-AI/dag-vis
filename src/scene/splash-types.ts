@@ -1,4 +1,4 @@
-import type { Brand } from "../brand/presets.js";
+import type { BrandData } from "../brand/presets.js";
 
 /** The colours a splash is drawn in: CSS variables in the page, `#rrggbb` in a launch image. */
 export interface SplashInk {
@@ -15,7 +15,9 @@ export interface SplashInk {
   /** `font-family` of the wordmark. */
   font: string;
   /** Whose name, mark and faces. */
-  brand: Brand;
+  brand: BrandData;
+  /** The display face is the one the brand's metrics measure, so text can be placed by width. */
+  loaded: boolean;
 }
 
 /** One stacked drawing. Layers animate as whole boxes, so the browser's compositor can move them while the app boots. */

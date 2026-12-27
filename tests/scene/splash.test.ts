@@ -1,4 +1,4 @@
-import { asDagnam } from "../helpers/dagnam.js";
+import { DAGNAM_BRAND, asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
@@ -18,10 +18,9 @@ describe("splashHtml", () => {
     const html = splashHtml({ name });
     expect(new TextEncoder().encode(html).length).toBeLessThan(9000);
     expect(html).not.toContain("<script");
-    // One request at most: the font the page already preloads.
-    expect(html.match(/url\((?!#)[^)]*\)/g)).toEqual([
-      'url("/fonts/moonhouse.ttf")',
-    ]);
+    // No request at all until the caller names a font file.
+    expect(html.match(/url\((?!#)[^)]*\)/g)).toBeNull();
+    expect(splashHtml({ name, fontUrl: "/f.ttf" })).toContain('url("/f.ttf")');
     expect(html).not.toMatch(/https?:|<image|<use/);
     expect(html).not.toMatch(/NaN|undefined/);
   });
@@ -60,6 +59,28 @@ describe("splashHtml", () => {
       expect(() =>
         splashHtml({ name: "bands", fontUrl: fontUrl as string }),
       ).toThrow(VisError);
+  });
+});
+
+describe("where the wordmark stands", () => {
+  const word = (svg: string): string => /<text[^>]*>DAGNAM/.exec(svg)![0];
+  const phone = { theme: "dark", width: 390, height: 844 } as const;
+
+  it("is computed when the face was supplied and the page or picture loads it", () => {
+    for (const drawn of [
+      splashHtml({ name: "layers", fontUrl: "/f.ttf" }),
+      splashSvg({ name: "layers", ...phone }),
+    ])
+      expect(word(drawn)).not.toContain("text-anchor");
+  });
+
+  it("is left to the renderer when it may draw another face", () => {
+    for (const drawn of [
+      splashHtml({ name: "layers" }),
+      splashHtml({ name: "layers", fontUrl: "/f.ttf", brand: DAGNAM_BRAND }),
+      splashSvg({ name: "layers", ...phone, brand: DAGNAM_BRAND }),
+    ])
+      expect(word(drawn)).toContain('text-anchor="middle"');
   });
 });
 

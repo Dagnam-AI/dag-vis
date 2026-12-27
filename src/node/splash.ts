@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 
 import { resolveBrand } from "../brand/define-brand.js";
+import type { BrandSpec } from "../brand/define-brand.js";
 import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
@@ -178,7 +179,7 @@ export interface SplashSheetOptions {
   /** See `SplashOptions.palette`. */
   palette?: string;
   /** See `SplashOptions.brand`. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 /** The contact sheet: each splash the brand can draw in a row, on a desktop and a phone, light then dark, as one SVG. */

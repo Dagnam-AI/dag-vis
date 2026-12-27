@@ -1,3 +1,4 @@
+import type { BrandSpec } from "./define-brand.js";
 import { toHex } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
@@ -47,7 +48,7 @@ export interface AppIconSvgOptions extends AppIconLookOptions {
   /** Plate colour. Default: the brand's dark background. */
   background?: string;
   /** Whose mark and colours. Default: the neutral brand, a plain ring. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 /** Sample `i` (wrapping) of the superellipse |x|^n + |y|^n = 1 of side `plate`, in canvas px. */

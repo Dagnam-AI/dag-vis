@@ -8,7 +8,7 @@ import { deepFreeze } from "./tokens.js";
  * logo-black.svg (https://dagnam.ai/logo-black.svg); `x`/`y` are the viewBox
  * origin, so draw it inside `translate(-x -y)` to put its corner at 0,0.
  */
-export const LOGO = deepFreeze({
+export const DAGNAM_LOGO = deepFreeze({
   viewBox: "199 193 628 628",
   x: 199,
   y: 193,
@@ -21,9 +21,9 @@ export const LOGO = deepFreeze({
  * The extra stroke, in mark units (the viewBox is 628 wide), that every icon surface
  * adds to the mark: the thin strands of the plain mark vanish at 16 px, while 48
  * (about 8% of the width) keeps both strands and the gap between them crisp from
- * 16 px to the 180 px apple-touch icon. The plain `LOGO` is untouched.
+ * 16 px to the 180 px apple-touch icon. The plain `DAGNAM_LOGO` is untouched.
  */
-export const LOGO_ICON_WEIGHT = 48;
+export const DAGNAM_LOGO_ICON_WEIGHT = 48;
 
 /** A mark as data: one SVG path and the box it is drawn in. */
 export interface Logo {
@@ -49,7 +49,7 @@ export function logoMark(
   box: { x: number; y: number; size: number },
   fill: string,
   weight: number,
-  logo: Omit<Logo, "iconWeight"> = LOGO,
+  logo: Omit<Logo, "iconWeight"> = DAGNAM_LOGO,
 ): string {
   const fit = fitAspect(
     { width: logo.width + weight, height: logo.height + weight },

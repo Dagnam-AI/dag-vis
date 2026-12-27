@@ -7,9 +7,8 @@ import { COVER_PALETTES } from "./cover-colors.js";
 import { checkedFont } from "./font-file.js";
 import type { FontInfo } from "./font-file.js";
 import type { Logo } from "./logo.js";
-import { DAGNAM_BRAND, NEUTRAL_BRAND, face, hueOf } from "./presets.js";
-import type { Brand } from "./presets.js";
-import { deepFreeze } from "./tokens.js";
+import { DAGNAM_BRAND, NEUTRAL_BRAND, built, face, hueOf } from "./presets.js";
+import type { Brand, BrandData, BrandFields } from "./presets.js";
 
 /**
  * A brand as data: what a `brand.json` holds. Every key is optional; what is left out comes
@@ -252,8 +251,8 @@ function parseLogo(v: unknown): Logo {
 function accented(
   v: unknown,
   background: { dark: string; light: string },
-  base: Brand,
-): Partial<Brand> {
+  base: BrandData,
+): Partial<BrandFields> {
   if (v === undefined) return {};
   let raw: string;
   let accent: { dark: string; light: string };
@@ -285,16 +284,27 @@ export function defineBrand(
   spec: BrandSpec = {},
   fonts: BrandFonts = {},
 ): Brand {
+  // `fontFiles` is no key of a description: this is a spread or cloned `Brand`.
+  if (
+    typeof spec === "object" &&
+    (spec as object | null) &&
+    "fontFiles" in spec
+  )
+    throw new VisError(
+      "brand is a copy of a Brand, which cannot be copied or edited: pass what defineBrand returned, or describe the brand with defineBrand",
+    );
   const o = record("brand", spec, KEYS);
   const preset = o.preset ?? "neutral";
   if (preset !== "neutral" && preset !== "dagnam")
     throw new VisError(
       `brand.preset must be "neutral" or "dagnam", got ${describeValue(preset)}`,
     );
-  const base = preset === "dagnam" ? DAGNAM_BRAND : NEUTRAL_BRAND;
+  const base = (
+    preset === "dagnam" ? DAGNAM_BRAND : NEUTRAL_BRAND
+  ) as BrandData;
   const background = tones("background", o.background, base.background);
   const foreground = tones("foreground", o.foreground, base.foreground);
-  const given: Partial<Brand> = accented(o.accent, background, base);
+  const given: Partial<BrandFields> = accented(o.accent, background, base);
   if (o.name !== undefined) given.name = label("name", o.name, 40);
   if (o.suffix !== undefined) given.suffix = label("suffix", o.suffix, 12);
   given.shortName =
@@ -336,7 +346,7 @@ export function defineBrand(
   }
 
   const palette = given.palette;
-  const brand: Brand = {
+  const brand: BrandFields = {
     ...base,
     ...given,
     background,
@@ -345,21 +355,22 @@ export function defineBrand(
     ...(palette !== undefined && {
       signal: [0, 2, 3, 5].map((i) =>
         cycle(palette, i),
-      ) as unknown as Brand["signal"],
+      ) as unknown as BrandData["signal"],
     }),
   };
   // Another company's brand takes nothing drawn for this preset's own mark.
   if (preset === "dagnam" && o.logo !== undefined) delete brand.splashArt;
-  made.add(deepFreeze(brand));
-  return brand;
+  const result = built(brand);
+  made.add(result);
+  return result;
 }
 
 made.add(NEUTRAL_BRAND);
 made.add(DAGNAM_BRAND);
 
 /** What a generator's `brand` option means: none is neutral, a `Brand` is itself, data is defined. */
-export function resolveBrand(v: unknown): Brand {
-  if (v === undefined) return NEUTRAL_BRAND;
-  if (typeof v === "object" && v !== null && made.has(v)) return v as Brand;
-  return defineBrand(v as BrandSpec);
+export function resolveBrand(v: unknown): BrandData {
+  if (v === undefined) return NEUTRAL_BRAND as BrandData;
+  if (typeof v === "object" && v !== null && made.has(v)) return v as BrandData;
+  return defineBrand(v as BrandSpec) as BrandData;
 }

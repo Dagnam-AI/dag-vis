@@ -15,10 +15,10 @@ export function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** The dark theme's primary: the one deep red behind `BRAND.accent.dark` and `BRAND.mark`. */
+/** The dark theme's primary: the one deep red behind `DAGNAM_TOKENS.accent.dark` and `DAGNAM_TOKENS.mark`. */
 const ACCENT_DARK = "oklch(52.768% 0.21534 29.097)";
 
-export const BRAND = deepFreeze({
+export const DAGNAM_TOKENS = deepFreeze({
   red: "#ef4444",
   accent: {
     dark: ACCENT_DARK,
@@ -40,7 +40,7 @@ export const PALETTES: Readonly<Record<PaletteName, readonly string[]>> =
   deepFreeze({
     red: ["#ef4444", "#7f1d1d", "#0a0a0a"],
     mono: ["#fafafa", "#737373", "#0a0a0a"],
-    stripes: BRAND.stripes,
+    stripes: DAGNAM_TOKENS.stripes,
     ocean: ["#10abba", "#1bd766", "#0a0a0a"],
     ember: ["#edc41c", "#ef4444", "#7f1d1d", "#0a0a0a"],
   });

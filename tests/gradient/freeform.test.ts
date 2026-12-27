@@ -320,7 +320,7 @@ describe("freeform gradient", () => {
       "dawn",
       "aurora",
       "ember",
-      "brand",
+      "dagnam",
     ]);
     const dawn = freeformPalette("dawn");
     expect(dawn.map((p) => p.color)).toEqual([

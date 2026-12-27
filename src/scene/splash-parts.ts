@@ -131,8 +131,8 @@ export function wordmark(
   let set = (size * REF_CAP) / display.cap;
   const wide = step(name + suffix, set) - TRACKING * set;
   if (count > 0 && wide > max) set *= max / wide;
-  // A face a page may not have loaded is centred by the browser instead.
-  const loaded = brand.webFont !== undefined;
+  // A face that may not be the measured one is centred by the renderer instead.
+  const { loaded } = ink;
   return el(
     "text",
     {

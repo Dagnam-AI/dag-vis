@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import * as art from "../../src/scene/splash-art.js";
 import { defineBrand } from "../../src/brand/define-brand.js";
+import type { BrandData } from "../../src/brand/presets.js";
 import { VisError } from "../../src/core/errors.js";
 import { splashSvg } from "../../src/scene/splash.js";
 import { DAGNAM } from "../helpers/dagnam.js";
@@ -15,6 +16,7 @@ const ink: SplashInk = {
   signal: ["#110000", "#220000", "#330000", "#440000"],
   font: "Testface",
   brand: DAGNAM,
+  loaded: true,
 };
 
 const drawings = Object.fromEntries(
@@ -45,7 +47,7 @@ describe.each(Object.entries(BRANDS))("any brand: %s", (_label, brand) => {
       name !== "attentionArt" || art.attentionTokens(brand).length > 1,
   );
   it.each(drawable)("draws %s without Dagnam", (_name, draw) => {
-    const { layers, keyframes } = draw({ ...ink, brand });
+    const { layers, keyframes } = draw({ ...ink, brand: brand as BrandData });
     const all = JSON.stringify(layers);
     expect(all).not.toMatch(/dagnam|NaN|undefined|Infinity/i);
     expect(layers.some((l) => l.animation !== undefined)).toBe(true);
@@ -133,7 +135,10 @@ describe("activations cells", () => {
   it.each(Object.entries({ ...BRANDS, "the preset's bitmap": DAGNAM }))(
     "are the four signal colours only, no grey or ink behind or among them (%s)",
     (_label, brand) => {
-      const { layers } = art.activationsArt({ ...ink, brand });
+      const { layers } = art.activationsArt({
+        ...ink,
+        brand: brand as BrandData,
+      });
       // The wordmark is the one layer with text; every other layer is cells, and all move.
       const cells = layers.filter((l) => !l.body.includes("<text"));
       expect(cells).toHaveLength(6);

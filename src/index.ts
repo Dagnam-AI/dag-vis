@@ -20,9 +20,9 @@ export type { Rgba, Rng, Size } from "./core/index.js";
 
 // brand
 export {
-  BRAND,
-  LOGO,
-  LOGO_ICON_WEIGHT,
+  DAGNAM_TOKENS,
+  DAGNAM_LOGO,
+  DAGNAM_LOGO_ICON_WEIGHT,
   DAGNAM_BRAND,
   NEUTRAL_BRAND,
   defineBrand,
@@ -130,6 +130,7 @@ export {
 export type {
   BrandBackgroundOptions,
   CoverArt,
+  CoverBrandOptions,
   CoverChoices,
   CoverGlow,
   CoverInput,

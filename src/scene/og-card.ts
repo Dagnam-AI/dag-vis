@@ -1,3 +1,4 @@
+import type { BrandSpec } from "../brand/define-brand.js";
 import { resolveBrand } from "../brand/define-brand.js";
 import { logoTransform } from "../brand/mark.js";
 import type { Brand } from "../brand/presets.js";
@@ -69,7 +70,7 @@ export interface OgCardOptions {
    */
   cover?: GradientSpec | CoverLook;
   /** Name, address, colours, logo and faces. Default: the neutral brand. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
   /** The social layout's second text: at most 2 lines, omitted when blank. Needs `cover`. */
   excerpt?: string;
 }

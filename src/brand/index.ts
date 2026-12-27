@@ -1,6 +1,6 @@
-export { BRAND, PALETTES, palette } from "./tokens.js";
+export { DAGNAM_TOKENS, PALETTES, palette } from "./tokens.js";
 export type { PaletteName } from "./tokens.js";
-export { LOGO, LOGO_ICON_WEIGHT } from "./logo.js";
+export { DAGNAM_LOGO, DAGNAM_LOGO_ICON_WEIGHT } from "./logo.js";
 export type { Logo } from "./logo.js";
 export { logoSvg } from "./mark.js";
 export type { LogoSvgOptions } from "./mark.js";

@@ -29,7 +29,7 @@ describe("coverPalette", () => {
       line: "#ca0303",
       foreground: "#0a0a0a",
     });
-    // The line colour is BRAND.mark (6.0:1 on white), never the pink-prone bright red.
+    // The line colour is DAGNAM_TOKENS.mark (6.0:1 on white), never the pink-prone bright red.
     expect(coverPalette(40, "light", DAGNAM_BRAND).line).toBe("#ca0303");
   });
 

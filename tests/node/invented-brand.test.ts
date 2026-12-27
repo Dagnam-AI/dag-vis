@@ -84,7 +84,7 @@ describe("an invented company's whole set", () => {
       excerpt: "An excerpt.",
       cover: coverSpec(
         { item: "a-post", theme: "dark", variant: "banner" },
-        brand,
+        { brand },
       ),
       brand,
     });

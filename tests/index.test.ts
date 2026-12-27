@@ -2,9 +2,26 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import * as vis from "../src/index.js";
+import type {
+  AppIconSvgOptions,
+  BrandBackgroundOptions,
+  Brand,
+  BrandSpec,
+  CoverBrandOptions,
+  CoverSvgOptions,
+  LogoSvgOptions,
+  OgCardOptions,
+  ShareCardOptions,
+  SplashOptions,
+} from "../src/index.js";
+import type {
+  AppIconOptions,
+  FaviconsOptions,
+  SplashSheetOptions,
+} from "../src/node/index.js";
 
 describe("@dagnam/vis root barrel", () => {
   it("exposes VisError", () => {
@@ -169,17 +186,17 @@ describe("@dagnam/vis root barrel", () => {
       "APP_ICON_PRESETS",
       "APP_ICON_SHAPES",
       "BLENDS",
-      "BRAND",
       "COVER_LOOKS",
       "COVER_LOOK_INFO",
       "COVER_PALETTES",
       "DAGNAM_BRAND",
+      "DAGNAM_LOGO",
+      "DAGNAM_LOGO_ICON_WEIGHT",
+      "DAGNAM_TOKENS",
       "FLOW_PRESET_NAMES",
       "FLOW_SHAPES",
       "FONT_FAMILY",
       "FREEFORM_PALETTES",
-      "LOGO",
-      "LOGO_ICON_WEIGHT",
       "NEUTRAL_BRAND",
       "PALETTES",
       "SHARE_KINDS",
@@ -233,4 +250,21 @@ describe("@dagnam/vis root barrel", () => {
       "wrapText",
     ]);
   });
+});
+
+type Takes<O> = O extends { brand?: infer B } ? NonNullable<B> : never;
+
+it("types every `brand` option as a Brand or a brand's description, so a typo is an error", () => {
+  type Option = Brand | BrandSpec;
+  expectTypeOf<Takes<AppIconSvgOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<BrandBackgroundOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<CoverBrandOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<CoverSvgOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<LogoSvgOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<OgCardOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<ShareCardOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<SplashOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<AppIconOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<FaviconsOptions>>().toEqualTypeOf<Option>();
+  expectTypeOf<Takes<SplashSheetOptions>>().toEqualTypeOf<Option>();
 });

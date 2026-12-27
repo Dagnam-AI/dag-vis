@@ -1,3 +1,4 @@
+import type { BrandSpec } from "../brand/define-brand.js";
 import { resolveBrand } from "../brand/define-brand.js";
 import { RING } from "../brand/mark.js";
 import type { Brand } from "../brand/presets.js";
@@ -27,7 +28,7 @@ export interface BrandBackgroundOptions {
   width: number;
   height: number;
   /** Whose mark and colour. Default: the neutral brand, a plain ring in a quiet blue. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
   /** Solid colour or any gradient spec. Default: the brand's `stage`, "#08080a". */
   base?: string | GradientSpec;
   /**

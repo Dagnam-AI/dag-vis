@@ -1,9 +1,9 @@
 import { labOf, parseColor, toHex } from "../core/color.js";
 import type { FontInfo } from "./font-file.js";
 import { INTER } from "./inter-metrics.js";
-import { LOGO, LOGO_ICON_WEIGHT } from "./logo.js";
+import { DAGNAM_LOGO, DAGNAM_LOGO_ICON_WEIGHT } from "./logo.js";
 import type { Logo } from "./logo.js";
-import { BRAND, deepFreeze } from "./tokens.js";
+import { DAGNAM_TOKENS, deepFreeze } from "./tokens.js";
 import { UNBOUNDED_700 } from "./unbounded-700-metrics.js";
 import { UNBOUNDED } from "./unbounded-metrics.js";
 
@@ -55,51 +55,65 @@ interface Tones {
   light: string;
 }
 
+/** Marks what this package built. Private, so a spread or a hand-made object is not a `Brand`. */
+declare class Built {
+  private readonly built: true;
+}
+
 /**
  * Everything that makes a picture one company's: name, address, colours, mark and faces.
- * Build one with `defineBrand`; every generator takes it as `brand`.
+ * Build one with `defineBrand`; every generator takes it as `brand`. It cannot be copied or
+ * edited: to change one thing, call `defineBrand` again with that in the description.
  */
-export interface Brand {
+export interface Brand extends Built {
   /** "" draws no wordmark. */
-  name: string;
+  readonly name: string;
   /** The accented end of the wordmark, such as ".io". */
-  suffix: string;
-  shortName: string;
+  readonly suffix: string;
+  readonly shortName: string;
   /** The site address, on the social card. */
-  url: string;
+  readonly url: string;
   /** Whether the wordmark and display titles are set in capitals. */
-  uppercase: boolean;
+  readonly uppercase: boolean;
   /** The accent that reads on each ground. */
-  accent: Tones;
-  /** The colour of the wordmark's suffix on a splash. */
-  suffixColor: Tones;
-  background: Tones;
-  foreground: Tones;
-  /** The ground of `brandBackground`. */
-  stage: string;
+  readonly accent: Tones;
+  readonly background: Tones;
+  readonly foreground: Tones;
   /** The colour of the icons' mark. */
-  mark: string;
-  /** Four colours for a splash's moving parts. */
-  signal: readonly [string, string, string, string];
-  /** The OKLCH hue the classic covers are derived from, degrees. */
-  hue: number;
+  readonly mark: string;
   /** A built-in palette's name, or six colours of the brand's own; absent: each family picks one. */
-  palette?: readonly string[];
-  logo?: Logo;
-  display: Face;
-  text: Face;
+  readonly palette?: readonly string[];
+  readonly logo?: Logo;
+  readonly display: Face;
+  readonly text: Face;
   /** Font files the rasteriser needs besides the bundled ones, absolute paths. */
-  fontFiles: readonly string[];
-  /** The display face as an app's pages serve it, for the splash. */
-  webFont?: { family: string; url: string };
+  readonly fontFiles: readonly string[];
+}
+
+/** A `Brand` with what only the generators read. Not part of the package's API. */
+export interface BrandData extends Brand {
+  /** The colour of the wordmark's suffix on a splash. */
+  readonly suffixColor: Tones;
+  /** The ground of `brandBackground`. */
+  readonly stage: string;
+  /** Four colours for a splash's moving parts. */
+  readonly signal: readonly [string, string, string, string];
+  /** The OKLCH hue the classic covers are derived from, degrees. */
+  readonly hue: number;
   /** Splash drawings made for one mark's shape; without them they are drawn from the logo. */
-  splashArt?: {
+  readonly splashArt?: {
     /** The two crossing strands of `bands`, in the splash's 1000-unit square. */
-    strands: readonly [string, string];
+    readonly strands: readonly [string, string];
     /** The left half and top half of the mark as a bitmap, for `activations`. */
-    cells: readonly string[];
+    readonly cells: readonly string[];
   };
 }
+
+/** The fields of a `BrandData`, as this package fills them in. */
+export type BrandFields = { -readonly [K in keyof BrandData]: BrandData[K] };
+
+export const built = (fields: BrandFields): BrandData =>
+  deepFreeze(fields) as BrandData;
 
 /** The OKLCH hue of a colour, degrees 0..360. */
 export function hueOf(colour: string): number {
@@ -110,7 +124,7 @@ export function hueOf(colour: string): number {
 const NEUTRAL_MARK = "#3b63d8";
 
 /** The default: no name, no address, no logo, a quiet blue and the bundled faces. */
-export const NEUTRAL_BRAND: Brand = deepFreeze({
+export const NEUTRAL_BRAND: Brand = built({
   name: "",
   suffix: "",
   shortName: "",
@@ -135,30 +149,32 @@ export const NEUTRAL_BRAND: Brand = deepFreeze({
  * Dagnam.AI's own brand, an explicit opt-in. Its display face is not part of this package:
  * supply the file as `fonts.display`, or the bundled Unbounded stands in.
  */
-export const DAGNAM_BRAND: Brand = deepFreeze({
+export const DAGNAM_BRAND: Brand = built({
   name: "Dagnam",
   suffix: ".AI",
   shortName: "Dagnam",
   url: "dagnam.ai/blog",
   uppercase: true,
-  accent: { dark: BRAND.red, light: toHex(parseColor(BRAND.mark)) },
-  suffixColor: BRAND.accent,
-  background: BRAND.background,
-  foreground: BRAND.foreground,
+  accent: {
+    dark: DAGNAM_TOKENS.red,
+    light: toHex(parseColor(DAGNAM_TOKENS.mark)),
+  },
+  suffixColor: DAGNAM_TOKENS.accent,
+  background: DAGNAM_TOKENS.background,
+  foreground: DAGNAM_TOKENS.foreground,
   stage: "#08080a",
-  mark: BRAND.mark,
-  signal: BRAND.stripes,
+  mark: DAGNAM_TOKENS.mark,
+  signal: DAGNAM_TOKENS.stripes,
   hue: 25.3,
   logo: {
-    ...LOGO,
-    iconWeight: LOGO_ICON_WEIGHT,
+    ...DAGNAM_LOGO,
+    iconWeight: DAGNAM_LOGO_ICON_WEIGHT,
     // The mark's ink: its viewBox has empty bands above and below.
     ink: { x: 206, y: 308, width: 614, height: 396 },
   },
   display: UNBOUNDED_DISPLAY,
   text: UNBOUNDED_TEXT,
   fontFiles: [],
-  webFont: { family: "Moonhouse", url: "/fonts/moonhouse.ttf" },
   splashArt: {
     strands: [
       "M-60 270C170 270 300 300 420 410L580 590C700 700 830 730 1060 730",

@@ -46,7 +46,7 @@ npx dag-vis app-icon --brand brand.json --out build/icons
 npx dag-vis background --brand brand.json --w 1500 --h 500 --out banner.png
 ```
 
-In code, pass `brand` to `shareCard`, `ogCard`, `splashHtml`, `splashSvg`, `brandBackground`, `logoSvg`, `appIconSvg`, `favicons`, `appIcon` and `splashFiles`, and as the second argument of `coverSpec`, `coverLook` and `coverField` (`coverSvg(input, { brand })`). It takes the data itself, or a `Brand` from `defineBrand(data, fonts)`; `loadBrand(path)` from `@dagnam/vis/node` reads the file. An unknown key or a wrong value is a `VisError` that names it.
+In code, pass `brand` to `shareCard`, `ogCard`, `splashHtml`, `splashSvg`, `brandBackground`, `logoSvg`, `appIconSvg`, `favicons`, `appIcon` and `splashFiles`; the cover functions take it after their input (`coverSpec(input, { brand })`, and the same for `coverLayers`, `coverLook`, `coverField` and `coverSvg`). It takes the data itself, or a `Brand` from `defineBrand(data, fonts)`; `loadBrand(path)` from `@dagnam/vis/node` reads the file. An unknown key or a wrong value is a `VisError` that names it. A `Brand` cannot be copied or edited (`{ ...brand }` is refused): to change one thing, call `defineBrand` again with it.
 
 Every key is optional:
 
@@ -114,7 +114,7 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 
 ### Root API (browser-safe)
 
-- **Brand**: `BRAND` (colours), `PALETTES` / `palette(name)` (`red`, `mono`, `stripes`, `ocean`, `ember`), `LOGO` (path data), `logoSvg`.
+- **Brand**: `defineBrand`, `readFont`, `NEUTRAL_BRAND`, `logoSvg`, `PALETTES` / `palette(name)` (`red`, `mono`, `stripes`, `ocean`, `ember`). Dagnam's own assets carry its name: `DAGNAM_BRAND`, `DAGNAM_TOKENS` (colours), `DAGNAM_LOGO`, `DAGNAM_LOGO_ICON_WEIGHT`.
 - **Gradients**: `gradient(spec)` returns `{ css, svg, defs, fill }`: `css` is a declaration list (`background: …;`, plus `background-blend-mode` when needed), `svg` is body markup to pair with `defs`. `gradientSvg(spec, size?)` is a standalone `<svg>` document. `animatedGradientCss(spec, { kind: "rotate" | "shift" | "hue" })` returns `{ css, keyframes }` with a `prefers-reduced-motion` override; `FREEFORM_PALETTES` (a frozen object of the same four presets, `dawn`, `aurora`, `ember` and `brand`, each an array of `{ at, color, spread }` points), `freeformPalette(name)` (looks one up by name) and `freeformRandom({ count, palette, seed })` build freeform points; `BLENDS` lists the blend modes.
   - Kinds: `linear`, `radial`, `conic` (all three take `repeat`, `reverse` and per-stop `opacity`), `mesh`, `aurora`, `banded`, `layers` (with `blend`), `freeform`, `glows` (elliptical glows sized and placed in percent of the box, fading to transparent at 70%, over a `base` colour; later glows paint over earlier ones, at most 64 of them; a radius is at least half a pixel in both outputs; in the CSS that is exact only when the box it is applied to has the spec's `size`) and `fluted` (reeded glass over any other spec). Any spec also takes `size`, `grain`, `overlay`, `seed` and `idPrefix`.
   - A stop is a colour string or `{ color, at?, opacity? }`.
@@ -183,7 +183,7 @@ A splash masks the blank page while an app's bundle loads. All work with any log
 | `activations` | the mark as a feature map of coloured cells that fire in turn                           |
 | `attention`   | the name as tokens, joined by arcs of attention                                         |
 
-- `splashHtml` returns a `<style>` and a `#app-splash` element, 3 to 8 KB in all. It needs no script and makes no request but the display font, only if you give `fontUrl` (the Dagnam preset defaults to `/fonts/moonhouse.ttf`), which the page should preload. It is light, or dark under `html.dark`.
+- `splashHtml` returns a `<style>` and a `#app-splash` element, 3 to 8 KB in all. It needs no script and makes no request but the display font, only if you give `fontUrl`, which the page should preload. It is light, or dark under `html.dark`.
 - The picture is whole on the first frame and the movement starts from it, so it follows a launch image without a jump in the drawing. Only `transform` and `opacity` of whole layers move, which browsers can do off the main thread while the app boots. Under `prefers-reduced-motion` it stands still.
 - To take it away add the class `is-hidden` (a 0.4 s fade), then remove the element. If the app never starts it hides itself after 12 s.
 - `palette` is `stripes` (the brand's four colours, the default) or the name of one of the `COVER_PALETTES`.
@@ -235,10 +235,10 @@ await appIcon({ outDir: "build/store", preset: "store", sizes: [120, 512] }); //
 
 ## Theme tokens
 
-`@dagnam/vis/tokens.json` is the Dagnam.AI web theme as data, for tools that generate CSS or a native theme from it:
+`@dagnam/vis/dagnam-tokens.json` is the Dagnam.AI web theme as data, for tools that generate CSS or a native theme from it:
 
 ```ts
-import tokens from "@dagnam/vis/tokens.json" with { type: "json" };
+import tokens from "@dagnam/vis/dagnam-tokens.json" with { type: "json" };
 
 tokens.light.primary; // the value of --primary in the light theme
 tokens.dark.primary; // and under `.dark`
@@ -558,7 +558,7 @@ Options and gradient specs are validated at the boundary, including ones that co
 - Gradient overlay images must be raster `data:` URIs (`data:image/png`, `jpeg`, `gif` or `webp`) to rasterise (see Security); a URL, a path or an `image/svg+xml` data URI works in the CSS and SVG output only.
 - `pattern(...).cssBackground` repeats seamlessly only for `dots`, `grid`, `stripes` and `lines` at multiples of 90 degrees, with the default sample size; see the `PatternResult` doc comment in [`src/pattern/types.ts`](https://github.com/Dagnam-AI/dag-vis/blob/main/src/pattern/types.ts) for the rest.
 - Colours are parsed as hex, `rgb()`/`rgba()` and `oklch()` only: no CSS Color 4 `none`, no `turn`/`rad`/`grad` hue units, no `calc()`, no named colours.
-- `brandBackground` reconstructs the production og-default look from parameters (deep red `BRAND.accent.dark`, a crisp outline with a faint glow, the glow pooled at the right edge); it is not a pixel match, and its defaults may be retuned after design review.
+- `brandBackground` reconstructs the production og-default look from parameters (deep red `DAGNAM_TOKENS.accent.dark`, a crisp outline with a faint glow, the glow pooled at the right edge); it is not a pixel match, and its defaults may be retuned after design review.
 
 ## Layering
 

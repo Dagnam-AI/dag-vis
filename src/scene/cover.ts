@@ -1,5 +1,6 @@
 import { resolveBrand } from "../brand/define-brand.js";
-import type { Brand } from "../brand/presets.js";
+import type { BrandSpec } from "../brand/define-brand.js";
+import type { Brand, BrandData } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { createRng } from "../core/rng.js";
 import {
@@ -58,6 +59,18 @@ export type CoverChoices = Pick<
   /** Pins a look; `null` or omitted derives it. `coverSpec` reads only its default palette. */
   look?: CoverLookName | null;
 };
+
+/** The last argument of `coverSpec`, `coverLayers`, `coverLook` and `coverField`. */
+export interface CoverBrandOptions {
+  /** Whose colours. Default: the neutral brand. */
+  brand?: Brand | BrandSpec;
+}
+
+/** The brand those options name. */
+export function brandFrom(opts: CoverBrandOptions): BrandData {
+  assertOptions(opts);
+  return resolveBrand(opts.brand);
+}
 
 export interface CoverGlow {
   /** The ellipse's radii in percent of the box. */
@@ -232,14 +245,17 @@ export function parse(input: Input): Parsed {
  * The numbers behind a cover: what the family fixes and what the item moves. Exported
  * from this module for the tests only; the barrels do not carry it.
  */
-export function coverParams(input: Input, brand?: Brand | object): CoverParams {
-  return derive(parse(input), resolveBrand(brand));
+export function coverParams(
+  input: Input,
+  opts: CoverBrandOptions = {},
+): CoverParams {
+  return derive(parse(input), brandFrom(opts));
 }
 
 /** The hue the cover is derived from: the brand's. */
 export const baseHueOf = (p: CoverParams): number => p.baseHue ?? BRAND_HUE;
 
-export function derive(p: Parsed, brand: Brand): CoverParams {
+export function derive(p: Parsed, brand: BrandData): CoverParams {
   const itemKey = p.seed ?? p.item;
   const familyKey = p.family ?? itemKey;
   const variation =
@@ -353,9 +369,12 @@ type Tone = [chroma: number, hue: number];
  * it moves with the family too), on the theme's base. Hue and alpha in the colour strings
  * are rounded to 2 decimals.
  */
-export function coverLayers(input: Input, brand?: Brand | object): CoverLayers {
+export function coverLayers(
+  input: Input,
+  opts: CoverBrandOptions = {},
+): CoverLayers {
   const parsed = parse(input);
-  const resolved = resolveBrand(brand);
+  const resolved = brandFrom(opts);
   const params = derive(parsed, resolved);
   const { anchor, radius, intensity } = params;
   const glow = GLOW[parsed.theme];
@@ -380,8 +399,11 @@ export function coverLayers(input: Input, brand?: Brand | object): CoverLayers {
  * glows come in paint order (echo first, so the main glow is on top). Pass
  * a `size` on the result's spread (`{ ...coverSpec(i), size }`) to size the SVG output.
  */
-export function coverSpec(input: Input, brand?: Brand | object): GlowsSpec {
-  const { base, glows } = coverLayers(input, brand);
+export function coverSpec(
+  input: Input,
+  opts: CoverBrandOptions = {},
+): GlowsSpec {
+  const { base, glows } = coverLayers(input, opts);
   return {
     kind: "glows",
     base,

@@ -1,6 +1,6 @@
-import type { Brand } from "../brand/presets.js";
 import type { FlowFieldSpec, FlowShape } from "../field/index.js";
 import { fnv1a32 } from "./cover.js";
+import type { CoverBrandOptions } from "./cover.js";
 import { coverLook } from "./cover-look.js";
 import type { CoverLookInput, CoverLookName } from "./cover-look-types.js";
 
@@ -38,9 +38,9 @@ const SHAPES: Record<CoverLookName, FlowShape> = {
  */
 export function coverField(
   input: CoverLookInput,
-  brand?: Brand | object,
+  opts: CoverBrandOptions = {},
 ): FlowFieldSpec {
-  const look = coverLook(input, brand);
+  const look = coverLook(input, opts);
   const { palette: p, params } = look;
   const dark = look.theme === "dark";
   return {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { defineBrand } from "../../src/brand/define-brand.js";
-import { LOGO } from "../../src/brand/logo.js";
+import type { BrandData } from "../../src/brand/presets.js";
+import { DAGNAM_LOGO } from "../../src/brand/logo.js";
 import {
   footer,
   markShape,
@@ -22,10 +23,12 @@ const ink: SplashInk = {
   signal: ["#1", "#2", "#3", "#4"],
   font: "Testface",
   brand: DAGNAM,
+  loaded: true,
 };
 const inkOf = (spec: object): SplashInk => ({
   ...ink,
-  brand: defineBrand(spec),
+  loaded: false,
+  brand: defineBrand(spec) as BrandData,
 });
 const box = { x: 0, y: 0, width: 200, height: 100 };
 const attr = (svg: string, name: string): string =>
@@ -38,12 +41,12 @@ describe("splash parts", () => {
 
   it("the preset mark has every point of the logo, within a twentieth of a unit, in half the bytes", () => {
     const short = attr(drawn, "d");
-    const full = numbers(LOGO.path);
+    const full = numbers(DAGNAM_LOGO.path);
     expect(numbers(short)).toHaveLength(full.length);
     numbers(short).forEach((n, i) => {
       expect(Math.abs(n - full[i]!)).toBeLessThanOrEqual(0.0501);
     });
-    expect(short.length).toBeLessThan(LOGO.path.length * 0.7);
+    expect(short.length).toBeLessThan(DAGNAM_LOGO.path.length * 0.7);
   });
 
   it("fits the ink of the preset mark into its box", () => {

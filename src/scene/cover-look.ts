@@ -1,5 +1,4 @@
-import { resolveBrand } from "../brand/define-brand.js";
-import type { Brand } from "../brand/presets.js";
+import type { BrandData } from "../brand/presets.js";
 import { createRng } from "../core/rng.js";
 import type { GlowPoint, GradientSpec } from "../gradient/index.js";
 import type { PatternSpec } from "../pattern/index.js";
@@ -16,6 +15,8 @@ import {
   parse,
   round,
 } from "./cover.js";
+import { brandFrom } from "./cover.js";
+import type { CoverBrandOptions } from "./cover.js";
 import type { CoverParams, Parsed } from "./cover.js";
 import {
   BANNER_SIZE,
@@ -404,9 +405,9 @@ function lookHue(params: CoverParams, count: number): number {
  */
 export function coverLook(
   input: CoverLookInput,
-  brand?: Brand | object,
+  opts: CoverBrandOptions = {},
 ): CoverLook {
-  const resolved = resolveBrand(brand);
+  const resolved = brandFrom(opts);
   const parsed = parse(input);
   const derived = derive(parsed, resolved);
   // The look's own anchor: lessons of an ordered family walk it, so the glow, the mask and
@@ -455,7 +456,7 @@ function classic(
   name: ClassicLookName,
   params: CoverParams,
   { theme, variant, count }: Parsed,
-  brand: Brand,
+  brand: BrandData,
 ): Pick<CoverLook, "palette" | "spec" | "texture"> {
   const pal =
     params.palette === "ember"

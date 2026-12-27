@@ -1,4 +1,5 @@
 import { NEUTRAL_BRAND } from "../brand/presets.js";
+import type { BrandData } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { el } from "../core/svg.js";
 import {
@@ -20,7 +21,8 @@ const MAX_COLORS = 64;
  * is one row of bars, `gap` px taller than the bars so rows are separated too.
  */
 export function renderStripes(spec: StripesSpec, ctx: PatternCtx): TileOutput {
-  const raw: unknown = orDefault<unknown>(spec.colors, NEUTRAL_BRAND.signal);
+  const { signal } = NEUTRAL_BRAND as BrandData;
+  const raw: unknown = orDefault<unknown>(spec.colors, signal);
   if (!Array.isArray(raw))
     throw new VisError(
       `colors must be an array of colour strings, got ${describeValue(raw)}`,

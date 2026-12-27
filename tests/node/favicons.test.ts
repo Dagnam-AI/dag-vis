@@ -19,7 +19,7 @@ import type * as FsPromises from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logoSvg as plain_logoSvg } from "../../src/brand/mark.js";
-import { BRAND } from "../../src/brand/tokens.js";
+import { DAGNAM_TOKENS } from "../../src/brand/tokens.js";
 import { VisError } from "../../src/core/errors.js";
 import {
   FAVICON_FILES,
@@ -141,7 +141,7 @@ describe("favicons", () => {
       [48, 48],
     ]);
     const svg = read(out, "favicon.svg").toString("utf8");
-    // the deep red of BRAND.mark, drawn heavy (LOGO_ICON_WEIGHT), not the bright BRAND.red
+    // the deep red of DAGNAM_TOKENS.mark, drawn heavy (DAGNAM_LOGO_ICON_WEIGHT), not the bright DAGNAM_TOKENS.red
     expect(svg).toContain(
       'fill="#ca0303" stroke="#ca0303" stroke-width="48" stroke-linejoin="round"',
     );
@@ -245,7 +245,7 @@ describe("favicons", () => {
       "icon-maskable-512.png",
     ]) {
       const r = decode(read(dir, file));
-      // a fully covered ink pixel exists and is exactly BRAND.mark's #ca0303
+      // a fully covered ink pixel exists and is exactly DAGNAM_TOKENS.mark's #ca0303
       const solid = new Set<string>();
       for (let y = 0; y < r.height; y++)
         for (let x = 0; x < r.width; x++) {
@@ -253,13 +253,13 @@ describe("favicons", () => {
           if (!p.every((v, i) => v === bg[i])) solid.add(p.join(","));
         }
       expect(solid.has("202,3,3,255"), file).toBe(true);
-      expect(solid.has("239,68,68,255"), file).toBe(false); // never the bright BRAND.red
+      expect(solid.has("239,68,68,255"), file).toBe(false); // never the bright DAGNAM_TOKENS.red
     }
     // the apple-touch mark covers at least 1.5x the pixels of the plain mark at the same size
     const plain = decode(
       await renderPng(
         logoSvg({
-          color: BRAND.mark,
+          color: DAGNAM_TOKENS.mark,
           size: 180,
           background: "#0a0a0a",
           padding: 0.125,

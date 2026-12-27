@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { defineBrand, resolveBrand } from "../../src/brand/define-brand.js";
+import type { BrandData } from "../../src/brand/presets.js";
 import type { BrandSpec } from "../../src/brand/define-brand.js";
 import { DAGNAM_BRAND, NEUTRAL_BRAND } from "../../src/brand/presets.js";
+import type { Brand } from "../../src/brand/presets.js";
 import { parseColor } from "../../src/core/color.js";
 import { VisError } from "../../src/core/errors.js";
 import { TEST_FACE } from "../helpers/dagnam.js";
@@ -28,7 +30,7 @@ describe("defineBrand", () => {
   it.each(["#ffee00", "#101040", "#0f8f7e", "#777777", "#ffffff", "#000000"])(
     "derives readable accents and a palette from %s",
     (accent) => {
-      const brand = defineBrand({ accent });
+      const brand = defineBrand({ accent }) as BrandData;
       expect(
         ratio(brand.accent.dark, brand.background.dark),
       ).toBeGreaterThanOrEqual(4.5);
@@ -151,7 +153,9 @@ describe("defineBrand", () => {
   });
 
   it("gives another logo nothing drawn for the preset's own mark", () => {
-    expect(defineBrand({ preset: "dagnam", logo }).splashArt).toBeUndefined();
+    expect(
+      (defineBrand({ preset: "dagnam", logo }) as BrandData).splashArt,
+    ).toBeUndefined();
   });
 
   it.each<[unknown, RegExp]>([
@@ -195,7 +199,25 @@ describe("resolveBrand", () => {
     expect(resolveBrand(DAGNAM_BRAND)).toBe(DAGNAM_BRAND);
     expect(resolveBrand({ name: "Zorblat" })).toEqual(brand);
     // A hand-made object is data, and is checked as data.
-    expect(() => resolveBrand({ ...brand })).toThrow(VisError);
     expect(() => resolveBrand(3)).toThrow(VisError);
+  });
+});
+
+describe("a Brand", () => {
+  it("cannot be copied into another, by type or at run time", () => {
+    const spread = { ...NEUTRAL_BRAND, name: "Ab" };
+    const opaque: typeof spread extends Brand ? false : true = true;
+    expect(opaque).toBe(true);
+    for (const copy of [spread, structuredClone(NEUTRAL_BRAND)]) {
+      expect(() => resolveBrand(copy)).toThrow(VisError);
+      expect(() => resolveBrand(copy)).toThrow("copy of a Brand");
+    }
+  });
+
+  it("does not publish what only the generators read", () => {
+    type Internal = "suffixColor" | "stage" | "signal" | "hue" | "splashArt";
+    const hidden: Extract<keyof Brand, Internal> extends never ? true : false =
+      true;
+    expect(hidden).toBe(true);
   });
 });

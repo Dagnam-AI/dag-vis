@@ -8,7 +8,7 @@ import {
   hueOf,
 } from "../../src/brand/presets.js";
 import { DAGNAM_REDS } from "../helpers/dagnam.js";
-import { BRAND } from "../../src/brand/tokens.js";
+import { DAGNAM_TOKENS } from "../../src/brand/tokens.js";
 
 describe("NEUTRAL_BRAND", () => {
   it("names nobody, has no mark of its own and no red", () => {
@@ -19,7 +19,6 @@ describe("NEUTRAL_BRAND", () => {
       fontFiles: [],
     });
     expect(NEUTRAL_BRAND.logo).toBeUndefined();
-    expect(NEUTRAL_BRAND.webFont).toBeUndefined();
     const all = JSON.stringify(NEUTRAL_BRAND, (k, v: unknown) =>
       k === "metrics" ? undefined : v,
     );
@@ -48,14 +47,15 @@ describe("DAGNAM_BRAND", () => {
       name: "Dagnam",
       suffix: ".AI",
       url: "dagnam.ai/blog",
-      mark: BRAND.mark,
+      mark: DAGNAM_TOKENS.mark,
       hue: 25.3,
       fontFiles: [],
-      webFont: { family: "Moonhouse", url: "/fonts/moonhouse.ttf" },
     });
     expect(DAGNAM_BRAND.logo?.path.startsWith("M615.026245")).toBe(true);
     expect(DAGNAM_BRAND.display.family).toBe("Unbounded");
     expect(Object.isFrozen(DAGNAM_BRAND)).toBe(true);
+    expect(JSON.stringify(Object.keys(DAGNAM_BRAND))).not.toContain("webFont");
+    expect(JSON.stringify(DAGNAM_BRAND)).not.toMatch(/moonhouse/i);
   });
 });
 

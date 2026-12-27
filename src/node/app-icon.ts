@@ -1,3 +1,4 @@
+import type { BrandSpec } from "../brand/define-brand.js";
 import { appIconSvg } from "../brand/app-icon.js";
 import { parsePreset } from "../brand/app-icon-options.js";
 import type {
@@ -20,7 +21,7 @@ export interface AppIconOptions extends AppIconLookOptions {
   /** Mark colour, opaque. Default: the brand's `mark`. */
   color?: string;
   /** Whose mark and colours. Default: the neutral brand. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
   /** PNG sides in px, each an integer 16..1024, no repeats; written ascending. Default the seven of the .icns set. */
   sizes?: readonly number[];
 }

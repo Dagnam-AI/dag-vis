@@ -31,7 +31,7 @@
       "types": "./dist/node/index.d.ts",
       "default": "./dist/node/index.js"
     },
-    "./tokens.json": "./dist/tokens.json",
+    "./dagnam-tokens.json": "./dist/dagnam-tokens.json",
     "./package.json": "./package.json"
   },
   "bin": {

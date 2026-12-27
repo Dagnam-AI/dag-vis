@@ -20,8 +20,7 @@ export const SPLASH_NOTES = `splash writes a web app's boot screen into the fold
 <style> and #app-splash block for index.html, light and dark, no script),
 launch-links.html (the head tags) and one launch-<w>x<h>-<theme>.png for every
 current iPhone and iPad screen. --font is the URL the page loads the brand's
-display font from; without it (and without a preset's own) the page uses a font
-it already has. --href is the folder the images will be
+display font from; without it the page uses a font it already has. --href is the folder the images will be
 served from. splash-sheet draws every splash on a desktop and a phone, in both
 themes, as one PNG. attention spells the brand's name, so it needs one of two
 characters or more; without it the sheet leaves that row out.`;

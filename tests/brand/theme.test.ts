@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseColor } from "../../src/core/color.js";
 import { THEME, tokensJson } from "../../src/brand/theme.js";
-import { BRAND } from "../../src/brand/tokens.js";
+import { DAGNAM_TOKENS } from "../../src/brand/tokens.js";
 
 const isColor = (value: string): boolean => {
   try {
@@ -55,7 +55,7 @@ describe("THEME", () => {
   it("copies the web app's values and shares the brand tokens", () => {
     expect(THEME.radius).toBe("0rem");
     expect(THEME.light.primary).toBe("oklch(0.58 0.225 27)");
-    expect(THEME.dark.primary).toBe(BRAND.mark);
+    expect(THEME.dark.primary).toBe(DAGNAM_TOKENS.mark);
     expect(THEME.light.background).toBe("oklch(1 0 0)");
     expect(THEME.dark.background).toBe("oklch(0.1448 0 0)");
     expect(THEME.light["brand-pink"]).toBe("#d42762");
@@ -69,4 +69,8 @@ describe("THEME", () => {
     expect(Object.isFrozen(THEME.light)).toBe(true);
     expect(Object.isFrozen(THEME.dark)).toBe(true);
   });
+});
+
+it("names no font that the package does not ship or the theme's owner must supply", () => {
+  expect(tokensJson()).not.toMatch(/moonhouse/i);
 });

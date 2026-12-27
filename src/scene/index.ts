@@ -2,6 +2,7 @@ export { brandBackground, brandBackgroundLayers } from "./brand-background.js";
 export type { BrandBackgroundOptions } from "./brand-background.js";
 export { coverLayers, coverSpec } from "./cover.js";
 export type {
+  CoverBrandOptions,
   CoverChoices,
   CoverGlow,
   CoverInput,

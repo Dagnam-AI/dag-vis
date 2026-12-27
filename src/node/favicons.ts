@@ -1,3 +1,4 @@
+import type { BrandSpec } from "../brand/define-brand.js";
 import { resolveBrand } from "../brand/define-brand.js";
 import { iconWeight, logoSvg } from "../brand/mark.js";
 import type { Brand } from "../brand/presets.js";
@@ -19,7 +20,7 @@ export interface FaviconsOptions {
   /** Manifest `short_name`, 1..50 characters. Default: the brand's, else "App". */
   shortName?: string;
   /** Whose mark, name and colours. Default: the neutral brand. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 /** The files `favicons` writes, in the order it writes them and returns their paths. */

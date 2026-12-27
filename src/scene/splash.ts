@@ -1,6 +1,7 @@
 import { resolveBrand } from "../brand/define-brand.js";
-import { cssFamily } from "../brand/presets.js";
-import type { Brand } from "../brand/presets.js";
+import type { BrandSpec } from "../brand/define-brand.js";
+import { UNBOUNDED_DISPLAY, cssFamily } from "../brand/presets.js";
+import type { Brand, BrandData } from "../brand/presets.js";
 import { mix, parseColor, toHex } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
@@ -45,13 +46,13 @@ export interface SplashOptions {
   /** Colours of the moving parts: `stripes` (the brand's four `signal` colours, the default) or the name of one of the `COVER_PALETTES`. */
   palette?: string;
   /** Name, colours, logo and faces. Default: the neutral brand. */
-  brand?: Brand | object;
+  brand?: Brand | BrandSpec;
 }
 
 export interface SplashHtmlOptions extends SplashOptions {
   /**
    * URL of the display face's file, which the page preloads: a root-absolute or https path.
-   * Default: the brand's `webFont`; without either the page uses a face it already has.
+   * Without it the page uses a face it already has.
    */
   fontUrl?: string;
 }
@@ -70,7 +71,7 @@ function parseName(v: unknown): SplashName {
   return v as SplashName;
 }
 
-function parseSignal(v: unknown, brand: Brand): Signal {
+function parseSignal(v: unknown, brand: BrandData): Signal {
   const name = orDefault<unknown>(v, "stripes");
   if (name === "stripes") return brand.signal;
   const colors = COVER_PALETTES.find((p) => p.name === name)?.colors;
@@ -85,7 +86,7 @@ function parseSignal(v: unknown, brand: Brand): Signal {
 type Colours = Pick<SplashInk, "bg" | "fg" | "line" | "accent">;
 
 /** The page's own colours per theme, as hex: resvg reads no oklch. */
-function themeInk(theme: SplashTheme, brand: Brand): Colours {
+function themeInk(theme: SplashTheme, brand: BrandData): Colours {
   const bg = brand.background[theme];
   const fg = brand.foreground[theme];
   return {
@@ -103,17 +104,21 @@ const VAR_INK: Colours = {
   accent: "var(--s-accent)",
 };
 
-const variables = (theme: SplashTheme, brand: Brand): string =>
+const variables = (theme: SplashTheme, brand: BrandData): string =>
   Object.entries(themeInk(theme, brand))
     .map(([k, v]) => `--s-${k}:${v}`)
     .join(";");
 
 /** The page's names for the display face: the loaded file's alias, then the face itself. */
 function pageFont(brand: Brand): { alias: string; stack: string } {
-  const family = brand.webFont?.family ?? brand.display.family;
+  const { family } = brand.display;
   const alias = cssFamily(`${family.replace(/ /g, "")}Splash`);
   return { alias, stack: `${alias},${cssFamily(family)},sans-serif` };
 }
+
+/** Whether the caller supplied the display face, so its metrics are those of what is drawn. */
+const ownDisplay = (brand: Brand): boolean =>
+  brand.display !== UNBOUNDED_DISPLAY;
 
 const FRONT_VIEW = `0 0 ${FRONT.width} ${FRONT.height}`;
 
@@ -151,7 +156,7 @@ export function splashHtml(opts: SplashHtmlOptions): string {
   const name = parseName(opts.name);
   const brand = resolveBrand(opts.brand);
   const signal = parseSignal(opts.palette, brand);
-  const fontUrl = orDefault<unknown>(opts.fontUrl, brand.webFont?.url);
+  const fontUrl: unknown = opts.fontUrl;
   if (
     fontUrl !== undefined &&
     (typeof fontUrl !== "string" ||
@@ -161,7 +166,13 @@ export function splashHtml(opts: SplashHtmlOptions): string {
       `fontUrl must be a root-absolute path or an https URL with no query, got ${describeValue(fontUrl)}`,
     );
   const font = pageFont(brand);
-  const art = ART[name]({ ...VAR_INK, signal, brand, font: font.stack });
+  const art = ART[name]({
+    ...VAR_INK,
+    signal,
+    brand,
+    font: font.stack,
+    loaded: fontUrl !== undefined && ownDisplay(brand),
+  });
   const windows: string[] = [];
   const layers = art.layers.map((l) => layerHtml(l, windows)).join("\n");
   const defs = windows.map((shape, i) =>
@@ -219,6 +230,7 @@ export function splashSvg(opts: SplashStillOptions): string {
     signal: parseSignal(opts.palette, brand),
     font: brand.display.css,
     brand,
+    loaded: ownDisplay(brand),
   };
   // The same boxes as the page's CSS: the centred front and the covering, turned back.
   const k = Math.min(0.9 * width, FRONT.max, 1.08 * height) / FRONT.width;

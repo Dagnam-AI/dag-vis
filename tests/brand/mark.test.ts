@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { defineBrand } from "../../src/brand/define-brand.js";
-import { LOGO } from "../../src/brand/logo.js";
+import { DAGNAM_LOGO } from "../../src/brand/logo.js";
 import {
   RING,
   iconWeight,
@@ -17,7 +17,7 @@ const logo = { path: "M0 0H10V10H0Z", viewBox: "0 0 10 10", iconWeight: 1 };
 
 describe("markSvg", () => {
   it("draws the brand's logo, else its initial, else a ring", () => {
-    expect(markSvg(DAGNAM_BRAND, box, "#123456")).toContain(LOGO.path);
+    expect(markSvg(DAGNAM_BRAND, box, "#123456")).toContain(DAGNAM_LOGO.path);
     expect(markSvg(defineBrand({ logo }), box, "#123456")).toContain(logo.path);
     const initial = markSvg(defineBrand({ name: "quill" }), box, "#123456");
     expect(initial).toContain(">Q</text>");
