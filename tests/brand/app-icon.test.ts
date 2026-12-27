@@ -1,10 +1,16 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { APP_ICON, appIconSvg } from "../../src/brand/app-icon.js";
-import { BRAND } from "../../src/brand/tokens.js";
+import {
+  APP_ICON,
+  appIconSvg as plain_appIconSvg,
+} from "../../src/brand/app-icon.js";
+import { DAGNAM_TOKENS } from "../../src/brand/tokens.js";
 import { VisError } from "../../src/core/errors.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const appIconSvg = asDagnam(plain_appIconSvg);
 
 const MARK = [0xca, 0x03, 0x03, 255];
 const PLATE = [0x0a, 0x0a, 0x0a];
@@ -24,7 +30,7 @@ describe("appIconSvg", () => {
   it("draws the plate and the heavy deep-red mark on a transparent 1024 canvas", () => {
     const svg = appIconSvg();
     expect(svg).toContain('width="1024" height="1024" viewBox="0 0 1024 1024"');
-    expect(svg).toContain('fill="#0a0a0a"'); // plate: BRAND.background.dark
+    expect(svg).toContain('fill="#0a0a0a"'); // plate: DAGNAM_TOKENS.background.dark
     expect(svg).toContain('fill="#ca0303" stroke="#ca0303" stroke-width="48"');
     expect(svg).toContain('stroke-linejoin="round"');
     expect(svg).not.toContain("<rect"); // no square backdrop: the corners are transparent
@@ -33,7 +39,10 @@ describe("appIconSvg", () => {
 
   it("takes its default colours from the brand tokens, not a second copy", () => {
     expect(appIconSvg()).toBe(
-      appIconSvg({ color: BRAND.mark, background: BRAND.background.dark }),
+      appIconSvg({
+        color: DAGNAM_TOKENS.mark,
+        background: DAGNAM_TOKENS.background.dark,
+      }),
     );
   });
 

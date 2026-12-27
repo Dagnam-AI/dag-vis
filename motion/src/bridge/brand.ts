@@ -1,4 +1,4 @@
-import { BRAND, LOGO, logoSvg } from "@dagnam/vis";
+import { DAGNAM_TOKENS, DAGNAM_BRAND, DAGNAM_LOGO, logoSvg } from "@dagnam/vis";
 
 import { svgDataUrl } from "../lib/svg.ts";
 
@@ -10,17 +10,20 @@ import { svgDataUrl } from "../lib/svg.ts";
  * instead of a system face.
  */
 export const THEME = {
-  background: BRAND.background.dark,
-  foreground: BRAND.foreground.dark,
-  accent: BRAND.red,
-  stripes: BRAND.stripes,
+  background: DAGNAM_TOKENS.background.dark,
+  foreground: DAGNAM_TOKENS.foreground.dark,
+  accent: DAGNAM_TOKENS.red,
+  stripes: DAGNAM_TOKENS.stripes,
   display: "moonhouse",
   text: "Inter",
   ui: "Unbounded",
 } as const;
 
-export const LOGO_ASPECT = LOGO.width / LOGO.height;
+export const LOGO_ASPECT = DAGNAM_LOGO.width / DAGNAM_LOGO.height;
 
-export function logoDataUrl(color: string = BRAND.red, size = 512): string {
-  return svgDataUrl(logoSvg({ color, size }));
+export function logoDataUrl(
+  color: string = DAGNAM_TOKENS.red,
+  size = 512,
+): string {
+  return svgDataUrl(logoSvg({ brand: DAGNAM_BRAND, color, size }));
 }

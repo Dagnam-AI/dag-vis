@@ -1,8 +1,10 @@
+import { coverLook, coverSpec } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import {
   ART_LOOKS,
+  AUTO_LOOKS,
   COVER_LOOKS,
   COVER_LOOK_INFO,
   LOOK_EXPECTED,
@@ -11,12 +13,11 @@ import {
   isLookName,
   parseLookName,
 } from "../../src/scene/cover-look-types.js";
-import { coverLook } from "../../src/scene/cover-look.js";
-import { coverSpec } from "../../src/scene/cover.js";
 
 describe("look names", () => {
-  it("are the fourteen vector looks, then the five classic ones", () => {
-    expect(ART_LOOKS).toEqual([
+  it("are the fourteen automatic looks, the four network ones, then the five classic ones", () => {
+    // Never add to this list: `pickLook` draws from it, so every automatic cover would change.
+    expect(AUTO_LOOKS).toEqual([
       "mesh",
       "sun",
       "reeded",
@@ -31,6 +32,13 @@ describe("look names", () => {
       "bars",
       "rings",
       "tubes",
+    ]);
+    expect(ART_LOOKS).toEqual([
+      ...AUTO_LOOKS,
+      "graph",
+      "tensor",
+      "layers",
+      "attention",
     ]);
     expect(COVER_LOOKS).toEqual([
       ...ART_LOOKS,
@@ -49,7 +57,7 @@ describe("look names", () => {
       COVER_LOOKS.length,
     );
     expect(new Set(COVER_LOOK_INFO.map((l) => l.group))).toEqual(
-      new Set(["soft", "flow", "shapes", "3d", "classic"]),
+      new Set(["soft", "flow", "shapes", "3d", "network", "classic"]),
     );
     for (const { name, group } of COVER_LOOK_INFO)
       expect(isClassicLook(name)).toBe(group === "classic");

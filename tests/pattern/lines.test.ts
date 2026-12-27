@@ -9,7 +9,7 @@ describe("lines", () => {
   it("draws a horizontal line per tile and rotates the pattern by angle", () => {
     const flat = pattern({ kind: "lines", spacing: 10 });
     expect(flat.defs).toContain(
-      '<line x1="0" y1="5" x2="10" y2="5" stroke="#ef4444" stroke-width="1"/>',
+      '<line x1="0" y1="5" x2="10" y2="5" stroke="#3b63d8" stroke-width="1"/>',
     );
     expect(flat.defs).not.toContain("patternTransform");
     expect(pattern({ kind: "lines", spacing: 10, angle: 45 }).defs).toContain(

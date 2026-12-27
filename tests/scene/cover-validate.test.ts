@@ -1,7 +1,7 @@
+import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import { assertLook } from "../../src/scene/cover-validate.js";
 
 const look = coverLook({

@@ -1,14 +1,17 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
-import { MOONHOUSE } from "../../src/brand/moonhouse-metrics.js";
+import { TEST_FACE } from "../helpers/dagnam.js";
 import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
 import { VisError } from "../../src/core/errors.js";
-import { ogCard } from "../../src/scene/og-card.js";
+import { ogCard as plain_ogCard } from "../../src/scene/og-card.js";
 import { fontWidth } from "../../src/scene/text-fonts.js";
 import { MAX_TEXT_LENGTH } from "../../src/scene/text.js";
 import { textContent } from "../helpers/svg-text.js";
 import { expectGolden } from "../helpers/golden.js";
 import { rasterize } from "../helpers/render.js";
+
+const ogCard = asDagnam(plain_ogCard);
 
 const opts = {
   title: "Build AI Systems Visually",
@@ -49,7 +52,7 @@ function textLines(svg: string): Line[] {
 const rightEdge = (l: Line): number =>
   l.x +
   fontWidth(
-    l.family.startsWith("moonhouse") ? MOONHOUSE : UNBOUNDED,
+    l.family.startsWith("Testface") ? TEST_FACE.metrics : UNBOUNDED,
     l.text,
     l.size,
   ) +
@@ -84,7 +87,7 @@ describe("ogCard", () => {
     for (const l of lines)
       expect(l.family, l.text).toBe(
         l.text === "DAGNAM.AI"
-          ? "moonhouse, sans-serif"
+          ? "Testface, sans-serif"
           : "Unbounded, sans-serif",
       );
     // every Unbounded line is weight 400 (the only weight bundled); nothing is bold or Inter

@@ -33,7 +33,7 @@ const SPEC_ORDER = [
   "cobalt",
   "crimson",
   "pine",
-  "brand",
+  "dagnam",
 ] as const;
 
 /** Palettes whose sampled colours do not rise strictly in OKLab lightness: the order follows the reference tile. */
@@ -58,7 +58,7 @@ const REWORKED = [
 
 /** SHA-256 of `JSON.stringify` of the other 15 presets (a name-to-spec record in `fieldPresets` order), taken before the rework. */
 const UNCHANGED_SHA256 =
-  "cf41b4f70ca163ecbd05f2e30f285712c964d2b3458c7202c0329e8155cb1c73";
+  "4739fa7d14caf6a6cd559638e8cc947f17f589210d17638fbd893acb89a2f588";
 
 /** Every colour string of a spec, in document order. */
 const HEX = /#[0-9a-fA-F]+/g;
@@ -74,7 +74,7 @@ function isDeepFrozen(v: unknown): boolean {
 }
 
 describe("presets", () => {
-  it("ships the 16 reference tiles in reading order plus brand", () => {
+  it("ships the 16 reference tiles in reading order plus dagnam", () => {
     expect(FLOW_PRESET_NAMES).toEqual(SPEC_ORDER);
     expect(Object.keys(flowPresets)).toEqual(SPEC_ORDER);
   });
@@ -91,9 +91,9 @@ describe("presets", () => {
       expect(fieldPresets[name]).toBe(flowPresets[name]);
   });
 
-  it("brand uses the Dagnam red on near-black", () => {
-    expect(flowPresets.brand.palette[0]).toBe("#0a0a0a");
-    expect(flowPresets.brand.palette.at(-1)).toBe("#ef4444");
+  it("dagnam uses the Dagnam red on near-black", () => {
+    expect(flowPresets.dagnam.palette[0]).toBe("#0a0a0a");
+    expect(flowPresets.dagnam.palette.at(-1)).toBe("#ef4444");
   });
 
   it("every colour is a six-digit hex and every seed is distinct", () => {

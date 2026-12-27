@@ -28,16 +28,16 @@ import {
   sized,
   textSvg,
 } from "./png-helpers.js";
+import { DAGNAM_BRAND } from "../../src/brand/presets.js";
 
 describe("FONT_FILES", () => {
-  it("point at the bundled Inter Regular and Bold (first), Unbounded 400, 500 and 700 and Moonhouse next to the module, Inter under the OFL", () => {
+  it("point at the bundled Inter Regular and Bold (first), Unbounded 400, 500 and 700 next to the module, Inter under the OFL", () => {
     expect(FONT_FILES.map((p) => p.split("/").pop())).toEqual([
       "Inter-Regular.ttf",
       "Inter-Bold.ttf",
       "Unbounded-Regular.ttf",
       "Unbounded-Medium.ttf",
       "Unbounded-Bold.ttf",
-      "moonhouse.ttf",
     ]);
     for (const p of FONT_FILES) expect(existsSync(p)).toBe(true);
     const ofl = readFileSync(
@@ -293,6 +293,7 @@ describe("text measured against the bundled-Inter render", () => {
     const title =
       "Build, train and deploy AI systems visually without writing boilerplate";
     const svg = ogCard({
+      brand: DAGNAM_BRAND,
       title,
       subtitle: "A simpler way to design and orchestrate modern AI workflows.",
     });

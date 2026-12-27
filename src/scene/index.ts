@@ -2,6 +2,7 @@ export { brandBackground, brandBackgroundLayers } from "./brand-background.js";
 export type { BrandBackgroundOptions } from "./brand-background.js";
 export { coverLayers, coverSpec } from "./cover.js";
 export type {
+  CoverBrandOptions,
   CoverChoices,
   CoverGlow,
   CoverInput,
@@ -30,6 +31,14 @@ export type { CoverSvgOptions } from "./cover-svg.js";
 export { parseCoverChoices, parseCoverInput } from "./cover-parse.js";
 export { ogCard } from "./og-card.js";
 export type { OgBackground, OgCardOptions } from "./og-card.js";
+export { SHARE_LAYOUTS, shareCard } from "./share-card.js";
+export type {
+  ShareCardOptions,
+  ShareCover,
+  ShareLayout,
+} from "./share-card.js";
+export { SHARE_KINDS } from "./share-kinds.js";
+export type { ShareKind, ShareKindName } from "./share-kinds.js";
 export {
   FONT_FAMILY,
   MAX_LINES,
@@ -42,3 +51,11 @@ export { ribbonCurves } from "./ribbon-curves.js";
 export type { RibbonOptions } from "./ribbon-curves.js";
 export { ribbon } from "./ribbon.js";
 export type { RibbonSvgOptions } from "./ribbon.js";
+export { SPLASH_NAMES, splashHtml, splashSvg } from "./splash.js";
+export type {
+  SplashHtmlOptions,
+  SplashName,
+  SplashOptions,
+  SplashStillOptions,
+  SplashTheme,
+} from "./splash.js";

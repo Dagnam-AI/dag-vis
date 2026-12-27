@@ -13,19 +13,15 @@ import {
   orDefault,
   parsePaint,
 } from "../core/validate.js";
+import { checkGlyphs } from "./glyphs.js";
 import { MAX_CLIP_MASKS, checkMarkup } from "./markup-guard.js";
 import { messageOf } from "./util.js";
 
 /**
  * The bundled faces, resolved beside this module in src/ and dist/, Inter first:
- * Inter (SIL OFL 1.1, ./fonts/OFL.txt), Unbounded 400, 500 and 700 (static
+ * Inter (SIL OFL 1.1, ./fonts/OFL.txt) and Unbounded 400, 500 and 700 (static
  * instances, SIL OFL 1.1, ./fonts/OFL-Unbounded.txt, provenance in
- * ./fonts/UNBOUNDED-SOURCE.txt) and Moonhouse (NimaVisual, bundled unmodified
- * at the package owner's instruction, terms in ./fonts/moonhouse/LICENSE-NOTE.txt).
- * The Unbounded and Moonhouse faces are what `ogCard` is set in: Unbounded 400
- * is the text of both layouts, Moonhouse the brand card's wordmark and the
- * social layout's title. To drop Moonhouse, delete its entry here and the
- * ./fonts/moonhouse directory (and both layouts lose their display face).
+ * ./fonts/UNBOUNDED-SOURCE.txt). A brand's own faces come on top, as `fontFiles`.
  */
 export const FONT_FILES: readonly string[] = [
   "Inter-Regular.ttf",
@@ -33,7 +29,6 @@ export const FONT_FILES: readonly string[] = [
   "Unbounded-Regular.ttf",
   "Unbounded-Medium.ttf",
   "Unbounded-Bold.ttf",
-  "moonhouse/moonhouse.ttf",
 ].map((name) => fileURLToPath(new URL(`./fonts/${name}`, import.meta.url)));
 
 /** Longest SVG text (UTF-16 units) `renderPng` accepts. */
@@ -52,8 +47,8 @@ export interface RenderPngOptions {
   /**
    * Extra fonts, absolute paths to existing .ttf/.otf files, appended to the
    * bundled fonts (`FONT_FILES`). The default is the bundled fonts only, so PNGs
-   * are identical on every machine. Inter has no CJK or emoji glyphs (they draw as missing-glyph
-   * boxes): to render those, pass a font that has them here and name its
+   *are identical on every machine. Text with a character no loaded font has (the bundled
+   * ones lack CJK, Arabic and emoji) is a VisError, not a box: pass a font that has them here and name its
    * family in the SVG's `font-family`.
    */
   fontFiles?: readonly string[];
@@ -245,6 +240,7 @@ async function rasterise<T>(
   } catch (error) {
     throw new VisError(`SVG could not be parsed: ${messageOf(error)}`);
   }
+  checkGlyphs(markup, FONT_FILES, fontFiles);
 
   // Parsing is safe at any size; rendering is not, so check the canvas first.
   // Rounded up: an upper bound of what resvg allocates.
@@ -302,4 +298,23 @@ export async function renderRgba(
     }
     return { data, width: image.width, height: image.height };
   });
+}
+
+/**
+ * The SVG with its text turned into paths, for a file that must look the same where the
+ * fonts are not installed (a browser's `favicon.svg`). Only for this package's own output.
+ */
+export async function outlineText(
+  svg: string,
+  fontFiles: readonly string[] = [],
+): Promise<string> {
+  checkMarkup(svg);
+  const { Resvg } = await loadResvg();
+  return new Resvg(svg, {
+    font: {
+      loadSystemFonts: false,
+      fontFiles: [...FONT_FILES, ...parseFontFiles(fontFiles)],
+      defaultFontFamily: "Inter",
+    },
+  }).toString();
 }

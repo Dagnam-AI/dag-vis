@@ -1,3 +1,4 @@
+import { coverLayers, coverParams, coverSpec } from "../helpers/dagnam.js";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,12 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "../../src/core/rng.js";
 import { VisError } from "../../src/core/errors.js";
 import { gradient } from "../../src/gradient/index.js";
-import {
-  coverLayers,
-  coverParams,
-  coverSpec,
-  paletteTurn,
-} from "../../src/scene/cover.js";
+import { paletteTurn } from "../../src/scene/cover.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import type { CoverInput } from "../../src/scene/cover.js";
 import { cssLayers } from "../helpers/css.js";

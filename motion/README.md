@@ -8,20 +8,21 @@ Videos for Dagnam, made in code with [Remotion](https://www.remotion.dev) on top
 
 ```sh
 npm ci                                     # at the repository root first: motion bundles the library's source, which imports gifenc
-cd motion && npm ci && npm run assets      # assets copies the fonts into gitignored public/fonts/
+cd motion && npm ci
+DAGNAM_DISPLAY_FONT=/path/to/moonhouse.ttf npm run assets   # copies the fonts into gitignored public/fonts/
 npm run studio                             # the Remotion Studio
 ```
 
 - Run every command from `motion/`; the scripts check the working directory because the library alias and the relative paths are `motion/`'s. The scripts are TypeScript run by Node's type stripping (Node 22.18 or newer).
 - `swangle` (software) is the default renderer and the only one a deliverable may use; `MOTION_GL=angle` (the GPU) is for previews only (see "Rendering and storing a video").
-- The local videos folder is `../info/videos/` beside this checkout, or wherever `DAG_VIDEOS_DIR` points.
+- The local videos folder is `motion/videos/` (gitignored), or wherever `DAG_VIDEOS_DIR` points.
 - macOS and Linux only for now; Windows does not work. `sheet.ts` refuses to run there (it links `public/` into its bundle, which needs symlinks), and `render`, `audio` and `check:render` spawn `node_modules/.bin/remotion` directly, which fails on Windows. Only macOS has been used by hand; Linux is exercised by the CI job.
 
 ## Commands
 
 | command                                                                             | what it does                                                                                                                                                         |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run assets`                                                                    | Copies Inter, Unbounded and Moonhouse from the library into `public/fonts/`; refuses unless git says that folder is ignored.                                         |
+| `npm run assets`                                                                    | Copies Inter and Unbounded from the library, and your Moonhouse file (`DAGNAM_DISPLAY_FONT`), into `public/fonts/`; refuses unless git says that folder is ignored.  |
 | `npm run audio -- <video>`                                                          | Synthesises the video's bed (`src/videos/<video>/audio.ts`), normalises it to -16 LUFS and writes `public/generated/<video>.wav`; fails closed.                      |
 | `npm run check:render -- <file.mp4> <video> [--json]`                               | Frame count, size, frame rate, audio length against the picture, loudness and true peak of a finished render; exit 1 with named problems.                            |
 | `npm run captions -- <video>`                                                       | Writes the English WebVTT captions of the video's `CAPTIONS` (in `timing.ts`) to `out/<video>/<video>.vtt`; exit 1, writing nothing, if they overlap or are missing. |
@@ -50,9 +51,9 @@ A revision starts from the existing `BRIEF.md` and renders the next `v<N>`. `src
 
 ## Fonts
 
-Moonhouse (headlines and the wordmark; the family name is lowercase `moonhouse`, as the library's social card sets it), Inter (text) and Unbounded (UI) are copied from the library's `src/node/fonts/` into the gitignored `public/fonts/` by `npm run assets`.
+Moonhouse (headlines and the wordmark; the family name is lowercase `moonhouse`, as the library's social card sets it), Inter (text) and Unbounded (UI) are copied into the gitignored `public/fonts/` by `npm run assets`: Inter and Unbounded from the library's `src/node/fonts/`, Moonhouse from the file named in `DAGNAM_DISPLAY_FONT` (it is not in this repository).
 
-**Standing caution.** Moonhouse's embedded licence (NimaVisual free font) allows "personal and commercial work" but forbids modifying the font file and redistributing it (website, CD-ROM, archive) without written permission, and the package owner has confirmed Dagnam has that permission (2026-10-25, see the root README "Fonts"). Even so, the font files themselves are never committed under `motion/` (the structure test fails any tracked font, image, video or audio file), never uploaded to R2 or a website, and never put in a release asset or a shared Remotion bundle (`sheet.ts` links `public/` instead of copying it for that reason); only rendered pixels (video frames) leave the machine. Moonhouse has no curly quotes, dashes or "…": set text as `${THEME.display}, ${THEME.text}` so a missing glyph falls back to Inter.
+**Standing caution.** Moonhouse's embedded licence (NimaVisual free font) allows "personal and commercial work" but forbids modifying the font file and redistributing it (website, CD-ROM, archive) without written permission. The font file is never committed under `motion/` (the structure test fails any tracked font, image, video or audio file), never uploaded to R2 or a website, and never put in a release asset or a shared Remotion bundle (`sheet.ts` links `public/` instead of copying it for that reason); only rendered pixels (video frames) leave the machine. Moonhouse has no curly quotes, dashes or "…": set text as `${THEME.display}, ${THEME.text}` so a missing glyph falls back to Inter.
 
 ## Remotion licence
 
@@ -70,7 +71,7 @@ One command makes one deliverable: it synthesises and normalises the video's sou
 
 - **Renderer.** A deliverable is rendered with `swangle` (software; the same machine renders the same bytes, equality across machines has not been measured) and says so in its ledger line and check output; `store` refuses a check output that names another renderer. `MOTION_GL=angle` (the GPU) is refused for a deliverable. For a quick look on the GPU, `npm run render -- <video> --preview-not-a-deliverable` renders into `out/<video>/preview/`, runs the checks and stops: no version number, no stored copy, no ledger line.
 - **Clean tree.** The recorded commit only describes the video if nothing was uncommitted when it was made, so a deliverable is refused while `git status` lists changes (appending to `RENDERS.jsonl` does not count). `--allow-dirty` renders anyway and records `dirty: true` in the ledger line and the check output. A preview is never stored, so it is not held to this.
-- **Local copy.** `$DAG_VIDEOS_DIR/<video>/`, by default `../info/videos/<video>/` beside this checkout. The render stops early, naming `DAG_VIDEOS_DIR`, if the parent folder is missing, and refuses a folder that sits inside a git work tree without being ignored there (`git check-ignore`), so a render can never be one `git add` from history. A file that is already there with different content is an error; nothing is overwritten.
+- **Local copy.** `$DAG_VIDEOS_DIR/<video>/`, by default `motion/videos/<video>/`, which is gitignored. The render stops early, naming `DAG_VIDEOS_DIR`, if the parent folder is missing, and refuses a folder that sits inside a git work tree without being ignored there (`git check-ignore`), so a render can never be one `git add` from history. A file that is already there with different content is an error; nothing is overwritten.
 - **R2 copy.** `npm run store -- out/<video>/<name>.mp4 --upload` puts the three files in the owner's bucket under `videos/<video>/` with a signed request (no SDK) and records the key in `stored.r2`. **This is a remote write and is run only by the owner, by hand: never by `render`, a test, CI or an agent that was not told to.** Make the first one a throwaway render, not a real video. It reads `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_VIDEOS_BUCKET` from the environment and nowhere else (it does not read a file: keep them in a gitignored `motion/.env` and load them with `set -a; . ./.env; set +a`); `--upload` with any of them missing exits 1 and names the missing ones (nothing is sent), and no message it prints contains a credential. It uploads only a render whose SHA-256 matches its ledger line, and each object is sent with its own SHA-256 as `x-amz-meta-sha256`.
   - The upload starts by asking whether each key exists (HEAD), so the token needs **Object Read & Write** on the videos bucket. A 403 on that request fails the upload (it is never read as "absent"): grant the token read as well as write.
   - An object that already exists is never overwritten. It counts as uploaded only if it is this file. An object that carries `x-amz-meta-sha256` is this file only if that equals the local SHA-256; any other value fails, even if its size and `ETag` happen to match. Only an object with no such metadata is judged by its size and a plain 32-hex MD5 `ETag` (a multipart `ETag`, which has a dash, proves nothing). Anything else fails with a named error and records nothing.

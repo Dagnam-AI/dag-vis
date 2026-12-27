@@ -1,11 +1,11 @@
-import { BRAND, deepFreeze } from "./tokens.js";
+import { DAGNAM_TOKENS, deepFreeze } from "./tokens.js";
 
 /**
  * The Dagnam.AI web app's theme as data: CSS custom properties, keyed by name
  * without `--`, values as the app's stylesheet writes them. `radius` is
  * `--radius`, the same in both themes. `dark` is what is in effect under
  * `.dark`: `light` with the dark values on top, so both hold the same keys.
- * The build writes this object to `dist/tokens.json`.
+ * The build writes this object to `dist/dagnam-tokens.json`.
  */
 const light = {
   background: "oklch(1 0 0)",
@@ -72,10 +72,10 @@ const light = {
   "series-4": "#f59e0b",
   "series-5": "#8b5cf6",
   "series-6": "#ec4899",
-  "brand-pink": BRAND.stripes[0],
-  "brand-yellow": BRAND.stripes[1],
-  "brand-green": BRAND.stripes[2],
-  "brand-cyan": BRAND.stripes[3],
+  "brand-pink": DAGNAM_TOKENS.stripes[0],
+  "brand-yellow": DAGNAM_TOKENS.stripes[1],
+  "brand-green": DAGNAM_TOKENS.stripes[2],
+  "brand-cyan": DAGNAM_TOKENS.stripes[3],
   sidebar: "oklch(100% 0.00011 271.152)",
   "sidebar-foreground": "oklch(0.1448 0 0)",
   "sidebar-primary": "oklch(0.2046 0 0)",
@@ -98,7 +98,8 @@ const light = {
   "shadow-2xl": "0px 1px 0px 0px hsl(0 0% 0% / 0)",
   "tracking-normal": "0em",
   spacing: "0.25rem",
-  "font-display": '"Moonhouse", sans-serif',
+  // The app names its own display face over this.
+  "font-display": "var(--font-sans)",
   "font-sans":
     '"Unbounded Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
   "font-serif": "var(--font-sans)",
@@ -124,7 +125,7 @@ const dark: typeof light = {
   "card-foreground": "oklch(0.9851 0 0)",
   popover: "oklch(0.2686 0 0)",
   "popover-foreground": "oklch(0.9851 0 0)",
-  primary: BRAND.mark,
+  primary: DAGNAM_TOKENS.mark,
   "primary-foreground": "oklch(0.9851 0 0)",
   secondary: "oklch(0.6399 0.1478 54.0603)",
   "secondary-foreground": "oklch(0.9851 0 0)",
@@ -177,7 +178,7 @@ export const THEME: Readonly<{
   radius: string;
 }> = deepFreeze({ light, dark, radius: "0rem" });
 
-/** The text of `dist/tokens.json`. */
+/** The text of `dist/dagnam-tokens.json`. */
 export function tokensJson(): string {
   return `${JSON.stringify(THEME, null, 2)}\n`;
 }

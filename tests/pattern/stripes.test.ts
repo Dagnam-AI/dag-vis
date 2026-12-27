@@ -10,10 +10,10 @@ describe("stripes", () => {
     const p = pattern({ kind: "stripes" });
     expect(p.tile).toEqual({ width: 80, height: 48 });
     expect(p.defs).toContain(
-      '<rect x="0" y="0" width="16" height="44" fill="#d42762"/>',
+      '<rect x="0" y="0" width="16" height="44" fill="#5b8def"/>',
     );
     expect(p.defs).toContain(
-      '<rect x="60" y="0" width="16" height="44" fill="#10abba"/>',
+      '<rect x="60" y="0" width="16" height="44" fill="#9b7ede"/>',
     );
   });
 
@@ -34,10 +34,10 @@ describe("stripes", () => {
     // Sample is 3 x 5 tiles of 80 x 48.
     expect([r.width, r.height]).toEqual([240, 240]);
     const bars = [
-      [212, 39, 98],
-      [237, 196, 28],
-      [27, 215, 102],
-      [16, 171, 186],
+      [91, 141, 239],
+      [43, 179, 163],
+      [224, 166, 59],
+      [155, 126, 222],
     ];
     for (const [tx, ty] of [
       [0, 0],

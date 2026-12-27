@@ -25,7 +25,7 @@ import type { RibbonConfig, RibbonOptions } from "./ribbon-curves.js";
 export interface RibbonSvgOptions extends RibbonOptions {
   /**
    * 2..64 colours, spread evenly along the straight line from the spine's start to
-   * its end; a bent spine does not bend the gradient (alpha honoured). Default `["#ef4444", "#7c3aed", "#10abba"]`.
+   * its end; a bent spine does not bend the gradient (alpha honoured). Default `["#3b63d8", "#7c3aed", "#10abba"]`.
    */
   colors?: readonly string[];
   /** Solid colour or any gradient spec. Default none (transparent). */
@@ -46,7 +46,7 @@ export interface RibbonSvgOptions extends RibbonOptions {
   idPrefix?: string;
 }
 
-const DEFAULT_COLORS = ["#ef4444", "#7c3aed", "#10abba"];
+const DEFAULT_COLORS = ["#3b63d8", "#7c3aed", "#10abba"];
 const MAX_COLORS = 64;
 /**
  * Most points one SVG may draw (curves plus mesh cross-lines). At the

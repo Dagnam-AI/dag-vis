@@ -1,17 +1,71 @@
 # dag-vis — `@dagnam/vis`
 
-Deterministic, parameterised [Dagnam.AI](https://dagnam.ai) visuals: brand tokens, gradients, patterns, social-preview (OG) cards, ribbons and favicon sets. Generators are pure functions that return SVG or CSS strings; a small Node layer turns them into PNGs.
+Deterministic visuals in your own brand: share cards, covers, splash screens with launch images, favicons and app icons, plus gradients, patterns and animated fields. Generators are pure functions that return SVG or CSS strings; a small Node layer turns them into PNGs. Made by [Dagnam.AI](https://dagnam.ai); nothing of its brand appears unless you ask for it.
 
-| import                             | what                                                                                                                                   | runtime deps                           |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `@dagnam/vis`                      | brand tokens, gradients, patterns, scenes (SVG + CSS strings), the CPU field renderer and presets, browser-safe                        | none                                   |
-| `@dagnam/vis/node` + `dag-vis` CLI | PNG rendering, favicon sets, `exportStatic` / `exportAnimation`, `renderSheet`, the CLI (bundled Inter, Unbounded and Moonhouse fonts) | `@resvg/resvg-js` (optional), `gifenc` |
-| `@dagnam/vis/animate`              | the animated effects (`createDither`, `createGlitch`, ..., `createField`) and `exportCanvas`: WebGL2 / Canvas2D, browser only          | `gifenc`                               |
-| `@dagnam/vis/react`                | `<VisBackground>` (the animated effects), `<Gradient>` and `<FieldPresetPicker>` for React 18 and 19                                   | `react` (optional peer)                |
+| import                             | what                                                                                                                          | runtime deps                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `@dagnam/vis`                      | brand tokens, gradients, patterns, scenes (SVG + CSS strings), the CPU field renderer and presets, browser-safe               | none                                   |
+| `@dagnam/vis/node` + `dag-vis` CLI | PNG rendering, favicon sets, `exportStatic` / `exportAnimation`, `renderSheet`, the CLI (bundled Inter and Unbounded fonts)   | `@resvg/resvg-js` (optional), `gifenc` |
+| `@dagnam/vis/animate`              | the animated effects (`createDither`, `createGlitch`, ..., `createField`) and `exportCanvas`: WebGL2 / Canvas2D, browser only | `gifenc`                               |
+| `@dagnam/vis/react`                | `<VisBackground>` (the animated effects), `<Gradient>` and `<FieldPresetPicker>` for React 18 and 19                          | `react` (optional peer)                |
 
 Seeded generators take `seed` (default `1`); all output is deterministic, so the same options and seed give byte-identical SVG and CSS (`logoSvg` and `animatedGradientCss` take no seed).
 
 A hands-on tour of the commands and the outputs, with images: [demo.md](https://github.com/Dagnam-AI/dag-vis/blob/main/demo.md).
+
+## Use it for your own brand
+
+Write one file, `brand.json` ([`demo/brands/zorblat.json`](demo/brands/zorblat.json), an invented company, is this one):
+
+```json
+{
+  "name": "Zorblat",
+  "suffix": ".ex",
+  "url": "zorblat.example/notes",
+  "accent": "#0f8f7e",
+  "background": { "dark": "#08151a", "light": "#f6fbfa" },
+  "palette": ["#0b3c49", "#0f8f7e", "#7bd3b2", "#f2c14e"],
+  "logo": {
+    "path": "M50 2L92 26V74L50 98L8 74V26ZM30 32H70L44 62H70V72H28L55 42H30Z",
+    "viewBox": "0 0 100 100",
+    "fillRule": "evenodd"
+  }
+}
+```
+
+Then give it to any command:
+
+```sh
+npm install @dagnam/vis @resvg/resvg-js
+npx dag-vis og --brand brand.json --title "Fewer meetings" --out og.png
+npx dag-vis set --brand brand.json --spec set.json --out out          # share cards and covers
+npx dag-vis splash --brand brand.json --name signal --out public/splash
+npx dag-vis splash-sheet --brand brand.json --out splashes.png
+npx dag-vis favicons --brand brand.json --out public
+npx dag-vis app-icon --brand brand.json --out build/icons
+npx dag-vis background --brand brand.json --w 1500 --h 500 --out banner.png
+```
+
+In code, pass `brand` to `shareCard`, `ogCard`, `splashHtml`, `splashSvg`, `brandBackground`, `logoSvg`, `appIconSvg`, `favicons`, `appIcon` and `splashFiles`; the cover functions take it after their input (`coverSpec(input, { brand })`, and the same for `coverLayers`, `coverLook`, `coverField` and `coverSvg`). It takes the data itself, or a `Brand` from `defineBrand(data, fonts)`; `loadBrand(path)` from `@dagnam/vis/node` reads the file. An unknown key or a wrong value is a `VisError` that names it. A `Brand` cannot be copied or edited (`{ ...brand }` is refused): to change one thing, call `defineBrand` again with it.
+
+Every key is optional:
+
+| key                        | what it is                                                                                                                                             | default                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `name`, `suffix`           | the wordmark, and its accented end (40 and 12 characters)                                                                                              | none: no wordmark                              |
+| `shortName`                | `short_name` of the web manifest                                                                                                                       | `name`                                         |
+| `url`                      | the address shown on the social card, such as `example.org/blog`                                                                                       | none                                           |
+| `uppercase`                | set the name and titles in capitals                                                                                                                    | `false`                                        |
+| `accent`                   | one colour, lightened or darkened to 4.5:1 on each background, or `{ "dark", "light" }`, refused under 4.5:1                                           | a blue                                         |
+| `background`, `foreground` | `{ "dark", "light" }`; a background that white (`dark`) or black (`light`) text cannot be read on, or an ink under 4.5:1 on its background, is refused | near black and white                           |
+| `mark`                     | the colour of the icons                                                                                                                                | `accent`                                       |
+| `palette`                  | 2 to 6 colours, or the name of a built-in cover palette                                                                                                | derived from `accent` (a cool set without one) |
+| `logo`                     | `{ "path", "viewBox", "fillRule"?, "iconWeight"? }`: one SVG path (`path` data only, no file, no markup)                                               | your initial, or a ring                        |
+| `fonts`                    | `{ "display", "text" }`: paths to `.ttf` or `.otf` files, beside `brand.json` (file and CLI only)                                                      | the bundled Unbounded and Inter                |
+
+Your fonts are measured when the file is loaded, so titles wrap to their real widths, and `renderPng` is given the files. Check that their licences allow what you do with them. SVG names a font and does not embed it: rasterise it, or load the font in the page. For a splash page the display font is preloaded from `--font URL`; without one the page uses a font it already has.
+
+`{ "preset": "dagnam" }` is Dagnam's own look (its name, address, reds and logo; add your own `fonts.display`). The Dagnam name and logo are not covered by the Apache licence: do not ship them as yours.
 
 ## Install
 
@@ -37,7 +91,7 @@ import {
 } from "@dagnam/vis";
 
 brandBackground({ width: 1200, height: 630 }); // the og-default look, any size (SVG string)
-ogCard({ title: "Build AI Systems Visually", subtitle: "Dagnam.AI" }); // SVG in the site's fonts (Unbounded text, Moonhouse wordmark), wrapped with their metrics
+ogCard({ title: "Build AI Systems Visually", subtitle: "What we build" }); // SVG in the brand's fonts, wrapped with their metrics
 ogCard({
   title: "Building a reasoning model",
   excerpt: "Data, architecture and training on one GPU.",
@@ -60,15 +114,15 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 
 ### Root API (browser-safe)
 
-- **Brand**: `BRAND` (colours), `PALETTES` / `palette(name)` (`red`, `mono`, `stripes`, `ocean`, `ember`), `LOGO` (path data), `logoSvg`.
-- **Gradients**: `gradient(spec)` returns `{ css, svg, defs, fill }`: `css` is a declaration list (`background: …;`, plus `background-blend-mode` when needed), `svg` is body markup to pair with `defs`. `gradientSvg(spec, size?)` is a standalone `<svg>` document. `animatedGradientCss(spec, { kind: "rotate" | "shift" | "hue" })` returns `{ css, keyframes }` with a `prefers-reduced-motion` override; `FREEFORM_PALETTES` (a frozen object of the same four presets, `dawn`, `aurora`, `ember` and `brand`, each an array of `{ at, color, spread }` points), `freeformPalette(name)` (looks one up by name) and `freeformRandom({ count, palette, seed })` build freeform points; `BLENDS` lists the blend modes.
+- **Brand**: `defineBrand`, `readFont`, `NEUTRAL_BRAND`, `logoSvg`, `PALETTES` / `palette(name)` (`red`, `mono`, `stripes`, `ocean`, `ember`). Dagnam's own assets carry its name: `DAGNAM_BRAND`, `DAGNAM_TOKENS` (colours), `DAGNAM_LOGO`, `DAGNAM_LOGO_ICON_WEIGHT`.
+- **Gradients**: `gradient(spec)` returns `{ css, svg, defs, fill }`: `css` is a declaration list (`background: …;`, plus `background-blend-mode` when needed), `svg` is body markup to pair with `defs`. `gradientSvg(spec, size?)` is a standalone `<svg>` document. `animatedGradientCss(spec, { kind: "rotate" | "shift" | "hue" })` returns `{ css, keyframes }` with a `prefers-reduced-motion` override; `FREEFORM_PALETTES` (a frozen object of the same four presets, `dawn`, `aurora`, `ember` and `dagnam`, each an array of `{ at, color, spread }` points), `freeformPalette(name)` (looks one up by name) and `freeformRandom({ count, palette, seed })` build freeform points; `BLENDS` lists the blend modes.
   - Kinds: `linear`, `radial`, `conic` (all three take `repeat`, `reverse` and per-stop `opacity`), `mesh`, `aurora`, `banded`, `layers` (with `blend`), `freeform`, `glows` (elliptical glows sized and placed in percent of the box, fading to transparent at 70%, over a `base` colour; later glows paint over earlier ones, at most 64 of them; a radius is at least half a pixel in both outputs; in the CSS that is exact only when the box it is applied to has the spec's `size`) and `fluted` (reeded glass over any other spec). Any spec also takes `size`, `grain`, `overlay`, `seed` and `idPrefix`.
   - A stop is a colour string or `{ color, at?, opacity? }`.
 - **Patterns**: `pattern(spec)` returns `{ svg, defs, fill, cssBackground, tile }`. Kinds: `dots`, `grid`, `lines`, `stripes`, `dagMesh`, `contours`, `noise`.
 - **Covers**: `coverSpec(input)` returns a `glows` gradient spec and `coverLayers(input)` the same cover as `{ base, glows }`: one deterministic look per `family` (a topic; omit it and the `item` is its own family), nudged per `item`, with optional `index`/`count` for an ordered family and the editor choices `seed`, `palette`, `variation`, `hue`, `region` and `intensity` (`null` or omitted means derive as usual). `family: ""` and a `null` `index` or `count` throw a `VisError`, as does any non-finite number; an empty `seed` means no seed. The colours are the family's palette (`COVER_PALETTES`), or `palette`; pass `palette: "ember"` for the red covers of 0.2.0. `coverSpec` lists the echo first so the main glow paints on top. `gradient(coverSpec({ family, item, theme, variant })).css` is the background.
-- **Cover looks**: nineteen finished looks for the same cover input. `COVER_LOOK_INFO` lists them for a picker as `{ name, label, group }` and `COVER_LOOKS` holds the names:
-  - `soft`: `mesh`, `sun`, `reeded`, `orb`; `flow`: `blobs`, `paper`, `ribbons`; `shapes`: `pills`, `capsules`, `petals`, `fan`, `bars`; `3d`: `rings`, `tubes`; `classic`: `ember`, `aurora`, `contour`, `silk`, `halftone` (the glows of 0.2.0).
-  - `look` pins one. `null` or omitted picks a non-classic look from the `family`, each as likely, so a whole course shares a look.
+- **Cover looks**: twenty-three finished looks for the same cover input. `COVER_LOOK_INFO` lists them for a picker as `{ name, label, group }` and `COVER_LOOKS` holds the names:
+  - `soft`: `mesh`, `sun`, `reeded`, `orb`; `flow`: `blobs`, `paper`, `ribbons`; `shapes`: `pills`, `capsules`, `petals`, `fan`, `bars`; `3d`: `rings`, `tubes`; `network`: `graph` (a graph's flow, in crossing bands), `tensor` (a field of blocks), `layers` (a row of standing sheets), `attention` (arcs over a line of tokens); `classic`: `ember`, `aurora`, `contour`, `silk`, `halftone` (the glows of 0.2.0).
+  - `look` pins one. `null` or omitted picks one of the fourteen `soft`, `flow`, `shapes` and `3d` looks from the `family`, each as likely, so a whole course shares a look. The `network` and `classic` looks are drawn only when pinned: adding one never changes a cover that exists.
   - `palette` pins one of the thirteen `COVER_PALETTES` (`{ name, label, colors }`, six colours each: `prism`, `lagoon`, `sunset`, `orchard`, `candy`, `cobalt`, `rose`, `reef`, `aurora`, `citrus`, `grape`, `glacier`, `ember`). `null` or omitted picks one from the `family`; a pinned classic look defaults to `ember`, which draws it exactly as 0.2.0 did.
   - `hue` (-180..180 degrees) turns the palette and `intensity` scales its colour.
   - **A series**: give related items the same `family`. They share the look, the palette and the layout, and `variation` (0..1, default 0.35) says how far each one moves away in composition and colour: 0 is nearly one picture (never quite the same one), 1 is clearly different and still related. For an ordered series give each item its `index` and the `count`: the index spreads them and the `item` moves each a little off that place, so lesson 1 of two chapters in one `family` is not one picture. Without an order the `item` alone places it. `seed` reshuffles one item and leaves the family alone.
@@ -88,20 +142,56 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
     field_preset === undefined ? undefined : parseFieldPreset(field_preset);
   ```
 
-- **Scenes**: `brandBackground(opts)` (and `brandBackgroundLayers` for composition), `ogCard(opts)` (`title`, `subtitle`, `eyebrow`, `footer`, `theme`, `background`; or `title`, `excerpt` and `cover` for the social card), `ribbon(opts)` (SVG) and `ribbonCurves(opts)` (the pure curve geometry). The light theme of the brand card is white with near-black text and the deep mark red (`BRAND.mark`) for the logo, eyebrow, rule and `.AI`: crisp hairline curves and a tight glow at the right edge, no pink wash and no vignette; any `background` option overrides these defaults.
+- **Scenes**: `brandBackground(opts)` (and `brandBackgroundLayers` for composition), `ogCard(opts)` (`title`, `subtitle`, `eyebrow`, `footer`, `theme`, `background`; or `title`, `excerpt` and `cover` for the social card), `ribbon(opts)` (SVG) and `ribbonCurves(opts)` (the pure curve geometry). The light theme of the brand card is white with near-black text and the brand's light-ground accent (with the Dagnam preset, the deep red of `DAGNAM_TOKENS.mark`) for the logo, eyebrow, rule and suffix: crisp hairline curves and a tight glow at the right edge, no pink wash and no vignette; any `background` option overrides these defaults.
+- **Splash screens**: `splashHtml({ name, palette?, fontUrl? })` returns the boot screen of a web app as one block for its `index.html`; `splashSvg({ name, theme, width, height, palette? })` draws the same picture at rest. See [Splash screens](#splash-screens).
 - **Text and core helpers**: `measureText`, `wrapText`, `FONT_FAMILY`, `createRng`, `fmt`, colour helpers (`parseColor`, `toHex`, `toCss`, `mix`, `ramp`, `withAlpha`, `toVec3`), `VisError`. `measureText` and `wrapText` take at most 10,000 characters of text and `wrapText` returns at most 100 lines. The SVG builder, the validators, the stop pipeline, the geometry helpers and the font metrics are internal and not exported.
 
 ### Social card
 
-`ogCard({ title, excerpt?, cover })` draws the per-post `og:image`: 1200×630, the cover's art as the background, the title large, the excerpt under it and a Dagnam.AI bar at the bottom. Pass `coverSpec({ theme: "dark", variant: "banner", ... })` as `cover` (any gradient spec works; it is drawn at the card's size, and the card's `seed` and `idPrefix` replace the spec's, see below).
+`ogCard({ title, excerpt?, cover })` draws the per-post `og:image`: 1200×630, the cover's art as the background, the title large, the excerpt under it and the brand's bar at the bottom. Pass `coverSpec({ theme: "dark", variant: "banner", ... })` as `cover` (any gradient spec works; it is drawn at the card's size, and the card's `seed` and `idPrefix` replace the spec's, see below).
 
-- Title: uppercase, Moonhouse, the largest of 92, 84, 76, 68, 60 and 52 px that fits three lines in 1040 px; at 52 px a longer title ends its third line in `...`. Typographic punctuation (curly quotes, dashes, `…`) becomes its ASCII stand-in, because Moonhouse has no such glyphs and the renderer would draw the whole line in another face.
-- Excerpt (optional, omitted when blank): Unbounded 400, 30 px, at most two lines, ending in `…`; white at 72% opacity.
-- Bar: a 1 px rule 104 px from the bottom, the `DAGNAM.AI` wordmark (the `.AI` in `#ef4444`) and `dagnam.ai/blog` right-aligned.
+- Title: in the brand's display face, the largest of 92, 84, 76, 68, 60 and 52 px (for a face whose capitals are 0.548 em; taller faces are set smaller) that fits three lines in 1040 px; at 52 px a longer title ends its third line in `...`. Typographic punctuation a face may lack (curly quotes, dashes, `…`) becomes its ASCII stand-in; a title with another character the face lacks is set in the text face.
+- Excerpt (optional, omitted when blank): the text face, 30 px, at most two lines, ending in `…`; white at 72% opacity.
+- Bar: a 1 px rule 104 px from the bottom, the brand's wordmark (its suffix in the accent) and its address right-aligned, each only if it has one.
 - Passing `cover` selects this layout: `subtitle`, `eyebrow`, `footer` and `background` throw a `VisError` naming the option, as does a `theme` other than `"dark"`, a `width` other than 1200 or a `height` other than 630. `excerpt` without `cover` throws too. Without `cover`, `ogCard` is the brand card, unchanged.
-- Lines are wrapped by the fonts' advance widths (generated tables in `src/brand/`, no canvas, no font parsing at run time), so the same title wraps the same way in a browser and in Node. `renderPng` draws the card in the bundled fonts.
-- **The SVG names its fonts (`moonhouse` and `Unbounded`) but does not embed them.** Rasterise it with `renderPng`, or, to draw it in a browser, make both faces available under exactly those family names (an SVG shown through `<img>` or drawn onto a canvas cannot use the page's fonts: register them inside the SVG, for instance as `data:` URIs in an `@font-face`). A face under another name (the app's `Unbounded Variable`, say) is not used.
+- Lines are wrapped by the fonts' advance widths (generated tables for the bundled fonts, read at run time from yours), so the same title wraps the same way in a browser and in Node. `renderPng` draws the card in the bundled fonts.
+- **The SVG names its fonts but does not embed them.** Rasterise it with `renderPng`, or, to draw it in a browser, make both faces available under exactly those family names (an SVG shown through `<img>` or drawn onto a canvas cannot use the page's fonts: register them inside the SVG, for instance as `data:` URIs in an `@font-face`). A face under another name (the app's `Unbounded Variable`, say) is not used.
 - `seed` and `idPrefix` are the card's own: the card's `seed` (default 1) overrides a `seed` inside the `cover` spec, and its `idPrefix` any `idPrefix` there. This changes nothing for `coverSpec` (the `glows` kind uses no random numbers), but a seeded kind or `grain` in a hand-written `cover` takes the card's seed, so pass the seed you want to `ogCard`.
+
+### Share cards
+
+`shareCard({ title, subtitle?, kind?, layout?, theme?, cover?, idPrefix? })` draws the `og:image` of any public page: 1200x630, one SVG under 50 KB, a large title and the page's art.
+
+- `kind` is the kind of page. `SHARE_KINDS` holds the built-in ones (`home`, `pricing`, `docs`, `blog`, `course`, `lesson`, `model`, `design`, `about`, `changelog`, `roadmap`): each is a `label` (a word that `node` and `poster` show) and the cover choices it pins. **A new kind is data**: pass `{ label: "Glossary", look: "tensor", palette: "grape" }` in place of a name.
+- `cover` is the page's own cover (`{ item, family, index, count, look, palette, ... }`, as in `coverSvg`; `item` defaults to the title). It wins over the kind. In `fade` the card shows exactly the picture `coverSvg` draws from the same data with `variant: "card"`, so the page and its card match.
+- `layout` is one of `SHARE_LAYOUTS`: `fade` (default: the cover fills the card and fades into the page's colour towards the lower left, where the title, subtitle and mark stand on it with a soft shadow, as on a course's cover; it shows no `label`), `node` (the title is a node of a graph and its bands leave for the right edge) or `poster` (one flat colour of the palette, the same in both themes, and one very large title, no subtitle).
+- Titles are set in the brand's display face at the largest size that fits, 136 px down to 58, in up to four lines; a longer one is cut at a whole word and ends in `...`. A title with a character the display face lacks is set in the text face as written, and a script that neither covers falls back to Inter. Text is at 4.5:1 or more against what is behind it, the shadow not counted; a test measures it on every look in both themes, and on backgrounds of your own (a pale `dark` one is darkened in `fade`, where the picture shows through it, and a dark `light` one lightened). In `fade`, a `foreground` of yours that would not read there gives way to white or black (in the title, or in the wordmark), and the suffix colour is lightened or darkened until it does.
+- The fonts are named, not embedded, as in the social card above: rasterise with `renderPng`.
+
+`dag-vis set` draws a whole set from one file, see [CLI](#cli).
+
+### Splash screens
+
+A splash masks the blank page while an app's bundle loads. All work with any logo (without one, the initial of the name; without either, a ring). `attention` spells the name, so it needs a `name` of two characters or more (or a name and a suffix) and says so with a `VisError`; the other five also work with no brand at all. `SPLASH_NAMES` lists six:
+
+| name          | what it shows                                                                           |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `signal`      | the mark, with packets of colour running through it                                     |
+| `layers`      | a model as its layers, wide, narrow and wide again, each lifting in turn                |
+| `graph`       | a network across the whole screen, activity passing from layer to layer behind the name |
+| `bands`       | the mark as a poster, echoed outwards in bands of colour                                |
+| `activations` | the mark as a feature map of coloured cells that fire in turn                           |
+| `attention`   | the name as tokens, joined by arcs of attention                                         |
+
+- `splashHtml` returns a `<style>` and a `#app-splash` element, 3 to 8 KB in all. It needs no script and makes no request but the display font, only if you give `fontUrl`, which the page should preload.
+- It is dark under `html.dark`, and when the system is dark and `<html>` has no `light` class, as its launch images are. A site that lets its visitors pick must add `light` for that choice, not only remove `dark`. It styles `<html>` only while the splash is in the page.
+- The picture is whole on the first frame and the movement starts from it, so it follows a launch image without a jump in the drawing. Only `transform` and `opacity` of whole layers move, which browsers can do off the main thread while the app boots. Under `prefers-reduced-motion` it stands still.
+- To take it away add the class `is-hidden` (a 0.4 s fade, during which clicks already reach the app), then remove the element. If the app never starts it hides itself after 12 s.
+- **Content-Security-Policy**: the block has one `<style>` element and no `style` attribute or script. Under a `style-src` without `'unsafe-inline'`, pass `nonce` (the page's nonce, new for every response) or list the block's `sha256-` hash. A blocked block shows nothing at all. The wordmark's font needs `font-src` for `fontUrl`.
+- `palette` is `stripes` (the brand's four colours, the default) or the name of one of the `COVER_PALETTES`.
+- **Launch images**: an installed web app on iOS shows an image before any HTML. `splashFiles({ outDir, name, palette?, fontUrl?, href? })` in the Node API (or `dag-vis splash`) writes `splash.html`, `launch-links.html` (the tags for the `<head>`) and the images, 62 PNGs: 13 iPhone screens in portrait, the open iPhone Duo and 8 iPad screens both ways up, each light and dark. `LAUNCH_SCREENS` lists the screens with their devices, as given by the simulator profiles of Xcode 27.3. iOS uses an image only when its size matches the screen exactly, so a new device needs a new line there.
+- `launch-links.html` is about 15 KB (1 KB compressed), and the 62 images together are 3 to 19 MB depending on the splash; a device downloads only the ones that match it.
+- `splashSheetSvg({ palette? })` (or `dag-vis splash-sheet`) draws every splash on a desktop and a phone in both themes.
 
 ### API conventions
 
@@ -124,8 +214,8 @@ await appIcon({ outDir: "build/icons" }); // macOS app icon: app-icon.svg, app-i
 await appIcon({ outDir: "build/store", preset: "store", sizes: [120, 512] }); // full-bleed opaque square for uploads
 ```
 
-- `renderPng(svg, { width?, background?, fontFiles? })` resolves to a PNG `Buffer`. Text is drawn with the bundled fonts only (Inter, Unbounded 400/500/700, Moonhouse; no system fonts), so output does not depend on the machine's fonts.
-- `favicons({ outDir, background?, color?, name?, shortName? })` writes the files listed in `FAVICON_FILES` and resolves to their paths. Every icon draws the mark in `BRAND.mark` (the dark theme's deep red, `oklch(52.768% 0.21534 29.097)`) at `LOGO_ICON_WEIGHT` (an extra 48-unit round stroke, so the strands survive at 16 px); the plain `LOGO` and `logoSvg()` are unchanged. `site.webmanifest` has `id`, `start_url` and `scope` `"/"` and root-absolute icon `src` values (`/icon-192.png`), so serve the set from the site root and link it with `<link rel="manifest" href="/site.webmanifest">`.
+- `renderPng(svg, { width?, background?, fontFiles? })` resolves to a PNG `Buffer`. Text is drawn with the bundled fonts only (Inter, Unbounded 400/500/700; no system fonts) and the `fontFiles` you pass, so output does not depend on the machine's fonts.
+- `favicons({ outDir, brand?, background?, color?, name?, shortName? })` writes the files listed in `FAVICON_FILES` and resolves to their paths. Every icon draws the brand's mark in its `mark` colour, at the logo's `iconWeight` (an extra round stroke so thin parts survive at 16 px). `site.webmanifest` has `id`, `start_url` and `scope` `"/"` and root-absolute icon `src` values (`/icon-192.png`), so serve the set from the site root and link it with `<link rel="manifest" href="/site.webmanifest">`.
 - `appIcon({ outDir, background?, color?, preset?, shape?, cornerRadius?, margin?, markScale?, flat?, opaque?, sizes? })` writes the SVG master (`app-icon.svg`, `appIconSvg()` in the root entry, on a 1024 unit canvas), its PNGs (`app-icon-<n>.png`, `sizes` as whole pixels 16..1024, default 16, 32, 64, 128, 256, 512 and 1024) and `app-icon.icns`, which is written only for the `macos` look (the default preset) and only when the sizes include all seven of the default ones (other sizes stay extra PNGs; `sizes` takes at most 16 entries). The default call writes `APP_ICON_FILES`; `appIconFiles({ sizes?, preset? })` lists the files for other sizes and presets (a `store`, `maskable` or `round` icon never gets an `.icns`). `appIcon` does not take `size`: the master is always 1024 units. With no options the icon is the macOS dock icon: an 824 px superellipse plate on a transparent canvas (Apple's icon grid, 100 units of margin) with a faint sheen and hairline. Surfaces that apply their own mask want something else, so the look is controlled by a `preset` (`APP_ICON_PRESETS`) and the options below, which override it. `icnsFromPngs(pngs)` packs square PNGs into an `.icns` with no dependency (chunk types `icp4 icp5 ic07 ic08 ic09 ic10 ic11 ic12 ic13 ic14`: `iconutil` writes ic07 to ic14 and reads icp4 and icp5).
 
   | preset     | plate              | margin | mark (of plate) | flat | opaque | for                                                |
@@ -137,6 +227,8 @@ await appIcon({ outDir: "build/store", preset: "store", sizes: [120, 512] }); //
 
   `shape` is `"squircle"`, `"rounded"`, `"circle"` or `"square"`. `cornerRadius` (0..0.5 of the plate side, default 0.22) belongs to `"rounded"` only: any other shape throws instead of ignoring it. `margin` is the transparent border on each side as a fraction of the canvas (0..0.4; 0 puts the plate on the canvas edge). `markScale` is the mark's box as a fraction of the plate side (0.2..0.9). `flat` drops the sheen and the hairline. `opaque` declares that no pixel is transparent and needs `shape: "square"`, `margin: 0` and an opaque `background`; an explicit `opaque: true` with another shape or margin throws. A preset's own `opaque` is not an error when you override it: it just stops applying, so `{ preset: "store", shape: "circle" }` is a plain circle and `{ preset: "store", margin: 0.05 }` an inset square. The plate colour already fills the canvas when it applies. A `maskable` mark is a 0.5 box, so its corners sit 0.354 of the canvas from the centre, inside the 0.4 radius of the safe zone.
 
+- `splashFiles(opts)`, `launchImages()`, `launchLinks(href?)`, `LAUNCH_SCREENS` and `splashSheetSvg(opts?)`: see [Splash screens](#splash-screens).
+
 - `icoFromPngs(pngs)` packs PNG buffers into an `.ico`; `FONT_FILES` lists the bundled font paths; `run(argv, io)` is the CLI entry (it never calls `process.exit`).
 
 ### Security
@@ -145,10 +237,10 @@ await appIcon({ outDir: "build/store", preset: "store", sizes: [120, 512] }); //
 
 ## Theme tokens
 
-`@dagnam/vis/tokens.json` is the Dagnam.AI web theme as data, for tools that generate CSS or a native theme from it:
+`@dagnam/vis/dagnam-tokens.json` is the Dagnam.AI web theme as data, for tools that generate CSS or a native theme from it:
 
 ```ts
-import tokens from "@dagnam/vis/tokens.json" with { type: "json" };
+import tokens from "@dagnam/vis/dagnam-tokens.json" with { type: "json" };
 
 tokens.light.primary; // the value of --primary in the light theme
 tokens.dark.primary; // and under `.dark`
@@ -259,7 +351,7 @@ const mp4 = await exportCanvas(handle, { format: "mp4", fps: 30, duration: 6 });
 
 - **Root** (`@dagnam/vis`, no DOM types): `renderField(spec, { width, height, t?, loop? })`, `fieldPresets`, `flowPresets`, `FLOW_PRESET_NAMES`, `FLOW_SHAPES`, `fieldPresetCatalog` (every preset as `{ name, label, kind }`, deep-frozen, in `fieldPresets` order; type `FieldPresetInfo`), `randomFlow({ seed?, mood? })`, the `*FieldSpec` types and `FieldPresetName` (the keys of `fieldPresets`, so `fieldPresets[name]` needs no `undefined` check). A frame is at most 16384 px a side and 2^25 pixels, and `|t|` is at most 1,000,000 s. A bad spec or option throws a `VisError` naming the parameter.
 - **`./animate`**: `createField(canvas, spec, options?)` returns an `EffectHandle` (`start`, `stop`, `update`, `renderAt`, `destroy`) on the shared WebGL2 runtime. The options are the common ones; there is no `seed` or `colors` option because both live in the spec. A field never changes its spec live: `update({ spec })` throws unless the spec is equal, so `destroy()` and create a new one.
-- **Presets**, in `fieldPresets` order: `violet-dusk`, `lunar`, `lagoon`, `bronze`, `sunset-ring`, `citrus-mist`, `orchid`, `lilac-wave`, `forest-glow`, `rose`, `emerald`, `glacier`, `rainbow-band`, `cobalt`, `crimson`, `pine`, `brand` (these 17 are `flowPresets`), then `fluid-dawn` and `fluted-ember`. They are frozen. `randomFlow({ seed, mood })` makes a new flow spec; `mood` is `dark` (the default), `light` or `vivid`, a tendency in the colours it picks rather than a guarantee about what the screen shows.
+- **Presets**, in `fieldPresets` order: `violet-dusk`, `lunar`, `lagoon`, `bronze`, `sunset-ring`, `citrus-mist`, `orchid`, `lilac-wave`, `forest-glow`, `rose`, `emerald`, `glacier`, `rainbow-band`, `cobalt`, `crimson`, `pine`, `dagnam` (these 17 are `flowPresets`), then `fluid-dawn` and `fluted-ember`. They are frozen. `randomFlow({ seed, mood })` makes a new flow spec; `mood` is `dark` (the default), `light` or `vivid`, a tendency in the colours it picks rather than a guarantee about what the screen shows.
 - **Loops**: `loop: T` samples the noise on a circle, so on the CPU the frame at `t` and at `t + T` are byte-identical. On the GPU the frames agree to the tolerance below. A loop above about 40,000 s leaves the range where that tolerance holds.
 - **CPU and GPU agree to within a few 1/255, not exactly.** A shader works in float32 where the reference uses float64, so the pictures differ in the last bits. A Playwright test (`npm run test:e2e`) draws every preset in headless Chromium on SwiftShader (a software rasteriser) and compares 64 sample points per preset with `renderField`: every channel is within 2/255 (the broader replay behind it measured at most 1/255 over 1270 frames). By kind, `fluid` agreed to 0.0078/255 and `fluted` to 0.56/255 at the extremes tried. Extreme settings (nested warps at scale 10 and strength 3) can reach about 4/255. The shaders avoid the built-in `sin` and `cos`, but `pow`, `exp` and the other built-ins are the driver's. **Nothing has been verified on a real GPU, in Safari or in Firefox**; the 2/255 figure is a result for that one browser and rasteriser, not a guarantee.
 
@@ -385,9 +477,38 @@ npx dag-vis export lunar --out lunar.png --size og
 npx dag-vis export fluted-ember --out ember.mp4 --w 1920 --h 1080 --fps 30 --duration 6 --loop
 npx dag-vis export ./my-field.json --out seq --format png-seq
 npx dag-vis sheet --out sheet.png                     # every preset in one contact sheet
+npx dag-vis set --spec demo/brand-set.json --out out  # share cards and covers from one file, and their contact sheet
+npx dag-vis splash --name signal --out public/splash  # boot screen, launch images and their tags
+npx dag-vis splash-sheet --out splashes.png           # every splash, desktop and phone, light and dark
 ```
 
 A spec is a JSON object in a file of at most 1 MiB, for example `{ "kind": "linear", "angle": 90, "stops": ["#ef4444", "#10abba"] }` for `gradient` and `{ "kind": "dots", "spacing": 24 }` for `pattern`. Numbers are plain decimals (`600`, `0.5`). Options take `--name value` or `--name=value`. `dag-vis --help` (or `-h`, anywhere among the arguments) prints every option.
+
+`set` draws every share card and cover that a JSON file lists, and `contact-sheet.png` of them all, into the folder `--out` (`--format svg` writes the markup instead):
+
+```json
+{
+  "layout": "fade",
+  "theme": "dark",
+  "kinds": {
+    "glossary": { "label": "Glossary", "look": "tensor", "palette": "grape" }
+  },
+  "cards": [
+    { "name": "home", "kind": "home", "title": "Build AI Systems Visually" },
+    {
+      "name": "attention",
+      "kind": "glossary",
+      "title": "Attention",
+      "subtitle": "Who looks at whom."
+    }
+  ],
+  "covers": [
+    { "name": "course", "look": "tensor", "palette": "lagoon", "count": 4 }
+  ]
+}
+```
+
+A card takes the options of `shareCard` and a `name`; `layout` and `theme` at the top are the defaults, and `kinds` adds kinds of page or replaces a built-in one. A cover takes the cover choices, `count` (a family of that many), `themes` (default `["light", "dark"]`), `variant` (`card`, 800x450, by default, or `banner`, 1600x512) and `size`. Files are `card-<name>.png` and `cover-<name>[-n]-<theme>.png`; a name is lowercase letters, digits and `-`. A set holds at most 100 pictures, and nothing is written unless the whole file is valid. `demo/brand-set.json` is a full example.
 
 For `og`, `background`, `gradient` and `pattern`, `--out` must end in `.svg` or `.png` (any case). `.png` is rasterised with the bundled fonts (it needs `@resvg/resvg-js`) and `.svg` is written as is; anything else (`card.jpg`, `.webp`, no extension, a trailing dot, `-`) exits `1` with `dag-vis: --out must end in .svg or .png, got "card.jpg"` and writes nothing. `favicons --out` and `app-icon --out` are directories and have no extension rule. `app-icon` also takes `--preset`, `--shape`, `--corner-radius`, `--margin`, `--mark-scale`, `--flat`, `--opaque` and `--sizes 120,512` (see the Node API for what they mean). Those commands and `sheet` write files atomically (a temp file renamed over the target, so an existing file is replaced even if read-only and the new one gets the default mode) and create missing parent directories. Exit status is `0` on success and `1` with a single `dag-vis: …` line on stderr for any invalid option or spec.
 
@@ -434,13 +555,12 @@ Options and gradient specs are validated at the boundary, including ones that co
 - `aurora`'s CSS and SVG forms agree to within a few percent (worst channel error about 4% measured), not exactly.
 - `fluted` refraction is SVG-only: the CSS form ignores `refraction`, so the two agree exactly only at `refraction: 0`. `grain` is SVG-only too, and CSS ignores `overlay.opacity`.
 - `ribbon` with a custom `path` joins its points with straight segments and does not mitre: at a sharp corner the family of lines fans out on the outside and overlaps on the inside.
-- Inter has no CJK or emoji glyphs. They draw as missing-glyph boxes in PNGs unless you pass `fontFiles` that cover them and name that family in the SVG; `measureText` only estimates their width.
-- Text is wrapped with Inter's advance widths and no kerning, so a line can render a few percent narrower or wider than measured. The social card does the same with Moonhouse's and Unbounded's widths (both fonts carry kerning, which resvg and browsers apply): a title or excerpt line can render about 1% narrower or wider than measured. A single word wider than 1040 px stays on its own line and overflows the card even at 52 px, as the app's canvas card did.
-- Moonhouse lacks 22 Latin-1 symbols (`§ © ® ± ² ³ ¶ · ¼ ½ ¾ Ð Þ` and a few more) and, besides the punctuation the social card replaces, all non-Latin scripts and emoji. A title line containing one is drawn entirely in the fallback face (Inter), and measured with Moonhouse's `.notdef` width, so it can wrap a little early. Unbounded (the excerpt) lacks only `µ` in the measured range.
+- The bundled fonts have Latin, Greek and Cyrillic, but no CJK, Arabic or emoji. `renderPng` (and so the CLI, `favicons`, `appIcon` and `set`) refuses text no loaded font has with a `VisError` that names the characters: give the brand `fonts.display` or `fonts.text` that have them, or pass `fontFiles`. SVG in a browser falls back to the system's fonts; `measureText` only estimates such widths.
+- Text is wrapped with Inter's advance widths and no kerning, so a line can render a few percent narrower or wider than measured. The social card does the same with the brand faces' widths (kerning, which resvg and browsers apply, is not counted): a title or excerpt line can render about 1% narrower or wider than measured. A single word wider than 1040 px stays on its own line and overflows the card even at 52 px, as the app's canvas card did.
 - Gradient overlay images must be raster `data:` URIs (`data:image/png`, `jpeg`, `gif` or `webp`) to rasterise (see Security); a URL, a path or an `image/svg+xml` data URI works in the CSS and SVG output only.
 - `pattern(...).cssBackground` repeats seamlessly only for `dots`, `grid`, `stripes` and `lines` at multiples of 90 degrees, with the default sample size; see the `PatternResult` doc comment in [`src/pattern/types.ts`](https://github.com/Dagnam-AI/dag-vis/blob/main/src/pattern/types.ts) for the rest.
 - Colours are parsed as hex, `rgb()`/`rgba()` and `oklch()` only: no CSS Color 4 `none`, no `turn`/`rad`/`grad` hue units, no `calc()`, no named colours.
-- `brandBackground` reconstructs the production og-default look from parameters (deep red `BRAND.accent.dark`, a crisp outline with a faint glow, the glow pooled at the right edge); it is not a pixel match, and its defaults may be retuned after design review.
+- `brandBackground` reconstructs the production og-default look from parameters (deep red `DAGNAM_TOKENS.accent.dark`, a crisp outline with a faint glow, the glow pooled at the right edge); it is not a pixel match, and its defaults may be retuned after design review.
 
 ## Layering
 
@@ -481,12 +601,12 @@ Only plain `vis/vX.Y.Z` tags are supported: a prerelease suffix (`vis/v0.2.0-rc.
 
 - **Inter 4.1** (`Inter-Regular.ttf`, `Inter-Bold.ttf`): SIL Open Font License 1.1, [`OFL.txt`](src/node/fonts/OFL.txt).
 - **Unbounded** (`Unbounded-Regular.ttf`, `Unbounded-Medium.ttf`, `Unbounded-Bold.ttf`: static wght 400, 500 and 700 instances of the variable font, upstream commit and recipe in [`UNBOUNDED-SOURCE.txt`](src/node/fonts/UNBOUNDED-SOURCE.txt), so SVG text can use `font-family="Unbounded"` with `font-weight` 400, 500 or 700): SIL Open Font License 1.1, [`OFL-Unbounded.txt`](src/node/fonts/OFL-Unbounded.txt).
-- **Moonhouse** (`moonhouse/moonhouse.ttf`, Copyright (c) 2013 by NimaVisual, licensor Andres Moreno W. / NimaVisual), byte for byte as received. Its embedded licence forbids modification and redistribution without written permission. It is bundled unmodified, on the package owner's confirmation (recorded 2026-10-25) that Dagnam has NimaVisual's permission; the grant itself is not kept in this repository. Removing it is one directory (`src/node/fonts/moonhouse/`) and one entry in `FONT_FILES` (`src/node/render-png.ts`); the licence text is in [`LICENSE-NOTE.txt`](src/node/fonts/moonhouse/LICENSE-NOTE.txt).
+  A display face of your own is named in `brand.json` and read from where you keep it; none is copied into the package.
 
-The advance tables behind the social card's wrapping (`src/brand/moonhouse-metrics.ts`, `src/brand/unbounded-metrics.ts`) are generated from these files by `node scripts/gen-font-metrics.mjs` (`--check` fails when they are stale; a test runs it).
+The advance tables behind the social card's wrapping (`src/brand/unbounded-metrics.ts`) are generated from these files by `node scripts/gen-font-metrics.mjs` (`--check` fails when they are stale; a test runs it).
 
-Tables for the 500 and 700 faces (`src/brand/unbounded-500-metrics.ts`, `src/brand/unbounded-700-metrics.ts`) are generated the same way, for wrapping text set in those weights. No built-in layout uses them yet (the social card is set in Unbounded 400), and they are not exported from the package.
+Tables for the 500 and 700 faces (`src/brand/unbounded-500-metrics.ts`, `src/brand/unbounded-700-metrics.ts`) are generated the same way, for wrapping text set in those weights. The default display face is Unbounded 700, so titles and wordmarks without a display font of your own are wrapped with the 700 table. The tables are not exported from the package.
 
 ## Licence
 
-Apache-2.0, see [LICENSE](LICENSE). The bundled fonts have their own licences, see Fonts above and [NOTICE](NOTICE): Inter 4.1 and Unbounded under the SIL Open Font License 1.1, Moonhouse under its own terms, bundled on the package owner's confirmation (recorded 2026-10-25) that Dagnam has NimaVisual's permission (see Fonts above).
+Apache-2.0, see [LICENSE](LICENSE). The licence covers the code; it does not license the Dagnam name or logo, which remain Dagnam's marks (they ship as the `dagnam` preset so Dagnam's own pictures can be drawn). The bundled fonts, Inter 4.1 and Unbounded, are under the SIL Open Font License 1.1, see [NOTICE](NOTICE). To help, see [CONTRIBUTING.md](CONTRIBUTING.md).

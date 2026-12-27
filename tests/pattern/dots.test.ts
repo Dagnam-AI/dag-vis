@@ -9,7 +9,7 @@ describe("dots", () => {
   it("draws one dot per tile at the default radius (12% of spacing)", () => {
     const p = pattern({ kind: "dots", spacing: 20 });
     expect(p.defs).toContain(
-      '<circle cx="10" cy="10" r="2.4" fill="#ef4444"/>',
+      '<circle cx="10" cy="10" r="2.4" fill="#3b63d8"/>',
     );
     expect(pattern({ kind: "dots", spacing: 20, radius: 5 }).defs).toContain(
       'r="5"',
@@ -29,7 +29,7 @@ describe("dots", () => {
     expect(area / 6).toBeLessThan(Math.PI * 2.4 ** 2 * 1.05);
     for (const cx of [10, 30, 50]) {
       for (const cy of [10, 30]) {
-        expect(pixelAt(r, cx, cy)).toEqual([239, 68, 68, 255]);
+        expect(pixelAt(r, cx, cy)).toEqual([59, 99, 216, 255]);
         expect(pixelAt(r, cx - 10, cy - 10)[3]).toBe(0);
       }
     }

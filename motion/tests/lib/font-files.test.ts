@@ -35,13 +35,13 @@ describe("BRAND_FONTS", () => {
         "fonts/Unbounded-Medium.ttf",
       ],
       ["Unbounded", "700", "Unbounded-Bold.ttf", "fonts/Unbounded-Bold.ttf"],
-      ["moonhouse", "400", "moonhouse/moonhouse.ttf", "fonts/moonhouse.ttf"],
+      ["moonhouse", "400", undefined, "fonts/moonhouse.ttf"],
     ]);
   });
 
   it("copies every face flat into public/fonts, whatever folder it sits in", () => {
     for (const f of BRAND_FONTS)
-      expect(f.file).toBe(`fonts/${f.from.split("/").at(-1)!}`);
+      if (f.from !== undefined) expect(f.file).toBe(`fonts/${f.from}`);
   });
 
   it("names the library's own font folder, and the gitignored public/fonts as the destination", () => {
@@ -51,6 +51,7 @@ describe("BRAND_FONTS", () => {
 
   it("only lists files the library ships (a library rename fails here, not in a render)", () => {
     for (const f of BRAND_FONTS)
-      expect(existsSync(`${LIBRARY_FONTS}${f.from}`), f.from).toBe(true);
+      if (f.from !== undefined)
+        expect(existsSync(`${LIBRARY_FONTS}${f.from}`), f.from).toBe(true);
   });
 });

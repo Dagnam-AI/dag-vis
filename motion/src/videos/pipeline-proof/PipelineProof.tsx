@@ -1,4 +1,4 @@
-import { BRAND } from "@dagnam/vis";
+import { DAGNAM_TOKENS } from "@dagnam/vis";
 import { createRibbon } from "@dagnam/vis/animate";
 import { useCallback } from "react";
 import {
@@ -25,7 +25,11 @@ export const PipelineProof: React.FC<{ seed: number }> = ({ seed }) => {
         lines: 160,
         twist: 2,
         amplitude: 0.14,
-        colors: [BRAND.red, BRAND.stripes[3], BRAND.stripes[2]],
+        colors: [
+          DAGNAM_TOKENS.red,
+          DAGNAM_TOKENS.stripes[3],
+          DAGNAM_TOKENS.stripes[2],
+        ],
         loop: { duration: TIMING.duration },
         maxDpr: 16,
       }),

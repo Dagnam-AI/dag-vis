@@ -20,9 +20,13 @@ export type { Rgba, Rng, Size } from "./core/index.js";
 
 // brand
 export {
-  BRAND,
-  LOGO,
-  LOGO_ICON_WEIGHT,
+  DAGNAM_TOKENS,
+  DAGNAM_LOGO,
+  DAGNAM_LOGO_ICON_WEIGHT,
+  DAGNAM_BRAND,
+  NEUTRAL_BRAND,
+  defineBrand,
+  readFont,
   PALETTES,
   APP_ICON_PRESETS,
   APP_ICON_SHAPES,
@@ -37,6 +41,13 @@ export type {
   AppIconShape,
   AppIconSvgOptions,
   LogoSvgOptions,
+  Brand,
+  BrandFonts,
+  BrandSpec,
+  Face,
+  FontInfo,
+  FontMetrics,
+  Logo,
   PaletteName,
 } from "./brand/index.js";
 
@@ -91,6 +102,8 @@ export type {
 // scene
 export {
   FONT_FAMILY,
+  SHARE_KINDS,
+  SHARE_LAYOUTS,
   brandBackground,
   brandBackgroundLayers,
   COVER_LOOKS,
@@ -108,11 +121,16 @@ export {
   parseCoverInput,
   ribbon,
   ribbonCurves,
+  shareCard,
+  SPLASH_NAMES,
+  splashHtml,
+  splashSvg,
   wrapText,
 } from "./scene/index.js";
 export type {
   BrandBackgroundOptions,
   CoverArt,
+  CoverBrandOptions,
   CoverChoices,
   CoverGlow,
   CoverInput,
@@ -132,6 +150,16 @@ export type {
   OgCardOptions,
   RibbonOptions,
   RibbonSvgOptions,
+  ShareCardOptions,
+  ShareCover,
+  ShareKind,
+  ShareKindName,
+  ShareLayout,
+  SplashHtmlOptions,
+  SplashName,
+  SplashOptions,
+  SplashStillOptions,
+  SplashTheme,
   Weight,
 } from "./scene/index.js";
 

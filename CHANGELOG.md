@@ -5,7 +5,43 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/). A release is the tag
 `vis/vX.Y.Z` on `main`; `package.json` is the single source of the version.
 
-## [Unreleased]
+## [1.0.0] - Unreleased
+
+The package draws any brand. Dagnam's is now a preset you ask for.
+
+### Breaking changes, and how to get the old look
+
+- **The default brand is neutral.** `shareCard`, `ogCard`, covers, splashes, `brandBackground`, `logoSvg`, `appIconSvg`, `favicons` and `appIcon` draw no Dagnam name, address, logo or red unless asked. Old look: pass `brand: { preset: "dagnam" }` (or `--brand` with a file holding it).
+- **Moonhouse is no longer in the package**, neither the font nor its metrics table. The Dagnam preset is set in the bundled Unbounded until you name your own copy: `{ "preset": "dagnam", "fonts": { "display": "moonhouse.ttf" } }` with `loadBrand`, or `defineBrand({ preset: "dagnam" }, { display: { ...readFont(bytes), file } })`. With it, the pictures match what 0.3.0 and the unreleased work before this drew. In a browser, without the font's bytes, share and social cards cannot be laid out as before.
+- `renderPng` no longer bundles Moonhouse: pass `fontFiles: brand.fontFiles`.
+- `logoSvg()` draws the neutral ring in the neutral blue.
+- What is Dagnam's says so: `BRAND` is now `DAGNAM_TOKENS`, `LOGO` is `DAGNAM_LOGO`, `LOGO_ICON_WEIGHT` is `DAGNAM_LOGO_ICON_WEIGHT` (values unchanged), `@dagnam/vis/tokens.json` is `@dagnam/vis/dagnam-tokens.json`, `freeformPalette("brand")` is `freeformPalette("dagnam")` and the field preset `brand` is `dagnam` (`flowPresets.dagnam`). The theme's `font-display` is `var(--font-sans)`: name your own display face over it.
+- Default colours of `pattern` and of the first stop of `ribbon` and `createRibbon` are `#3b63d8`, were `#ef4444`: pass the old colour. The `stripes` pattern's default colours are the neutral four: pass `DAGNAM_TOKENS.stripes` for the old ones.
+- `favicons` names the app after the brand ("App" without a name), was "Dagnam.AI".
+- `splashHtml` preloads no font by default, whatever the preset: pass `fontUrl` (`--font`), for Dagnam `/fonts/moonhouse.ttf` with the file given as `fonts.display`.
+- The CLI's help is titled "Brand visuals".
+- Unchanged: with the Dagnam preset, every cover look, `coverSpec`, `coverParams` and `coverField` give the bytes of 0.3.0; none depends on a font. Without the preset their hues and palettes follow the neutral blue.
+
+### Fixed
+
+- `splashHtml` works under a Content-Security-Policy: no `style` attributes, a `nonce` option, and a blocked block shows nothing instead of black shapes in the page.
+- A faded splash lets clicks through; the splash follows a dark system when `<html>` says neither `light` nor `dark`, as its launch images do; it styles `<html>` only while it is in the page; an app's `animation: none !important` no longer disables the 12 s failsafe; `fontUrl` refuses a protocol-relative address; a splash sheet leaves names containing `s-w3` alone.
+- A set over 100 pictures is refused before any of them is drawn.
+- A long name is set smaller instead of running into the address on the social card, or into the label on a share card.
+- `renderPng`, and every file made through it, refuses text no loaded font can draw (Japanese or Arabic with the bundled fonts) with a `VisError`, instead of writing empty boxes or blank icons.
+- Names keep the joiners and emoji tags they are spelled with (Persian, joined emoji) and refuse lone surrogates and noncharacters, which broke PNG rendering.
+- Words read at 4.5:1 or more with a brand's own colours. `defineBrand` refuses a `background.dark` white text cannot be read on (and a `light` one for black), and a `foreground` or `accent` pair under 4.5:1; the preset's ink and accent move to read on a background you give. The `poster` ink falls back to black or white, the grey subtitle to the ink, and `fade` fades into a darker (or lighter) shade of a middling background, chooses its inks against that shade with the picture showing through (white or black where the brand's would not read) and adjusts the suffix colour to suit. With the Dagnam preset the only change is the `poster` ink on the few cover colours where it was at 4.36:1.
+
+### Added
+
+- `Brand`: `defineBrand`, `DAGNAM_BRAND`, `NEUTRAL_BRAND`, `readFont` and, in Node, `loadBrand`; a `brand` option on every generator that draws an identity (`coverSpec`, `coverLayers`, `coverLook` and `coverField` take `(input, { brand })`), and `--brand brand.json` on the CLI. A `Brand` is opaque: it cannot be spread, cloned or edited.
+
+- Scenes: `shareCard({ title, subtitle?, kind?, layout?, theme?, cover? })`, the `og:image` of any public page, in three layouts (`SHARE_LAYOUTS`: `fade`, `node`, `poster`). `SHARE_KINDS` holds eleven kinds of page as data (a label and the cover choices it pins); a kind of your own is an object in place of a name. Types `ShareCardOptions`, `ShareCover`, `ShareLayout`, `ShareKind` and `ShareKindName`.
+- Scenes: four cover looks in a new group, `network`: `graph`, `tensor`, `layers` and `attention`. They are drawn only when pinned: a cover with no `look` is picked from the same fourteen as in 0.3.0, so every existing cover keeps its bytes.
+- CLI: `dag-vis set --spec set.json --out DIR` draws a whole set of share cards and covers from one JSON file, and a contact sheet of them. `demo/brand-set.json` is an example.
+- Splash screens: `splashHtml` and `splashSvg` (`SPLASH_NAMES`: `signal`, `layers`, `graph`, `bands`, `activations`, `attention`) draw the boot screen of a web app, light and dark, as one block of inline HTML and CSS with no script, and the same picture as an SVG. `palette` recolours them with any of the `COVER_PALETTES`. `activations` is made of cells in the four signal colours only. `attention` spells the name and refuses a brand without one (two characters or more), rather than drawing blank tokens.
+- Node: `splashFiles` writes a splash with its iPhone and iPad launch images and their `<link>` tags; `launchImages`, `launchLinks`, `LAUNCH_SCREENS` and `splashSheetSvg` are its parts.
+- CLI: `dag-vis splash` and `dag-vis splash-sheet`.
 
 ## [0.3.0] - 2026-12-24
 

@@ -1,7 +1,7 @@
+import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { labOf } from "../../src/core/color.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import type { CoverLookInput } from "../../src/scene/cover-look-types.js";
 import type { CoverArt } from "../../src/scene/cover-paint.js";
 

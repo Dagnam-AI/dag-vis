@@ -33,7 +33,7 @@ const point = (
 
 /** Presets. `dawn` is the reference: white top-left, violet top, coral bottom-left, pink right, blue bottom-right. */
 export const FREEFORM_PALETTES: Readonly<
-  Record<"dawn" | "aurora" | "ember" | "brand", readonly FreeformPoint[]>
+  Record<"dawn" | "aurora" | "ember" | "dagnam", readonly FreeformPoint[]>
 > = Object.freeze({
   dawn: Object.freeze([
     point(0.1, 0.1, "#ffffff", 0.7),
@@ -54,7 +54,7 @@ export const FREEFORM_PALETTES: Readonly<
     point(0.9, 0.8, "#ef4444", 0.6),
     point(0.4, 0.9, "#edc41c", 0.5),
   ]),
-  brand: Object.freeze([
+  dagnam: Object.freeze([
     point(0.2, 0.2, "#0a0a0a", 0.9),
     point(0.85, 0.5, "#ef4444", 0.7),
     point(0.6, 0.95, "#7f1d1d", 0.6),

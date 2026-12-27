@@ -1,16 +1,16 @@
-import { BRAND, LOGO } from "@dagnam/vis";
+import { DAGNAM_TOKENS, DAGNAM_LOGO } from "@dagnam/vis";
 import { describe, expect, it } from "vitest";
 
 import { LOGO_ASPECT, THEME, logoDataUrl } from "../../src/bridge/brand.ts";
 import { BRAND_FONTS } from "../../src/lib/font-files.ts";
 
 describe("brand bridge", () => {
-  it("takes every colour from BRAND and every font family from the registered faces", () => {
+  it("takes every colour from DAGNAM_TOKENS and every font family from the registered faces", () => {
     expect(THEME).toEqual({
-      background: BRAND.background.dark,
-      foreground: BRAND.foreground.dark,
-      accent: BRAND.red,
-      stripes: BRAND.stripes,
+      background: DAGNAM_TOKENS.background.dark,
+      foreground: DAGNAM_TOKENS.foreground.dark,
+      accent: DAGNAM_TOKENS.red,
+      stripes: DAGNAM_TOKENS.stripes,
       display: "moonhouse",
       text: "Inter",
       ui: "Unbounded",
@@ -18,7 +18,7 @@ describe("brand bridge", () => {
     const registered = BRAND_FONTS.map((f) => f.family);
     for (const family of [THEME.display, THEME.text, THEME.ui])
       expect(registered).toContain(family);
-    expect(LOGO_ASPECT).toBe(LOGO.width / LOGO.height);
+    expect(LOGO_ASPECT).toBe(DAGNAM_LOGO.width / DAGNAM_LOGO.height);
   });
 
   it("renders the logo as an svg data URL in the given colour", () => {
@@ -26,7 +26,7 @@ describe("brand bridge", () => {
     expect(svg).toContain("<svg");
     expect(svg).toContain("#123456");
     expect(decodeURIComponent(logoDataUrl().split(",")[1]!)).toContain(
-      BRAND.red,
+      DAGNAM_TOKENS.red,
     );
   });
 });

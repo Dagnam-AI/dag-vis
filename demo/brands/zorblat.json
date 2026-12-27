@@ -1,0 +1,13 @@
+{
+  "name": "Zorblat",
+  "suffix": ".ex",
+  "url": "zorblat.example/notes",
+  "accent": "#0f8f7e",
+  "background": { "dark": "#08151a", "light": "#f6fbfa" },
+  "palette": ["#0b3c49", "#0f8f7e", "#7bd3b2", "#f2c14e"],
+  "logo": {
+    "path": "M50 2L92 26V74L50 98L8 74V26ZM30 32H70L44 62H70V72H28L55 42H30Z",
+    "viewBox": "0 0 100 100",
+    "fillRule": "evenodd"
+  }
+}

@@ -1,9 +1,11 @@
+import type { BrandData } from "../brand/presets.js";
 import { createRng } from "../core/rng.js";
 import type { GlowPoint, GradientSpec } from "../gradient/index.js";
 import type { PatternSpec } from "../pattern/index.js";
 import { coverArt } from "./cover-art-data.js";
 import {
   BRAND_HUE,
+  baseHueOf,
   FAMILY_HUE_DRIFT,
   ITEM_HUE_SPREAD,
   derive,
@@ -13,6 +15,8 @@ import {
   parse,
   round,
 } from "./cover.js";
+import { brandFrom } from "./cover.js";
+import type { CoverBrandOptions } from "./cover.js";
 import type { CoverParams, Parsed } from "./cover.js";
 import {
   BANNER_SIZE,
@@ -20,7 +24,7 @@ import {
   coverContrast,
   scrimFor,
 } from "./cover-contrast.js";
-import { ART_LOOKS, isClassicLook } from "./cover-look-types.js";
+import { AUTO_LOOKS, isClassicLook } from "./cover-look-types.js";
 import type {
   ArtLookName,
   ClassicLookName,
@@ -33,11 +37,11 @@ import { coverPalette, palettePaint, withA } from "./cover-palette.js";
 import { paletteLabs } from "./cover-palettes.js";
 
 /**
- * The look a family gets when none is pinned: one of the vector looks, each as likely, from
+ * The look a family gets when none is pinned: one of `AUTO_LOOKS`, each as likely, from
  * its own random stream, so `coverParams` draws are untouched.
  */
 export const pickLook = (familyKey: string): ArtLookName =>
-  createRng(fnv1a32(`look:${familyKey}`)).pick(ART_LOOKS);
+  createRng(fnv1a32(`look:${familyKey}`)).pick(AUTO_LOOKS);
 
 type Pair = [number, number];
 
@@ -360,7 +364,9 @@ function walked(params: CoverParams, count: number, index: number): Pair {
  * family's span. An editor's hue beyond the family drift's range turns it out of the band.
  */
 function lookHue(params: CoverParams, count: number): number {
-  const asked = params.familyHue - BRAND_HUE;
+  const asked = params.familyHue - baseHueOf(params);
+  // The band below is stated around Dagnam's red; another brand's hue turns it.
+  const turn = baseHueOf(params) - BRAND_HUE;
   const drift = Math.min(FAMILY_HUE_DRIFT, Math.max(-FAMILY_HUE_DRIFT, asked));
   const beyond = asked - drift;
   // The band has no room for more than the default spread of an ordered family.
@@ -369,6 +375,7 @@ function lookHue(params: CoverParams, count: number): number {
     (count < 2 ? 1 : Math.max(1, params.variation / DEFAULT_VARIATION));
   if (count < 2)
     return (
+      turn +
       beyond +
       Math.min(
         LOOK_HUE.max,
@@ -381,6 +388,7 @@ function lookHue(params: CoverParams, count: number): number {
   const slack = LOOK_HUE.max - LOOK_HUE.min - LOOK_HUE.span;
   const place = nudge / (2 * ITEM_HUE_SPREAD) + 0.5;
   return (
+    turn +
     beyond +
     LOOK_HUE.min +
     (slack * (drift + FAMILY_HUE_DRIFT)) / (2 * FAMILY_HUE_DRIFT) +
@@ -395,9 +403,13 @@ function lookHue(params: CoverParams, count: number): number {
  * pinned ones, else drawn from the FAMILY key, so a family shares them while its items
  * differ in colour and composition by `variation`.
  */
-export function coverLook(input: CoverLookInput): CoverLook {
+export function coverLook(
+  input: CoverLookInput,
+  opts: CoverBrandOptions = {},
+): CoverLook {
+  const resolved = brandFrom(opts);
   const parsed = parse(input);
-  const derived = derive(parsed);
+  const derived = derive(parsed, resolved);
   // The look's own anchor: lessons of an ordered family walk it, so the glow, the mask and
   // the field's highlight all follow.
   const params = {
@@ -406,8 +418,8 @@ export function coverLook(input: CoverLookInput): CoverLook {
   };
   const name = parsed.look ?? pickLook(params.familyKey);
   const picture = isClassicLook(name)
-    ? { ...classic(name, params, parsed), art: null }
-    : { ...coverArt(params, parsed), texture: null };
+    ? { ...classic(name, params, parsed, resolved), art: null }
+    : { ...coverArt(params, parsed, resolved), texture: null };
   const { theme, variant } = parsed;
   const bare: CoverLook = {
     look: name,
@@ -444,13 +456,15 @@ function classic(
   name: ClassicLookName,
   params: CoverParams,
   { theme, variant, count }: Parsed,
+  brand: BrandData,
 ): Pick<CoverLook, "palette" | "spec" | "texture"> {
   const pal =
     params.palette === "ember"
-      ? coverPalette(lookHue(params, count), theme)
+      ? coverPalette(lookHue(params, count), theme, brand)
       : palettePaint(
-          paletteLabs(params.palette, paletteTurn(params), 1),
+          paletteLabs(params.colors ?? params.palette, paletteTurn(params), 1),
           theme,
+          brand,
         );
   const [ax, ay] = params.anchor;
   const ctx: Ctx = {

@@ -6,7 +6,7 @@ import type { Rng } from "../core/rng.js";
  * kind; the rest are validated but ignored.
  */
 export interface PatternBase {
-  /** Colour of the marks (alpha is honoured). Default brand red. Not used by `stripes` or `noise`. */
+  /** Colour of the marks (alpha is honoured). Default `#3b63d8`. Not used by `stripes` or `noise`. */
   color?: string;
   /** 0..1, multiplied into every mark. Default 1. For `noise` it is the strength. */
   opacity?: number;

@@ -1,8 +1,8 @@
+import { coverLook, coverSvg } from "../helpers/dagnam.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import { paintArt } from "../../src/scene/cover-art.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import {
   COVER_LOOKS,
   isClassicLook,
@@ -11,7 +11,7 @@ import type {
   CoverLook,
   CoverScrim,
 } from "../../src/scene/cover-look-types.js";
-import { coverSvg, coverSvgParts } from "../../src/scene/cover-svg.js";
+import { coverSvgParts } from "../../src/scene/cover-svg.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
 import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";

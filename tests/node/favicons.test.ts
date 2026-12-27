@@ -1,3 +1,4 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -17,15 +18,21 @@ import type * as FsPromises from "node:fs/promises";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { logoSvg } from "../../src/brand/logo.js";
-import { BRAND } from "../../src/brand/tokens.js";
+import { logoSvg as plain_logoSvg } from "../../src/brand/mark.js";
+import { DAGNAM_TOKENS } from "../../src/brand/tokens.js";
 import { VisError } from "../../src/core/errors.js";
-import { FAVICON_FILES, favicons } from "../../src/node/favicons.js";
+import {
+  FAVICON_FILES,
+  favicons as plain_favicons,
+} from "../../src/node/favicons.js";
 import type { FaviconsOptions } from "../../src/node/favicons.js";
 import { renderPng } from "../../src/node/render-png.js";
 import { expectGolden } from "../helpers/golden.js";
 import type { Raster } from "../helpers/render.js";
 import { PNG_SIG, decode, dims, pixel } from "./png-helpers.js";
+
+const logoSvg = asDagnam(plain_logoSvg);
+const favicons = asDagnam(plain_favicons);
 
 /** Reads `file` from `dir` as a Buffer. */
 const read = (dir: string, file: string): Buffer =>
@@ -134,7 +141,7 @@ describe("favicons", () => {
       [48, 48],
     ]);
     const svg = read(out, "favicon.svg").toString("utf8");
-    // the deep red of BRAND.mark, drawn heavy (LOGO_ICON_WEIGHT), not the bright BRAND.red
+    // the deep red of DAGNAM_TOKENS.mark, drawn heavy (DAGNAM_LOGO_ICON_WEIGHT), not the bright DAGNAM_TOKENS.red
     expect(svg).toContain(
       'fill="#ca0303" stroke="#ca0303" stroke-width="48" stroke-linejoin="round"',
     );
@@ -238,7 +245,7 @@ describe("favicons", () => {
       "icon-maskable-512.png",
     ]) {
       const r = decode(read(dir, file));
-      // a fully covered ink pixel exists and is exactly BRAND.mark's #ca0303
+      // a fully covered ink pixel exists and is exactly DAGNAM_TOKENS.mark's #ca0303
       const solid = new Set<string>();
       for (let y = 0; y < r.height; y++)
         for (let x = 0; x < r.width; x++) {
@@ -246,13 +253,13 @@ describe("favicons", () => {
           if (!p.every((v, i) => v === bg[i])) solid.add(p.join(","));
         }
       expect(solid.has("202,3,3,255"), file).toBe(true);
-      expect(solid.has("239,68,68,255"), file).toBe(false); // never the bright BRAND.red
+      expect(solid.has("239,68,68,255"), file).toBe(false); // never the bright DAGNAM_TOKENS.red
     }
     // the apple-touch mark covers at least 1.5x the pixels of the plain mark at the same size
     const plain = decode(
       await renderPng(
         logoSvg({
-          color: BRAND.mark,
+          color: DAGNAM_TOKENS.mark,
           size: 180,
           background: "#0a0a0a",
           padding: 0.125,
@@ -386,7 +393,6 @@ describe("favicons", () => {
       ["name", "evil\u202egnp.exe", /name must not contain format.*U\+202E/],
       ["name", "a\u2066b", /name must not contain format.*U\+2066/],
       ["name", "a\u200bb", /name must not contain format.*U\+200B/],
-      ["name", "a\u200db", /name must not contain format.*U\+200D/],
       ["name", "a\ufeffb", /name must not contain format.*U\+FEFF/],
       ["shortName", "x\u200ey", /shortName must not contain format.*U\+200E/],
       ["name", "tag\u{e0001}", /name must not contain format.*U\+E0001/],
@@ -508,5 +514,28 @@ describe("favicons", () => {
       expect(written[0]).toBe(join(dir, "favicon.ico"));
       expect(written.every((p) => isAbsolute(p))).toBe(true);
     });
+  });
+});
+
+describe("favicons for a name the fonts cannot draw", () => {
+  it("fail by name instead of writing a blank icon", async () => {
+    await expect(
+      favicons({
+        outDir: join(tmpdir(), "dag-vis-blank-icons"),
+        brand: { name: "株式会社ゾーブ" },
+      }),
+    ).rejects.toThrow(/cannot draw "株".*fontFiles/s);
+  });
+});
+
+describe("favicons manifest names", () => {
+  it("keeps the joiners a name is spelled with", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dag-vis-joiners-"));
+    const name = "می\u200cخواهم 👩\u200d💻";
+    await favicons({ outDir: dir, name });
+    expect(
+      JSON.parse(readFileSync(join(dir, "site.webmanifest"), "utf8")),
+    ).toMatchObject({ name });
+    rmSync(dir, { recursive: true, force: true });
   });
 });

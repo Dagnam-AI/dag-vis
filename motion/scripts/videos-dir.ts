@@ -1,5 +1,5 @@
 // The local videos folder, shared by render.ts and store.ts: $DAG_VIDEOS_DIR, by
-// default ../info/videos beside this checkout.
+// default motion/videos (gitignored).
 import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -15,7 +15,7 @@ import {
 const configured = process.env.DAG_VIDEOS_DIR;
 export const videosDir = resolve(
   configured === undefined || configured === ""
-    ? fileURLToPath(new URL("../../../info/videos", import.meta.url))
+    ? fileURLToPath(new URL("../videos", import.meta.url))
     : configured,
 );
 
@@ -40,7 +40,7 @@ export function videosFolderProblem(
   git: Git = runGit,
 ): string | null {
   if (!existsSync(dirname(folder)))
-    return `DAG_VIDEOS_DIR: ${dirname(folder)} (the parent of ${folder}) does not exist. Clone info beside dag-vis, or set DAG_VIDEOS_DIR to <an existing folder>/videos.`;
+    return `DAG_VIDEOS_DIR: ${dirname(folder)} (the parent of ${folder}) does not exist. Set DAG_VIDEOS_DIR to <an existing folder>/videos.`;
   const target = join(folder, probe);
   // A folder: the probe itself may already be a stored file, which git cannot be run in.
   const anchor = nearestExisting(

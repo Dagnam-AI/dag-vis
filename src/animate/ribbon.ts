@@ -41,7 +41,7 @@ export const RIBBON_DEFAULTS = Object.freeze({
   twist: 2,
   amplitude: 0.12,
   frequency: 1.5,
-  colors: Object.freeze(["#ef4444", "#7c3aed", "#10abba"]),
+  colors: Object.freeze(["#3b63d8", "#7c3aed", "#10abba"]),
   strokeWidth: 1,
   opacity: 0.8,
   drift: 0.5,

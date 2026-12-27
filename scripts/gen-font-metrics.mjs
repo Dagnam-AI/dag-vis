@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Generates src/brand/moonhouse-metrics.ts, src/brand/unbounded-metrics.ts and
-// its 500 and 700 siblings (unbounded-500-metrics.ts, unbounded-700-metrics.ts)
-// from the SHIPPED font files in src/node/fonts/, so wrapping in the social
+// Generates src/brand/unbounded-metrics.ts and its 500 and 700 siblings
+// (unbounded-500-metrics.ts, unbounded-700-metrics.ts) from the SHIPPED font files in src/node/fonts/, so wrapping in the social
 // card agrees with the glyphs resvg draws. No dependencies: it reads the
 // tables it needs (head, hhea, hmtx, cmap formats 4 and 12) straight from the
 // TTF. Inter's table (src/brand/inter-metrics.ts) is older and not produced here.
@@ -30,14 +29,6 @@ const CODEPOINTS = [
 ];
 
 const FONTS = [
-  {
-    name: "MOONHOUSE",
-    label: "Moonhouse",
-    ttf: "src/node/fonts/moonhouse/moonhouse.ttf",
-    out: "src/brand/moonhouse-metrics.ts",
-    source:
-      "NimaVisual free font, (c) 2013 Andres Moreno W.; bundled unmodified at the package owner's instruction,\n * terms in src/node/fonts/moonhouse/LICENSE-NOTE.txt (written permission needed to redistribute).",
-  },
   {
     name: "UNBOUNDED",
     label: "Unbounded (static wght 400)",

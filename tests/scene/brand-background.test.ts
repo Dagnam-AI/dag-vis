@@ -1,12 +1,16 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
 import {
-  brandBackground,
-  brandBackgroundLayers,
+  brandBackground as plain_brandBackground,
+  brandBackgroundLayers as plain_brandBackgroundLayers,
 } from "../../src/scene/brand-background.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
+
+const brandBackground = asDagnam(plain_brandBackground);
+const brandBackgroundLayers = asDagnam(plain_brandBackgroundLayers);
 
 describe("brandBackground", () => {
   it("renders the six layers with defaults at the og-default size", () => {
@@ -31,7 +35,7 @@ describe("brandBackground", () => {
     expect(svg).toContain('fill="url(#vis1-glow)"'); // 4 glow
     expect(svg).not.toContain("-p)"); // 5 no pattern by default
     expect(svg).toContain('fill="url(#vis1-vig)"'); // 6 vignette
-    // the accent is the dark theme's deep red (#ca0303), not the bright BRAND.red
+    // the accent is the dark theme's deep red (#ca0303), not the bright DAGNAM_TOKENS.red
     expect(svg).toContain('stop-color="#ca0303"');
     expect(svg).not.toContain("#ef4444");
     // motif centre lands at focus (0.82, 0.5): translate is the top-left corner,

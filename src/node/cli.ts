@@ -19,6 +19,8 @@ import {
   wantsHelp,
 } from "./cli-args.js";
 import { EXPORT_COMMANDS } from "./cli-export.js";
+import { SET_COMMANDS } from "./cli-set.js";
+import { SPLASH_COMMANDS, SPLASH_NOTES, SPLASH_USAGE } from "./cli-splash.js";
 import {
   numeric,
   readSpec,
@@ -29,25 +31,34 @@ import {
 import type { CliIo, Command, Options } from "./cli-support.js";
 import { appIcon } from "./app-icon.js";
 import { favicons } from "./favicons.js";
+import { brandOption } from "./load-brand.js";
 import { renderPng } from "./render-png.js";
 import { messageOf } from "./util.js";
 
 export type { CliIo } from "./cli-support.js";
 
-export const USAGE = `Dagnam visuals from the command line (dag-vis <command> [options])
+export const USAGE = `Brand visuals from the command line (dag-vis <command> [options])
 
-  dag-vis og --title T [--subtitle S --eyebrow E --footer F --theme dark|light --w 1200 --h 630] --out f.(svg|png)
-  dag-vis background --w W --h H [--focus x,y --scale N --palette red|mono|stripes|ocean|ember] --out f.(svg|png)
+  dag-vis og --title T [--subtitle S --eyebrow E --footer F --theme dark|light --w 1200 --h 630]
+             [--brand F] --out f.(svg|png)
+  dag-vis background --w W --h H [--focus x,y --scale N --palette red|mono|stripes|ocean|ember]
+                     [--brand F] --out f.(svg|png)
   dag-vis gradient --spec spec.json [--w W --h H] --out f.(svg|png)
   dag-vis pattern --spec spec.json --out f.(svg|png)
-  dag-vis favicons --out DIR [--background C --color C]
+  dag-vis favicons --out DIR [--background C --color C] [--brand F]
   dag-vis app-icon --out DIR [--preset macos|store|maskable|round] [--shape squircle|rounded|circle|square]
                    [--corner-radius N] [--margin N] [--mark-scale N] [--flat] [--opaque]
-                   [--sizes 120,512] [--background C --color C]
+                   [--sizes 120,512] [--background C --color C] [--brand F]
   dag-vis export <preset|spec.json> --out FILE [--format F] [--w N --h N | --size NAME]
                  [--fps N --duration S --loop] [--quality Q] [--t S] [--alpha] [--poster FILE]
   dag-vis presets
   dag-vis sheet --out f.png [--tile 300x170 --gap 32 --columns 4]
+  dag-vis set --spec set.json --out DIR [--format png|svg] [--brand F]
+${SPLASH_USAGE}
+
+--brand F is a brand.json file: your name, address, colours, logo and fonts
+(the README shows one). Without it the pictures are neutral, with no name.
+{"preset":"dagnam"} in that file is Dagnam's own look.
 
 For og, background, gradient and pattern an --out must end in .svg or .png (any
 case), or the command exits 1 and writes nothing; .png is rasterised with the
@@ -70,7 +81,7 @@ the plate side (0.2..0.9); --flat drops the sheen and the hairline; --opaque
 asserts that no pixel is transparent and needs --shape square, --margin 0 and an
 opaque --background; a preset's own opaque just stops applying when you change its
 shape or margin (--preset store --shape circle is a plain circle).
-Both draw the mark in the brand's deep red unless --color is
+Both draw the mark in the brand's mark colour unless --color is
 given; --background (opaque) is the tile, or the plate. These commands and sheet
 write atomically (a temp file renamed over the target, so an existing file is
 replaced even if read-only, and the new one gets the default mode) and create
@@ -100,6 +111,10 @@ rename and does not create the folder of --out (png-seq creates its own
 folder); sheet --out must end in .png and creates missing folders like the
 commands above. presets prints one name and kind per line, in the order of the
 sheet, which draws every preset in a grid.
+set draws every share card and cover that a JSON file lists, and a contact
+sheet of them all, into the folder --out (created when missing); the README
+shows the file.
+${SPLASH_NOTES}
 Warnings (a GIF wider than 800 px or faster than 50 fps) go to stderr and the
 exit status stays 0.
 Exit status 0 on success, 1 on any error (one line on stderr).
@@ -122,20 +137,28 @@ function themeOption(opts: Options): "dark" | "light" | undefined {
 }
 
 /** Rasterises SVG that one of this package's generators produced (never a user's file). */
-async function toPng(svg: string): Promise<Buffer> {
+async function toPng(
+  svg: string,
+  fontFiles: readonly string[],
+): Promise<Buffer> {
   try {
-    return await renderPng(svg);
+    return await renderPng(svg, { fontFiles });
   } catch (error) {
     throw new VisError(`cannot render PNG: ${messageOf(error)}`);
   }
 }
 
 /** Renders (PNG when `out` ends in .png, any case; else the SVG as is) and writes. `out` is already checked by `outFile`. */
-async function emit(svg: string, out: string, io: CliIo): Promise<void> {
+async function emit(
+  svg: string,
+  out: string,
+  io: CliIo,
+  fontFiles: readonly string[] = [],
+): Promise<void> {
   const path = resolve(out);
   await writeOut(
     path,
-    path.toLowerCase().endsWith(".png") ? await toPng(svg) : svg,
+    path.toLowerCase().endsWith(".png") ? await toPng(svg, fontFiles) : svg,
   );
   io.stdout(`wrote ${path}\n`);
 }
@@ -143,6 +166,8 @@ async function emit(svg: string, out: string, io: CliIo): Promise<void> {
 // A Map, not an object: `constructor`, `__proto__` and friends must be unknown commands.
 const COMMANDS = new Map<string, Command>([
   ...EXPORT_COMMANDS,
+  ...SET_COMMANDS,
+  ...SPLASH_COMMANDS,
   [
     "og",
     {
@@ -155,10 +180,12 @@ const COMMANDS = new Map<string, Command>([
         "w",
         "h",
         "out",
+        "brand",
       ],
       async run(opts, io) {
         const theme = themeOption(opts);
         const out = outFile(opts);
+        const brand = await brandOption(opts);
         const svg = ogCard({
           title: required(opts, "title"),
           ...defined({
@@ -168,18 +195,20 @@ const COMMANDS = new Map<string, Command>([
             theme,
             width: numeric(opts, "w"),
             height: numeric(opts, "h"),
+            brand,
           }),
         });
-        await emit(svg, out, io);
+        await emit(svg, out, io, brand?.fontFiles);
       },
     },
   ],
   [
     "background",
     {
-      options: ["w", "h", "focus", "scale", "palette", "out"],
+      options: ["w", "h", "focus", "scale", "palette", "out", "brand"],
       async run(opts, io) {
         const out = outFile(opts);
+        const brand = await brandOption(opts);
         const focus = opts.get("focus");
         const paletteName = opts.get("palette");
         const svg = brandBackground({
@@ -190,6 +219,7 @@ const COMMANDS = new Map<string, Command>([
             scale: numeric(opts, "scale"),
             palette:
               paletteName === undefined ? undefined : palette(paletteName),
+            brand,
           }),
         });
         await emit(svg, out, io);
@@ -230,13 +260,14 @@ const COMMANDS = new Map<string, Command>([
   [
     "favicons",
     {
-      options: ["out", "background", "color"],
+      options: ["out", "background", "color", "brand"],
       async run(opts, io) {
         const written = await favicons({
           outDir: required(opts, "out"),
           ...defined({
             background: opts.get("background"),
             color: opts.get("color"),
+            brand: await brandOption(opts),
           }),
         });
         io.stdout(written.map((p) => `wrote ${p}\n`).join(""));
@@ -256,6 +287,7 @@ const COMMANDS = new Map<string, Command>([
         "margin",
         "mark-scale",
         "sizes",
+        "brand",
       ],
       flags: ["flat", "opaque"],
       async run(opts, io, parsed) {
@@ -274,6 +306,7 @@ const COMMANDS = new Map<string, Command>([
             flat: parsed.flags.has("flat") || undefined,
             opaque: parsed.flags.has("opaque") || undefined,
             sizes: sizes?.split(",").map((n) => parseNumber("sizes", n)),
+            brand: await brandOption(opts),
           }),
         });
         io.stdout(written.map((p) => `wrote ${p}\n`).join(""));

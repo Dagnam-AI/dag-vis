@@ -13,7 +13,7 @@ Not a product video: a 6-second seamless loop that proves the motion pipeline (r
 
 - Read from: the library source, through `@dagnam/vis` and `@dagnam/vis/animate`. Fonts: Moonhouse for the caption (the font file stays in gitignored `public/fonts`; only rendered frames leave the machine), Inter as the fallback face.
 - Colours: THEME (the dark background, the brand red, two of the brand stripes).
-- Storage: copied to the local videos folder by the render (`../info/videos/pipeline-proof/`); never uploaded, because a proof is not a deliverable.
+- Storage: copied to the local videos folder by the render (`$DAG_VIDEOS_DIR/pipeline-proof/`); never uploaded, because a proof is not a deliverable.
 
 ## Sound
 

@@ -98,7 +98,7 @@ describe("dagMesh", () => {
     const r = rasterize(p.svg);
     for (const [x, y] of nodes) {
       expect(pixelAt(r, Math.floor(x), Math.floor(y))).toEqual([
-        239, 68, 68, 255,
+        59, 99, 216, 255,
       ]);
     }
     // The midpoint of a link lies on the 2px line: opaque unless a node sits there.

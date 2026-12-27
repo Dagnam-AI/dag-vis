@@ -1,5 +1,6 @@
 import type { FlowFieldSpec, FlowShape } from "../field/index.js";
 import { fnv1a32 } from "./cover.js";
+import type { CoverBrandOptions } from "./cover.js";
 import { coverLook } from "./cover-look.js";
 import type { CoverLookInput, CoverLookName } from "./cover-look-types.js";
 
@@ -19,6 +20,10 @@ const SHAPES: Record<CoverLookName, FlowShape> = {
   bars: "band",
   rings: "swirl",
   tubes: "swirl",
+  graph: "wave",
+  tensor: "noise",
+  layers: "band",
+  attention: "swirl",
   ember: "bloom",
   aurora: "aurora",
   contour: "band",
@@ -31,8 +36,11 @@ const SHAPES: Record<CoverLookName, FlowShape> = {
  * cover's anchor, seeded by the item. Hover swaps the still for this, in the same colour
  * world; it is for the one card under the pointer, never a banner.
  */
-export function coverField(input: CoverLookInput): FlowFieldSpec {
-  const look = coverLook(input);
+export function coverField(
+  input: CoverLookInput,
+  opts: CoverBrandOptions = {},
+): FlowFieldSpec {
+  const look = coverLook(input, opts);
   const { palette: p, params } = look;
   const dark = look.theme === "dark";
   return {

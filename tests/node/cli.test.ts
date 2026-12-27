@@ -71,7 +71,7 @@ describe("dag-vis CLI", () => {
   it("opens the usage text with a title, not with the error prefix", () => {
     expect(USAGE.startsWith("dag-vis:")).toBe(false);
     expect(USAGE.split("\n")[0]).toMatch(
-      /^Dagnam visuals from the command line/,
+      /^Brand visuals from the command line/,
     );
   });
 
@@ -300,7 +300,7 @@ describe("dag-vis CLI", () => {
     expect(await run(["app-icon", "--out", defaults], capture().io)).toBe(0);
     expect(readdirSync(defaults).sort()).toEqual([...APP_ICON_FILES].sort());
     expect(readFileSync(join(defaults, "app-icon.svg"), "utf8")).toContain(
-      'fill="#ca0303"',
+      'fill="#3b63d8"',
     );
   });
 

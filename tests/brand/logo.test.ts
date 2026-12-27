@@ -1,23 +1,32 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { VisError } from "../../src/core/errors.js";
-import { LOGO, LOGO_ICON_WEIGHT, logoSvg } from "../../src/brand/logo.js";
+import { DAGNAM_LOGO, DAGNAM_LOGO_ICON_WEIGHT } from "../../src/brand/logo.js";
+import { logoSvg as plain_logoSvg } from "../../src/brand/mark.js";
 import { expectGolden } from "../helpers/golden.js";
 import { pixelAt, rasterize } from "../helpers/render.js";
 
-describe("LOGO", () => {
+const logoSvg = asDagnam(plain_logoSvg);
+
+describe("DAGNAM_LOGO", () => {
   it("carries the verbatim viewBox and a single closed path", () => {
-    expect(LOGO.viewBox).toBe("199 193 628 628");
-    expect(LOGO).toMatchObject({ x: 199, y: 193, width: 628, height: 628 });
-    expect(LOGO.path.startsWith("M615.026245,442.038239")).toBe(true);
-    expect(LOGO.path.endsWith("Z")).toBe(true);
-    expect(LOGO.path).not.toMatch(/\s{2,}|\n/);
+    expect(DAGNAM_LOGO.viewBox).toBe("199 193 628 628");
+    expect(DAGNAM_LOGO).toMatchObject({
+      x: 199,
+      y: 193,
+      width: 628,
+      height: 628,
+    });
+    expect(DAGNAM_LOGO.path.startsWith("M615.026245,442.038239")).toBe(true);
+    expect(DAGNAM_LOGO.path.endsWith("Z")).toBe(true);
+    expect(DAGNAM_LOGO.path).not.toMatch(/\s{2,}|\n/);
   });
 });
 
-describe("LOGO_ICON_WEIGHT", () => {
+describe("DAGNAM_LOGO_ICON_WEIGHT", () => {
   it("is the one named stroke weight of the icon surfaces, in mark units", () => {
-    expect(LOGO_ICON_WEIGHT).toBe(48);
+    expect(DAGNAM_LOGO_ICON_WEIGHT).toBe(48);
   });
 });
 
@@ -81,7 +90,7 @@ describe("logoSvg", () => {
 
   describe("weight", () => {
     it("adds a same-colour round-joined stroke and keeps the plain mark untouched", () => {
-      const heavy = logoSvg({ weight: LOGO_ICON_WEIGHT, padding: 0.06 });
+      const heavy = logoSvg({ weight: DAGNAM_LOGO_ICON_WEIGHT, padding: 0.06 });
       expect(heavy).toContain(
         'fill="#ef4444" stroke="#ef4444" stroke-width="48" stroke-linejoin="round"',
       );
@@ -94,7 +103,7 @@ describe("logoSvg", () => {
       // Opaque red on transparent: the first and last columns/rows holding ink bound the mark.
       const size = 256;
       const padding = 0.1;
-      for (const weight of [0, 24, LOGO_ICON_WEIGHT, 200]) {
+      for (const weight of [0, 24, DAGNAM_LOGO_ICON_WEIGHT, 200]) {
         const r = rasterize(logoSvg({ size, padding, weight }));
         let minX = size;
         let maxX = -1;
@@ -122,7 +131,9 @@ describe("logoSvg", () => {
         for (let i = 3; i < r.pixels.length; i += 4) n += Number(r.pixels[i]);
         return n;
       };
-      expect(covered(LOGO_ICON_WEIGHT)).toBeGreaterThan(covered(0) * 1.5);
+      expect(covered(DAGNAM_LOGO_ICON_WEIGHT)).toBeGreaterThan(
+        covered(0) * 1.5,
+      );
     });
 
     it("validates the weight by name", () => {

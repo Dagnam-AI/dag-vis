@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { MOONHOUSE } from "../../src/brand/moonhouse-metrics.js";
+import { TEST_FACE } from "../helpers/dagnam.js";
 import { UNBOUNDED } from "../../src/brand/unbounded-metrics.js";
 import {
   asciiPunctuation,
   fontWidth,
   middleBaseline,
   topBaseline,
-  DISPLAY_FAMILY,
-  SANS_FAMILY,
   wrapFont,
   wrapGreedy,
 } from "../../src/scene/text-fonts.js";
@@ -19,20 +17,22 @@ const tenPx = (t: string): number => 10 * Array.from(t).length;
 
 describe("fontWidth", () => {
   it("sums the font's advances scaled by size / unitsPerEm", () => {
-    expect(fontWidth(MOONHOUSE, "A", 100)).toBe(83.5);
-    expect(fontWidth(MOONHOUSE, "AA A", 10)).toBe((835 * 3 + 500) / 100);
+    expect(fontWidth(TEST_FACE.metrics, "A", 100)).toBe(70);
+    expect(fontWidth(TEST_FACE.metrics, "AA A", 10)).toBe(
+      (700 * 3 + 300) / 100,
+    );
     const units = Array.from("dagnam").reduce(
       (sum, c) => sum + Number(UNBOUNDED.advances.get(c.codePointAt(0) ?? 0)),
       0,
     );
     expect(units).toBeGreaterThan(0);
     expect(fontWidth(UNBOUNDED, "dagnam", 30)).toBe((units * 30) / 1000);
-    expect(fontWidth(MOONHOUSE, "", 50)).toBe(0);
+    expect(fontWidth(TEST_FACE.metrics, "", 50)).toBe(0);
   });
 
   it("measures a code point the table lacks as the font's .notdef, and astral code points once", () => {
-    expect(fontWidth(MOONHOUSE, "\u{4e2d}", 100)).toBe(50);
-    expect(fontWidth(MOONHOUSE, "\u{1f600}", 100)).toBe(50);
+    expect(fontWidth(TEST_FACE.metrics, "\u{4e2d}", 100)).toBe(50);
+    expect(fontWidth(TEST_FACE.metrics, "\u{1f600}", 100)).toBe(50);
   });
 
   it("counts default-ignorable code points (variation selectors, joiners) as nothing", () => {
@@ -44,20 +44,20 @@ describe("fontWidth", () => {
 
 describe("baselines", () => {
   // Measured in headless Chromium at 100px (canvas textBaseline "top" / "middle", ink of "H"):
-  // Moonhouse top 75, middle 25; Unbounded top 80, middle 30 (to the pixel).
+  // A 750/250 face: top 75, middle 25; Unbounded top 80, middle 30 (to the pixel).
   it("topBaseline is the em-box-normalised hhea ascent below the top, as a canvas puts it", () => {
-    expect(topBaseline(MOONHOUSE, 100)).toBe(75);
+    expect(topBaseline(TEST_FACE.metrics, 100)).toBe(75);
     expect(topBaseline(UNBOUNDED, 100)).toBeCloseTo(80.24, 2); // 995 / (995 + 245)
   });
 
   it("middleBaseline is half the normalised ascent minus descent below the centre", () => {
-    expect(middleBaseline(MOONHOUSE, 100)).toBe(25);
+    expect(middleBaseline(TEST_FACE.metrics, 100)).toBe(25);
     expect(middleBaseline(UNBOUNDED, 100)).toBeCloseTo(30.24, 2); // (995 - 245) / 2 / 1240
   });
 
   it("scales with the size", () => {
-    expect(topBaseline(MOONHOUSE, 34)).toBe(25.5);
-    expect(middleBaseline(MOONHOUSE, 34)).toBe(8.5);
+    expect(topBaseline(TEST_FACE.metrics, 34)).toBe(25.5);
+    expect(middleBaseline(TEST_FACE.metrics, 34)).toBe(8.5);
   });
 });
 
@@ -130,7 +130,7 @@ describe("wrapGreedy", () => {
   it("is a pure function of its inputs", () => {
     const run = (): string[] =>
       wrapGreedy(
-        (t) => fontWidth(MOONHOUSE, t, 60),
+        (t) => fontWidth(TEST_FACE.metrics, t, 60),
         "A QUITE LONG TITLE HERE",
         400,
         3,
@@ -147,7 +147,7 @@ describe("wrapGreedy", () => {
 });
 
 describe("asciiPunctuation", () => {
-  it("swaps the punctuation Moonhouse lacks for ASCII, and leaves everything else", () => {
+  it("swaps the punctuation a display face may lack for ASCII, and leaves everything else", () => {
     expect(
       asciiPunctuation(
         "Don\u2019t \u201cstop\u201d \u2014 or \u2018go\u2019\u2026",
@@ -161,19 +161,11 @@ describe("asciiPunctuation", () => {
     );
   });
 
-  it("only uses code points Moonhouse has a glyph for", () => {
+  it("only uses code points a Latin display face has", () => {
     for (const ch of asciiPunctuation(
       "\u2018\u2019\u201a\u201c\u201d\u201e\u2013\u2014\u2022\u2026",
     ))
-      expect(MOONHOUSE.advances.has(ch.codePointAt(0) ?? 0)).toBe(true);
-  });
-});
-
-describe("the brand font families", () => {
-  it("name the faces exactly as the bundled files name themselves", () => {
-    // resvg matches family names case-sensitively: the display face is lowercase.
-    expect(DISPLAY_FAMILY).toBe("moonhouse, sans-serif");
-    expect(SANS_FAMILY).toBe("Unbounded, sans-serif");
+      expect(TEST_FACE.metrics.advances.has(ch.codePointAt(0) ?? 0)).toBe(true);
   });
 });
 

@@ -1,3 +1,4 @@
+import { asDagnam } from "../helpers/dagnam.js";
 import {
   existsSync,
   mkdtempSync,
@@ -11,15 +12,18 @@ import { isAbsolute, join, relative } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { appIconSvg } from "../../src/brand/app-icon.js";
+import { appIconSvg as plain_appIconSvg } from "../../src/brand/app-icon.js";
 import { VisError } from "../../src/core/errors.js";
 import {
   APP_ICON_FILES,
-  appIcon,
+  appIcon as plain_appIcon,
   appIconFiles,
 } from "../../src/node/app-icon.js";
 import { ICNS_CHUNKS } from "../../src/node/icns.js";
 import { decode, dims, pixel } from "./png-helpers.js";
+
+const appIconSvg = asDagnam(plain_appIconSvg);
+const appIcon = asDagnam(plain_appIcon);
 
 const read = (dir: string, file: string): Buffer =>
   readFileSync(join(dir, file));

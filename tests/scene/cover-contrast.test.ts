@@ -1,3 +1,4 @@
+import { coverLook, coverSvg } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
 
 import { parseColor } from "../../src/core/color.js";
@@ -15,11 +16,9 @@ import {
   scrimFor,
 } from "../../src/scene/cover-contrast.js";
 import type { GradientSpec } from "../../src/gradient/index.js";
-import { coverLook } from "../../src/scene/cover-look.js";
 import { ART_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { CoverLook } from "../../src/scene/cover-look-types.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { coverSvg } from "../../src/scene/cover-svg.js";
 import { SEEDS, manySeeds } from "../helpers/cover-seeds.js";
 import { rasterize } from "../helpers/render.js";
 

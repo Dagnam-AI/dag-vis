@@ -1,22 +1,26 @@
-import { LOGO_ICON_WEIGHT, logoSvg } from "../brand/logo.js";
-import { BRAND } from "../brand/tokens.js";
+import type { BrandSpec } from "../brand/define-brand.js";
+import { resolveBrand } from "../brand/define-brand.js";
+import { iconWeight, logoSvg } from "../brand/mark.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
-import { describeValue, orDefault } from "../core/validate.js";
+import { describeValue, orDefault, SPELLING } from "../core/validate.js";
 import { icoFromPngs } from "./ico.js";
 import { parseOpaque, parseOutDir, writeIconFiles } from "./icon-files.js";
-import { renderPng } from "./render-png.js";
+import { outlineText, renderPng } from "./render-png.js";
 
 export interface FaviconsOptions {
   /** Directory to write into; created (with parents) if missing. Required. */
   outDir: string;
-  /** Opaque backdrop of the PNG icons and the manifest colours. Default BRAND.background.dark. */
+  /** Opaque backdrop of the PNG icons and the manifest colours. Default: the brand's dark background. */
   background?: string;
-  /** Logo colour. Default BRAND.mark: the deep red of every icon surface. */
+  /** Mark colour. Default: the brand's `mark`. */
   color?: string;
-  /** Manifest `name`, 1..100 characters. Default "Dagnam.AI". */
+  /** Manifest `name`, 1..100 characters. Default: the brand's name and suffix, else "App". */
   name?: string;
-  /** Manifest `short_name`, 1..50 characters. Default "Dagnam". */
+  /** Manifest `short_name`, 1..50 characters. Default: the brand's, else "App". */
   shortName?: string;
+  /** Whose mark, name and colours. Default: the neutral brand. */
+  brand?: Brand | BrandSpec;
 }
 
 /** The files `favicons` writes, in the order it writes them and returns their paths. */
@@ -35,9 +39,8 @@ const MAX_SHORT_NAME_LENGTH = 50;
 
 /**
  * A manifest label: 1..max characters (code points, not UTF-16 units), not only
- * whitespace, and no control characters or invisible format characters (bidi
- * overrides, zero-width joiners, the BOM), which could make a name read differently
- * from what it is. Any other Unicode goes through JSON.stringify.
+ * whitespace, and no control characters or invisible format characters bar `SPELLING`
+ * (bidi overrides, the zero-width space, the BOM), which could make a name read differently from what it is. Any other Unicode goes through JSON.stringify.
  */
 function parseLabel(name: string, v: unknown, max: number): string {
   if (typeof v !== "string")
@@ -51,7 +54,7 @@ function parseLabel(name: string, v: unknown, max: number): string {
     throw new VisError(
       `${name} must not contain control characters, got ${describeValue(v)}`,
     );
-  const hidden = /\p{Cf}/u.exec(v);
+  const hidden = /\p{Cf}/u.exec(v.replace(SPELLING, ""));
   if (hidden)
     throw new VisError(
       `${name} must not contain format or bidirectional control characters, found U+${Number(hidden[0].codePointAt(0)).toString(16).toUpperCase().padStart(4, "0")}`,
@@ -75,30 +78,39 @@ export async function favicons(opts: FaviconsOptions): Promise<string[]> {
       `options must be an object, got ${describeValue(input)}`,
     );
   const out = parseOutDir(opts.outDir);
+  const brand = resolveBrand(opts.brand);
   const background = parseOpaque(
     "background",
-    orDefault<unknown>(opts.background, BRAND.background.dark),
+    orDefault<unknown>(opts.background, brand.background.dark),
   );
   const color = parseOpaque(
     "color",
-    orDefault<unknown>(opts.color, BRAND.mark),
+    orDefault<unknown>(opts.color, brand.mark),
   );
   const name = parseLabel(
     "name",
-    orDefault<unknown>(opts.name, "Dagnam.AI"),
+    orDefault<unknown>(opts.name, brand.name + brand.suffix || "App"),
     MAX_NAME_LENGTH,
   );
   const shortName = parseLabel(
     "shortName",
-    orDefault<unknown>(opts.shortName, "Dagnam"),
+    orDefault<unknown>(opts.shortName, brand.shortName || "App"),
     MAX_SHORT_NAME_LENGTH,
   );
 
-  // Every surface draws the mark at LOGO_ICON_WEIGHT: the plain strands vanish at 16 px.
+  // Every surface draws the mark at the logo's icon weight: thin strands vanish at 16 px.
+  const weight = iconWeight(brand);
   const transparent = (size: number, padding: number): string =>
-    logoSvg({ color, size, padding, weight: LOGO_ICON_WEIGHT });
+    logoSvg({ brand, color, size, padding, weight });
   const opaque = (size: number, padding: number): string =>
-    logoSvg({ color, size, background, padding, weight: LOGO_ICON_WEIGHT });
+    logoSvg({ brand, color, size, background, padding, weight });
+  const png = (svg: string): Promise<Buffer> =>
+    renderPng(svg, { fontFiles: brand.fontFiles });
+  // A mark set as text (a brand with no logo) becomes paths, so a browser needs no font.
+  const master = transparent(256, 0.05);
+  const vector = master.includes("<text")
+    ? await outlineText(master, brand.fontFiles)
+    : master;
   const icon = (src: string, side: number, extra = {}) => ({
     src,
     sizes: `${side}x${side}`,
@@ -107,17 +119,17 @@ export async function favicons(opts: FaviconsOptions): Promise<string[]> {
   });
   const files: Record<(typeof FAVICON_FILES)[number], Buffer | string> = {
     "favicon.ico": icoFromPngs([
-      await renderPng(transparent(16, 0.03)),
-      await renderPng(transparent(32, 0.04)),
-      await renderPng(transparent(48, 0.05)),
+      await png(transparent(16, 0.03)),
+      await png(transparent(32, 0.04)),
+      await png(transparent(48, 0.05)),
     ]),
-    "favicon.svg": transparent(256, 0.05),
+    "favicon.svg": vector,
     // The mark at 75% of the tile (padding 0.125), opaque: iOS fills transparency with black.
-    "apple-touch-icon.png": await renderPng(opaque(180, 0.125)),
-    "icon-192.png": await renderPng(opaque(192, 0.1)),
-    "icon-512.png": await renderPng(opaque(512, 0.1)),
+    "apple-touch-icon.png": await png(opaque(180, 0.125)),
+    "icon-192.png": await png(opaque(192, 0.1)),
+    "icon-512.png": await png(opaque(512, 0.1)),
     // Padding 0.2 keeps the mark inside the maskable safe zone (the central 80% circle).
-    "icon-maskable-512.png": await renderPng(opaque(512, 0.2)),
+    "icon-maskable-512.png": await png(opaque(512, 0.2)),
     // Root-absolute on purpose: the manifest's scope is the whole origin ("/"), and
     // an icon `src` without the slash would resolve against wherever it is served.
     "site.webmanifest": `${JSON.stringify(

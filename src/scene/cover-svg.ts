@@ -1,3 +1,5 @@
+import type { BrandSpec } from "../brand/define-brand.js";
+import type { Brand } from "../brand/presets.js";
 import type { Size } from "../core/geometry.js";
 import { fmt } from "../core/format.js";
 import { el } from "../core/svg.js";
@@ -20,6 +22,8 @@ export interface CoverSvgOptions {
   size?: Size;
   /** `<defs>` id namespace: a letter or `_`, then up to 55 letters, digits, `_` or `-`. Default `"cover"`. */
   idPrefix?: string;
+  /** Colours of a cover drawn from an input; a `CoverLook` already has them. Default: neutral. */
+  brand?: Brand | BrandSpec;
 }
 
 const MAX_PREFIX = 56;
@@ -165,7 +169,11 @@ export function coverSvg(
   cover: CoverLookInput | CoverLook,
   opts: CoverSvgOptions = {},
 ): string {
-  const look = isCoverLook(cover) ? cover : coverLook(cover);
+  const look = isCoverLook(cover)
+    ? cover
+    : coverLook(cover, {
+        ...(opts.brand !== undefined && { brand: opts.brand }),
+      });
   const size = parseSize(
     "size",
     opts.size ?? (look.variant === "banner" ? BANNER_SIZE : CARD_SIZE),

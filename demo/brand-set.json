@@ -1,0 +1,100 @@
+{
+  "layout": "fade",
+  "theme": "dark",
+  "kinds": {
+    "glossary": { "label": "Glossary", "look": "tensor" }
+  },
+  "cards": [
+    {
+      "name": "home",
+      "kind": "home",
+      "title": "Make the work visible",
+      "subtitle": "One place to plan, build and ship what you make."
+    },
+    {
+      "name": "pricing",
+      "kind": "pricing",
+      "title": "Pricing",
+      "subtitle": "Plans and prices."
+    },
+    {
+      "name": "docs",
+      "kind": "docs",
+      "title": "Train your first model",
+      "subtitle": "From an empty canvas to a run."
+    },
+    {
+      "name": "blog",
+      "kind": "blog",
+      "title": "Why warmup helps",
+      "subtitle": "What the first thousand steps of training really do.",
+      "cover": { "item": "why-warmup-helps", "family": "training" }
+    },
+    {
+      "name": "course",
+      "kind": "course",
+      "title": "Core Machine Learning",
+      "subtitle": "Eleven lessons, from loss to deployment.",
+      "cover": { "family": "core-ml", "look": "tensor" }
+    },
+    {
+      "name": "lesson",
+      "kind": "lesson",
+      "title": "Backpropagation",
+      "subtitle": "Lesson 2.4 in Core Machine Learning",
+      "cover": {
+        "item": "backpropagation",
+        "family": "core-ml",
+        "index": 3,
+        "count": 11,
+        "look": "tensor"
+      }
+    },
+    {
+      "name": "model",
+      "kind": "model",
+      "title": "Sentiment classifier",
+      "subtitle": "Labels a review as positive, neutral or negative.",
+      "cover": { "family": "sentiment" }
+    },
+    {
+      "name": "design",
+      "kind": "design",
+      "title": "Two-tower recommender",
+      "subtitle": "14 layers, ready to open."
+    },
+    {
+      "name": "about",
+      "kind": "about",
+      "title": "About us",
+      "subtitle": "Who we are and what we make."
+    },
+    {
+      "name": "changelog",
+      "kind": "changelog",
+      "title": "What's new this month"
+    },
+    { "name": "roadmap", "kind": "roadmap", "title": "What we're building" },
+    {
+      "name": "long",
+      "kind": "blog",
+      "title": "Fine-tuning small language models on one small GPU"
+    },
+    {
+      "name": "very-long",
+      "kind": "blog",
+      "title": "Measuring the effect of extra peak-hour pay for delivery drivers in one city, and what it says about causal inference",
+      "subtitle": "Difference in differences, step by step."
+    },
+    { "name": "glossary", "kind": "glossary", "title": "Attention" }
+  ],
+  "covers": [
+    { "name": "course", "look": "tensor", "count": 4 },
+    {
+      "name": "lesson",
+      "look": "graph",
+      "variant": "banner",
+      "themes": ["dark"]
+    }
+  ]
+}

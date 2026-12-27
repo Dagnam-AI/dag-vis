@@ -6,7 +6,7 @@ import {
   type FlutedFieldSpec,
 } from "./spec.js";
 
-/** The flow presets, in the order of the reference grid they were sampled from (reading order), then `brand`. */
+/** The flow presets, in the order of the reference grid they were sampled from (reading order), then `dagnam` (Dagnam's red on near-black). */
 export const FLOW_PRESET_NAMES = Object.freeze([
   "violet-dusk",
   "lunar",
@@ -24,7 +24,7 @@ export const FLOW_PRESET_NAMES = Object.freeze([
   "cobalt",
   "crimson",
   "pine",
-  "brand",
+  "dagnam",
 ] as const);
 export type FlowPresetName = (typeof FLOW_PRESET_NAMES)[number];
 /** Every preset name: the flow presets, `fluid-dawn` and `fluted-ember`; the keys of `fieldPresets`. */
@@ -214,7 +214,7 @@ const FLOWS: Record<FlowPresetName, FlowFieldSpec> = {
     grain: 0.4,
     seed: 16,
   }),
-  brand: flow({
+  dagnam: flow({
     palette: ["#0a0a0a", "#1a0a0c", "#4a1016", "#9b1c1c", "#ef4444"],
     shape: "bloom",
     warp: { octaves: 3, strength: 1.0, scale: 1.0 },

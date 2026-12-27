@@ -35,6 +35,7 @@ describe("@dagnam/vis/node barrel", () => {
       "APP_ICON_FILES",
       "FAVICON_FILES",
       "FONT_FILES",
+      "LAUNCH_SCREENS",
       "STATIC_FORMATS",
       "appIcon",
       "appIconFiles",
@@ -45,10 +46,15 @@ describe("@dagnam/vis/node barrel", () => {
       "ffmpegPath",
       "icnsFromPngs",
       "icoFromPngs",
+      "launchImages",
+      "launchLinks",
+      "loadBrand",
       "renderPng",
       "renderRgba",
       "renderSheet",
       "run",
+      "splashFiles",
+      "splashSheetSvg",
     ]);
   });
 

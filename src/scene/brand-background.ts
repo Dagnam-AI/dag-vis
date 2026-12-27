@@ -1,5 +1,7 @@
-import { LOGO } from "../brand/logo.js";
-import { BRAND } from "../brand/tokens.js";
+import type { BrandSpec } from "../brand/define-brand.js";
+import { resolveBrand } from "../brand/define-brand.js";
+import { RING } from "../brand/mark.js";
+import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
 import { fmt } from "../core/format.js";
 import { focalScale, focalTransform } from "../core/geometry.js";
@@ -25,11 +27,13 @@ export interface BrandBackgroundOptions {
   /** Canvas size in px, each side 1..16384. */
   width: number;
   height: number;
-  /** Solid colour or any gradient spec. Default "#08080a". */
+  /** Whose mark and colour. Default: the neutral brand, a plain ring in a quiet blue. */
+  brand?: Brand | BrandSpec;
+  /** Solid colour or any gradient spec. Default: the brand's `stage`, "#08080a". */
   base?: string | GradientSpec;
   /**
    * 1..64 colours; `palette[0]` colours the band, hairlines and glow (its
-   * alpha is honoured). Default `[BRAND.accent.dark]`: the dark theme's deep red, never the bright BRAND.red, which washes pink over a dark base.
+   * alpha is honoured). Default: the brand's `suffixColor.dark`.
    */
   palette?: readonly string[];
   /** Motif centre in unit coords, each 0..1. Default [0.82, 0.5]. */
@@ -51,7 +55,7 @@ export interface BrandBackgroundOptions {
   hairlineGap?: number;
   /** Glow opacity 0..1. Default 0.85. */
   glow?: number;
-  /** Glow centre in unit coords. Default [0.98, 0.52]: at the right edge, where the deep red pools. */
+  /** Glow centre in unit coords. Default [0.98, 0.52]: at the right edge, where the accent pools. */
   glowAt?: readonly [number, number];
   /** Default = palette[0]. */
   glowColor?: string;
@@ -75,7 +79,6 @@ export interface BrandBackgroundOptions {
 }
 
 const MAX_HAIRLINES = 16;
-const DEFAULT_PALETTE = [BRAND.accent.dark];
 /** [gradient offset, share of the glow opacity]: close to a Gaussian, and exactly zero at the radius. */
 const GLOW_FALLOFF = [
   [0, 1],
@@ -132,6 +135,8 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
     throw new VisError(
       `options must be an object, got ${describeValue(input)}`,
     );
+  const brand = resolveBrand(opts.brand);
+  const logo = brand.logo ?? RING;
   const width = bounded("width", opts.width, 1, MAX_DIMENSION);
   const height = bounded("height", opts.height, 1, MAX_DIMENSION);
   const seed = parseSeed(opts.seed);
@@ -141,7 +146,7 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
     60,
   );
   const accent = parsePalette(
-    orDefault<unknown>(opts.palette, DEFAULT_PALETTE),
+    orDefault<unknown>(opts.palette, [brand.suffixColor.dark]),
   );
   const focus = point("focus", orDefault<unknown>(opts.focus, [0.82, 0.5]));
   const scale = bounded(
@@ -187,7 +192,7 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
   const body: string[] = [];
 
   // 1. base
-  const base = orDefault<unknown>(opts.base, "#08080a");
+  const base = orDefault<unknown>(opts.base, brand.stage);
   if (typeof base === "string") {
     const p = parsePaint("base", base);
     body.push(
@@ -247,14 +252,14 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
       }),
       el("stop", { offset: 1, "stop-color": accent.hex, "stop-opacity": 1 }),
     );
-  const motif = { width: LOGO.width, height: LOGO.height };
-  const transform = `${focalTransform({ width, height, focus, scale, motif })} translate(${fmt(-LOGO.x)} ${fmt(-LOGO.y)})`;
+  const motif = { width: logo.width, height: logo.height };
+  const transform = `${focalTransform({ width, height, focus, scale, motif })} translate(${fmt(-logo.x)} ${fmt(-logo.y)})`;
   // The motif's scale, as focalTransform computes it. resvg ignores
   // vector-effect="non-scaling-stroke", so the stroke is divided by it here to
   // come out `hairlineWidth` px wide in every renderer.
   const k = focalScale({ width, height, scale, motif });
   const curves: string[] = [
-    el("path", { d: LOGO.path, fill: `url(#${bandId})` }),
+    el("path", { d: logo.path, fill: `url(#${bandId})` }),
   ];
   // The outline itself: a crisp line over two wider, fainter strokes (no filter, so
   // every renderer draws the same glow and nothing bands).
@@ -262,7 +267,7 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
     for (const [widen, weight] of EDGE_STROKES)
       curves.push(
         el("path", {
-          d: LOGO.path,
+          d: logo.path,
           fill: "none",
           stroke: `url(#${hairId})`,
           "stroke-width": (hairlineWidth * widen) / k,
@@ -271,10 +276,10 @@ export function brandBackgroundLayers(opts: BrandBackgroundOptions): {
         }),
       );
   for (let i = 1; i <= hairlines; i++) {
-    const dx = i * hairlineGap * LOGO.width;
+    const dx = i * hairlineGap * logo.width;
     curves.push(
       el("path", {
-        d: LOGO.path,
+        d: logo.path,
         fill: "none",
         stroke: `url(#${hairId})`,
         "stroke-width": hairlineWidth / k,
