@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { labOf } from "../../src/core/color.js";
 import { layers, tensor } from "../../src/scene/cover-art-tensor.js";
+import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
+import { coverSvg } from "../../src/scene/cover-svg.js";
 import { countTag, drawArt, overSeeds } from "../helpers/cover-art.js";
 
 const LOOKS = { tensor, layers };
@@ -39,6 +42,34 @@ describe("the looks drawn from tensors and layers", () => {
       expect(heights).toBeLessThan(13);
       expect(countTag(body, "use")).toBeGreaterThan(80);
     }
+  });
+
+  it("tensor keeps olive and brown out of its dark blocks, on every palette", () => {
+    for (const { name } of COVER_PALETTES)
+      for (const variant of ["card", "banner"] as const)
+        for (const item of ["a", "b", "c", "d"]) {
+          const svg = coverSvg({
+            item,
+            theme: "dark",
+            variant,
+            look: "tensor",
+            palette: name,
+          });
+          // The first path of every block is its top.
+          const tops = [
+            ...svg.matchAll(/<g id="[^"]+"><path [^>]*fill="(#\w{6})"/g),
+          ].map((m) => String(m[1]));
+          expect(tops.length).toBeGreaterThan(3);
+          for (const top of tops) {
+            const [l, a, b] = labOf(top);
+            const hue = (Math.atan2(b, a) * 180) / Math.PI;
+            const muddy = l > 0.3 && l < 0.7 && hue > 62 && hue < 125;
+            expect(muddy, `${name} ${variant} ${top}`).toBe(false);
+            // A block is either the dark ground or a full colour, never a grey between them.
+            if (l > 0.45)
+              expect(Math.hypot(a, b), `${name} ${top}`).toBeGreaterThan(0.08);
+          }
+        }
   });
 
   it("layers stand 17 to 21 sheets in a row, each with a shadow and an edge", () => {

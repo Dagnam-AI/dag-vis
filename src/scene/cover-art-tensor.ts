@@ -2,6 +2,7 @@ import { el } from "../core/svg.js";
 import type { Lab } from "../core/color.js";
 import { deepen, dusk, mixLab, r1 } from "./cover-paint.js";
 import type { Brush } from "./cover-paint.js";
+import { shiftLab } from "./cover-palettes.js";
 
 /** The looks drawn from what a network holds: blocks of numbers and layers. */
 
@@ -21,6 +22,23 @@ function surface(b: Brush, waves: number): (x: number, y: number) => number {
   };
 }
 
+/**
+ * `c` for a block that glows on a dark page: a yellow turns to the orange or the green beside
+ * it, whichever is nearer, because in the shade of its sides, and on a banner, it goes olive;
+ * and a pale colour gets a full one, or it would stand there as plain cream.
+ */
+function glow(c: Lab): Lab {
+  const hue = (Math.atan2(c[2], c[1]) * 180) / Math.PI;
+  const turn = hue < 45 || hue > 145 ? 0 : (hue < 100 ? 45 : 145) - hue;
+  const chroma = Math.max(0.001, Math.hypot(c[1], c[2]));
+  return shiftLab(
+    c,
+    turn * 0.8,
+    Math.max(1, 0.18 / chroma),
+    Math.min(0, (0.68 - c[0]) * 0.6),
+  );
+}
+
 /** A tensor as a field of blocks seen from a corner: each value is a height and a colour. */
 export function tensor(b: Brush): void {
   const side = b.f.range(43, 50) * (1 + b.drift[3] * 0.22);
@@ -29,6 +47,10 @@ export function tensor(b: Brush): void {
   const height = surface(b, 0.17);
   const lift = side * 1.9;
   const steps = 7;
+  // The bluest colour of the palette tints the dark ground: a warm one would make it brown.
+  const cool = [0, 0.2, 0.4, 0.6, 0.8, 1]
+    .map(b.hue)
+    .reduce((a, c) => (c[2] < a[2] ? c : a));
   const cols = Math.ceil(b.w / (2 * dx)) + 1;
   const rows = Math.ceil((b.h + 3 * lift) / dy) + 1;
   const blocks = new Map<number, string>();
@@ -44,11 +66,14 @@ export function tensor(b: Brush): void {
       let block = blocks.get(z);
       if (block === undefined) {
         const colour = b.hue(from + z * 0.85);
-        const lit = b.dark ? dusk(colour, 0.46 - z * 0.34) : colour;
+        const lit = b.dark ? glow(colour) : colour;
+        // On a dark page the low blocks are the ground, and the high ones glow on it.
+        const low = b.dark && z < 0.5;
+        const top = low ? mixLab(b.page, cool, 0.1 + z * 0.4) : lit;
         const paints = [
-          b.dark ? lit : mixLab(lit, b.tint, 0.16),
-          deepen(lit, b.dark ? 0.5 : 0.24),
-          deepen(lit, b.dark ? 0.76 : 0.46),
+          b.dark ? top : mixLab(lit, b.tint, 0.16),
+          deepen(top, b.dark ? 0.5 : 0.24, low ? 0.08 : 0.16),
+          deepen(top, b.dark ? 0.76 : 0.46, low ? 0.08 : 0.16),
         ].map(b.hex) as [string, string, string];
         const [X, Y, Z] = [dx, dy, lift * 1.5].map(r1);
         const drawn = [
