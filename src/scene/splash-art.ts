@@ -225,41 +225,31 @@ export function activationsArt(ink: SplashInk): SplashArt {
   const rng = createRng(11);
   const phases = 6;
   const left = MID - (cols * pitch - 4) / 2;
-  const off: string[] = [];
-  const on = range(phases).map(() => ["", "", "", "", ""]);
+  const on = range(phases).map(() => ["", "", "", ""]);
   for (const row of range(rows))
     for (const col of range(cols)) {
-      const d = `M${left + col * pitch} ${40 + row * pitch}h${cell}v${cell}h-${cell}z`;
       const lit =
         quarter === undefined ||
         cycle(quarter, Math.min(row, 10 - row))[Math.min(col, 18 - col)] ===
           "1";
-      if (!lit) {
-        off.push(d);
-        continue;
-      }
+      if (!lit) continue;
       const phase = cycle(on, Math.floor((col / cols) * phases));
-      // Colour by place, as activity moves through the map, with the odd neighbour or ink cell.
+      // Colour by place, as activity moves through the map, with the odd neighbour.
       const hue = Math.floor((col / cols) * 4);
       const roll = rng.next();
-      const k = roll < 0.2 ? 4 : roll < 0.4 ? (hue + 1) % 4 : hue;
-      phase[k] = `${cycle(phase, k)}${d}`;
+      const k = roll >= 0.2 && roll < 0.4 ? (hue + 1) % 4 : hue;
+      phase[k] =
+        `${cycle(phase, k)}M${left + col * pitch} ${40 + row * pitch}h${cell}v${cell}h-${cell}z`;
     }
-  const fills = [...ink.signal, ink.fg];
   const through = window === undefined ? {} : { window };
-  const still =
-    window === undefined ? off.join("") : on.flat().filter(Boolean).join("");
   return {
     layers: [
-      {
-        box: "front",
-        ...through,
-        body: el("path", { d: still, fill: ink.line }),
-      },
       ...on.map((paths, i): SplashLayer => ({
         box: "front",
         ...through,
-        body: paths.map((d, k) => el("path", { d, fill: fills[k] })).join(""),
+        body: paths
+          .map((d, k) => el("path", { d, fill: ink.signal[k] }))
+          .join(""),
         animation: `s-fire 1.5s ease-in-out ${fmt(i * 0.18)}s infinite`,
       })),
       ...footer(ink),

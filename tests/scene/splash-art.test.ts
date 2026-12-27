@@ -128,3 +128,20 @@ describe("attention without a name to spell", () => {
     },
   );
 });
+
+describe("activations cells", () => {
+  it.each(Object.entries({ ...BRANDS, "the preset's bitmap": DAGNAM }))(
+    "are the four signal colours only, no grey or ink behind or among them (%s)",
+    (_label, brand) => {
+      const { layers } = art.activationsArt({ ...ink, brand });
+      // The wordmark is the one layer with text; every other layer is cells, and all move.
+      const cells = layers.filter((l) => !l.body.includes("<text"));
+      expect(cells).toHaveLength(6);
+      for (const l of cells) expect(l.animation).toContain("s-fire");
+      const fills = cells.flatMap((l) =>
+        [...l.body.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]),
+      );
+      expect(new Set(fills)).toEqual(new Set(ink.signal));
+    },
+  );
+});

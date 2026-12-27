@@ -180,7 +180,7 @@ A splash masks the blank page while an app's bundle loads. All work with any log
 | `layers`      | a model as its layers, wide, narrow and wide again, each lifting in turn                |
 | `graph`       | a network across the whole screen, activity passing from layer to layer behind the name |
 | `bands`       | the mark as a poster, echoed outwards in bands of colour                                |
-| `activations` | the mark as a feature map whose cells fire from left to right                           |
+| `activations` | the mark as a feature map of coloured cells that fire in turn                           |
 | `attention`   | the name as tokens, joined by arcs of attention                                         |
 
 - `splashHtml` returns a `<style>` and a `#app-splash` element, 3 to 8 KB in all. It needs no script and makes no request but the display font, only if you give `fontUrl` (the Dagnam preset defaults to `/fonts/moonhouse.ttf`), which the page should preload. It is light, or dark under `html.dark`.
