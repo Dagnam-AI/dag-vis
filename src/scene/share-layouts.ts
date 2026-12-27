@@ -21,6 +21,7 @@ import {
   lineAt,
   plain,
   widthOf,
+  type Face,
   type Fitted,
 } from "./share-text.js";
 import { wrapFont } from "./text-fonts.js";
@@ -119,6 +120,8 @@ const fadeStops = (from: number, ground: string, peak = 1): string =>
 
 /** Where the title's lines may end, 0..1 of the way out: there the fade is still about 0.6. */
 const REACH = 0.76;
+/** The same for the subtitle: its grey ink needs more of the fade behind it. */
+const SUB_REACH = 0.68;
 
 /** The least contrast between a theme's ink and the colour `fade` fades into. */
 const VEIL = 18;
@@ -204,13 +207,24 @@ export function fade(card: Card): Parts {
   const first = last - (title.lines.length - 1) * lead;
   const top = first - cap / 2;
   // An ellipse round the lower left corner, just wide enough that every line of the title ends
-  // where it is still `REACH` of the way out, and a strip along the bottom.
+  // where it is still `REACH` of the way out, and a strip along the bottom. The subtitle's grey
+  // ink is closer to the picture, and its lines must end nearer the middle of the fade.
   const ry = (H - top) / 0.6;
+  const wide = (
+    line: string,
+    face: Face,
+    size: number,
+    y: number,
+    reach: number,
+  ): number =>
+    (PAD + widthOf(face, line, size)) /
+    Math.sqrt(reach ** 2 - ((H - y) / ry) ** 2);
   const rx = Math.max(
-    ...title.lines.map(
-      (line, i) =>
-        (PAD + widthOf(title.face, line, title.size)) /
-        Math.sqrt(REACH ** 2 - ((H - top - i * lead) / ry) ** 2),
+    ...title.lines.map((line, i) =>
+      wide(line, title.face, title.size, top + i * lead, REACH),
+    ),
+    ...sub.map((line, i) =>
+      wide(line, brand.text, 28, subTop + i * 40, SUB_REACH),
     ),
   );
   const defs = [

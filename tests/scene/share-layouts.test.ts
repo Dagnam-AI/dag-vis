@@ -166,6 +166,26 @@ describe("fade: words straight on the picture", () => {
         }
   });
 
+  // A short title fades little by itself: the subtitle's lines must be under the fade too.
+  it("reads at 4.5:1 with a short title over a long subtitle, on every look", () => {
+    const subtitle =
+      "Guides and reference for building, training and serving your own models, from the first graph to the last request.";
+    for (const look of COVER_LOOKS)
+      for (const theme of THEMES) {
+        const cover = coverLook({
+          item: "Docs",
+          family: look,
+          theme,
+          variant: "card",
+          look,
+        });
+        expect(
+          lowest(card({ title: "Docs", subtitle, theme, cover })),
+          `${look} ${theme}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+
   it.each(["#1d3557", "#334155", "#6b6b6b", "#c9c9c9"])(
     "reads at 4.5:1 on a given ground of %s",
     (ground) => {

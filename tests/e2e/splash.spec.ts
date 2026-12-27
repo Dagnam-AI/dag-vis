@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-// Type only: Playwright cannot load `src/brand/presets.ts`, the demo's Vite server does.
+// Type only: the page loads the module itself, from the demo's Vite server.
 import type * as Splash from "../../src/scene/splash.js";
 
 /** Tailwind v4's preflight and Bootstrap's reboot: what an app may bring that beats a plain id rule. */
