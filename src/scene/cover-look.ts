@@ -20,7 +20,7 @@ import {
   coverContrast,
   scrimFor,
 } from "./cover-contrast.js";
-import { ART_LOOKS, isClassicLook } from "./cover-look-types.js";
+import { AUTO_LOOKS, isClassicLook } from "./cover-look-types.js";
 import type {
   ArtLookName,
   ClassicLookName,
@@ -33,11 +33,11 @@ import { coverPalette, palettePaint, withA } from "./cover-palette.js";
 import { paletteLabs } from "./cover-palettes.js";
 
 /**
- * The look a family gets when none is pinned: one of the vector looks, each as likely, from
+ * The look a family gets when none is pinned: one of `AUTO_LOOKS`, each as likely, from
  * its own random stream, so `coverParams` draws are untouched.
  */
 export const pickLook = (familyKey: string): ArtLookName =>
-  createRng(fnv1a32(`look:${familyKey}`)).pick(ART_LOOKS);
+  createRng(fnv1a32(`look:${familyKey}`)).pick(AUTO_LOOKS);
 
 type Pair = [number, number];
 

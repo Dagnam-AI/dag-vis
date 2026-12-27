@@ -20,6 +20,10 @@ const LOOKS = [
   { name: "bars", label: "Glowing bars", group: "shapes" },
   { name: "rings", label: "Linked rings", group: "3d" },
   { name: "tubes", label: "S-bend tubes", group: "3d" },
+  { name: "graph", label: "Node graph", group: "network" },
+  { name: "tensor", label: "Tensor blocks", group: "network" },
+  { name: "layers", label: "Standing layers", group: "network" },
+  { name: "attention", label: "Attention arcs", group: "network" },
   { name: "ember", label: "Ember", group: "classic" },
   { name: "aurora", label: "Aurora", group: "classic" },
   { name: "contour", label: "Contour lines", group: "classic" },
@@ -32,7 +36,7 @@ export type CoverLookName = Listed["name"];
 export type CoverLookGroup = Listed["group"];
 /** The five glow looks of 0.2.0: drawn as gradients, only when pinned. */
 export type ClassicLookName = Extract<Listed, { group: "classic" }>["name"];
-/** The looks drawn as vector art; a cover with no pinned look gets one of these. */
+/** The looks drawn as vector art. */
 export type ArtLookName = Exclude<CoverLookName, ClassicLookName>;
 
 /** One look as an editor lists it. */
@@ -53,10 +57,17 @@ const CLASSIC = new Set<CoverLookName>(
 );
 export const isClassicLook = (name: CoverLookName): name is ClassicLookName =>
   CLASSIC.has(name);
-/** What an unpinned cover picks from. */
 export const ART_LOOKS = COVER_LOOKS.filter(
   (name): name is ArtLookName => !isClassicLook(name),
 );
+const NETWORK = new Set<CoverLookName>(
+  LOOKS.filter((l) => l.group === "network").map((l) => l.name),
+);
+/**
+ * What an unpinned cover picks from: the fourteen looks of 0.3.0. A look added since is drawn
+ * only when pinned, because a longer list would change the picture of every cover already out.
+ */
+export const AUTO_LOOKS = ART_LOOKS.filter((name) => !NETWORK.has(name));
 
 export interface CoverLookInput extends CoverInput {
   /** Pin a look; `null` or omitted derives it from the family key. */

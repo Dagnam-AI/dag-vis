@@ -7,7 +7,7 @@ import { assertSpecBudget } from "../../src/gradient/spec.js";
 import { coverParams, fnv1a32 } from "../../src/scene/cover.js";
 import { TARGET_RATIO } from "../../src/scene/cover-contrast.js";
 import { pickLook, coverLook } from "../../src/scene/cover-look.js";
-import { ART_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
+import { AUTO_LOOKS, COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import type { GradientSpec } from "../../src/gradient/index.js";
 import type {
   CoverLook,
@@ -44,13 +44,13 @@ describe("pickLook: the look a family gets", () => {
     expect(COVER_LOOKS).toContain(pickLook("tag:ml"));
   });
 
-  it("is any vector look, each as likely, and never a classic one, over 4200 family keys", () => {
+  it("is any of the automatic looks, each as likely, and never another, over 4200 family keys", () => {
     const counts = new Map<string, number>();
     for (let i = 0; i < 4200; i++) {
       const look = pickLook(`family-${i}`);
       counts.set(look, (counts.get(look) ?? 0) + 1);
     }
-    expect([...counts.keys()].sort()).toEqual([...ART_LOOKS].sort());
+    expect([...counts.keys()].sort()).toEqual([...AUTO_LOOKS].sort());
     for (const [look, n] of counts) {
       expect(n, look).toBeGreaterThan(220);
       expect(n, look).toBeLessThan(380);
