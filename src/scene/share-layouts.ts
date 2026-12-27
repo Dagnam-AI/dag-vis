@@ -1,3 +1,4 @@
+import { readable } from "../brand/define-brand.js";
 import type { Brand } from "../brand/presets.js";
 import {
   contrast,
@@ -135,14 +136,53 @@ function veil(ground: string, theme: Card["theme"]): string {
   return out;
 }
 
+/** The most of the picture that shows behind the title: at `REACH` out the fade is 0.56 solid. */
+const SHOWN = 0.44;
+/** A contrast on the flat veil that keeps 4.5:1 for the brand's row, where the fade is nearly solid. */
+const ROW = 5.2;
+
+/**
+ * The inks of `fade`, chosen against what is drawn behind the words, which is not the brand's
+ * own ground: the veil, with the picture showing through above the brand's row.
+ */
+function inks({ brand, theme, art }: Card, ground: string) {
+  const dark = theme === "dark";
+  const pole = dark ? "#ffffff" : "#000000";
+  // As SVG composites: in sRGB, not the OKLab of `mix`.
+  const through = (colour: string, shown: number): string => {
+    const [from, to] = [parseColor(ground), parseColor(colour)];
+    const at = (k: "r" | "g" | "b"): number =>
+      from[k] + (to[k] - from[k]) * shown;
+    return toHex({ r: at("r"), g: at("g"), b: at("b"), a: 1 });
+  };
+  // Light: black under the veil. Dark: the palette's lightest colour, and, for the highlights
+  // a look adds to a dim palette, white a little weaker (as measured over every look).
+  const behind = dark
+    ? [
+        through(
+          art.colors.reduce((a, b) => (luminance(b) > luminance(a) ? b : a)),
+          SHOWN,
+        ),
+        through("#ffffff", SHOWN - 0.02),
+      ]
+    : [through("#000000", SHOWN)];
+  const text = brand.foreground[theme];
+  return {
+    title: behind.every((c) => contrast(text, c) >= 4.5) ? text : pole,
+    name: contrast(text, ground) >= ROW ? text : pole,
+    accent: readable(brand.accent[theme], ground, ROW),
+    quiet: dark ? "#b8b8b8" : "#4a4a4a",
+  };
+}
+
 /**
  * `fade`: the page's cover, as the covers of a course are drawn. The picture fades into the
  * page's colour towards the lower left corner, where the words stand on it with a soft shadow.
  */
 export function fade(card: Card): Parts {
-  const { text, accent, quiet, ...flat } = tones(card);
-  const { idPrefix, brand } = card;
-  const ground = veil(flat.ground, card.theme);
+  const { idPrefix, brand, theme } = card;
+  const ground = veil(brand.background[theme], theme);
+  const ink = inks(card, ground);
   const art = coverSvgParts(card.cover, {
     size: OG_SIZE,
     idPrefix,
@@ -217,18 +257,18 @@ export function fade(card: Card): Parts {
     el(
       "g",
       { filter: `url(#${idPrefix}-soft)` },
-      titleAt(title, PAD, first, lead, text),
+      titleAt(title, PAD, first, lead, ink.title),
       ...sub.map((line, i) =>
         lineAt(
           brand.text,
           PAD,
           subTop + (i + 0.5) * 40,
           28,
-          quiet,
+          ink.quiet,
           plain(line),
         ),
       ),
-      brandRow(brand, PAD, foot, 32, text, accent, W - 2 * PAD).svg,
+      brandRow(brand, PAD, foot, 32, ink.name, ink.accent, W - 2 * PAD).svg,
     ),
   ];
   return { defs: art.defs + defs.join(""), body: body.join("") };

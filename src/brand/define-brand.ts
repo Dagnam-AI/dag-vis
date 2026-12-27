@@ -158,13 +158,13 @@ function legible(
   return result;
 }
 
-/** `hex`, lightened or darkened in OKLab until it is at 4.5:1 on `ground`. */
-function readable(hex: string, ground: string): string {
+/** `hex`, lightened or darkened in OKLab until it is at `min`:1 on `ground`. */
+export function readable(hex: string, ground: string, min = 4.5): string {
   let [l, a, b]: Lab = labOf(hex);
   const step = luminance(ground) < 0.18 ? 0.02 : -0.02;
   let out = hex;
   const end = step > 0 ? 1 : 0;
-  while (contrast(out, ground) < 4.5 && l !== end) {
+  while (contrast(out, ground) < min && l !== end) {
     l = Math.min(1, Math.max(0, l + step));
     out = labHex([l, a, b]);
     [a, b] = [a * 0.98, b * 0.98];

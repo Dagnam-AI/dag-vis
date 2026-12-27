@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
 import { coverSvgParts } from "../../src/scene/cover-svg.js";
+import { shareCard } from "../../src/scene/share-card.js";
 import { fade, node, poster } from "../../src/scene/share-layouts.js";
 import type { Card } from "../../src/scene/share-layouts.js";
 import { widthOf } from "../../src/scene/share-text.js";
@@ -103,12 +104,9 @@ it("fade sets capitals close and gives mixed case room", () => {
 
 describe("fade: words straight on the picture", () => {
   /** The lowest ratio of any word to the pixels behind it, words and shadow taken off. */
-  const lowest = (c: Card): number => {
-    const { defs, body } = fade(c);
-    const at = body.lastIndexOf('<g filter="');
-    const { pixels, width } = rasterize(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><defs>${defs}</defs>${body.slice(0, at)}</svg>`,
-    );
+  const lowestOf = (svg: string): number => {
+    const at = svg.lastIndexOf('<g filter="');
+    const { pixels, width } = rasterize(`${svg.slice(0, at)}</svg>`);
     const behind = (x: number, y: number): string => {
       const i = (y * width + x) * 4;
       return `#${[0, 1, 2]
@@ -120,7 +118,7 @@ describe("fade: words straight on the picture", () => {
         .join("")}`;
     };
     let min = Infinity;
-    for (const [, x, y, family, size, fill, content = ""] of body
+    for (const [, x, y, family, size, fill, content = ""] of svg
       .slice(at)
       .matchAll(
         /<text x="([\d.]+)" y="([\d.]+)" font-family="([^"]+)" font-size="([\d.]+)"[^>]*? fill="(#\w{6})"[^>]*>(.*?)<\/text>/g,
@@ -140,6 +138,13 @@ describe("fade: words straight on the picture", () => {
             );
     }
     return min;
+  };
+
+  const lowest = (c: Card): number => {
+    const { defs, body } = fade(c);
+    return lowestOf(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><defs>${defs}</defs>${body}</svg>`,
+    );
   };
 
   it("reads at 4.5:1 on every look, in both themes, short titles and long", () => {
@@ -181,6 +186,47 @@ describe("fade: words straight on the picture", () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
     },
+  );
+
+  // Colours `defineBrand` accepts whose words the picture, or the veiled ground, could swallow.
+  it.each<[string, "dark" | "light", object]>([
+    ["a grey foreground", "dark", { foreground: { dark: "#a0a0a0" } }],
+    ["a darker grey foreground", "dark", { foreground: { dark: "#7a7a7a" } }],
+    ["a grey foreground", "light", { foreground: { light: "#767676" } }],
+    ["a red accent", "dark", { accent: "#e63946" }],
+    ["a red accent", "light", { accent: "#e63946" }],
+    ["a middling ground", "dark", { background: { dark: "#767676" } }],
+    ["a middling ground", "light", { background: { light: "#757575" } }],
+    ["a white palette", "dark", { palette: ["#ffffff", "#ffffff"] }],
+    ["a black palette", "light", { palette: ["#000000", "#000000"] }],
+    ["a black palette", "dark", { palette: ["#000000", "#000000"] }],
+    ["a long name", "dark", { name: "Zorblat Interplanetary Widget Works" }],
+  ])(
+    "reads at 4.5:1 with %s, %s",
+    (_what, theme, spec) => {
+      const brand = defineBrand(
+        { name: "Zorblat", suffix: ".ex", ...spec },
+        { display: TEST_FACE },
+      );
+      for (const look of [
+        "tubes",
+        "rings",
+        "pills",
+        "sun",
+        "capsules",
+      ] as const)
+        for (const [i, title] of [TITLES[0], TITLES[3]].entries()) {
+          const svg = shareCard({
+            title: String(title),
+            ...(i > 0 && { subtitle: "One. ".repeat(40).trim() }),
+            theme,
+            cover: { item: String(title), family: look, look },
+            brand,
+          });
+          expect(lowestOf(svg), `${look} ${title}`).toBeGreaterThanOrEqual(4.5);
+        }
+    },
+    60_000,
   );
 
   it("has no block behind a word: over the picture lie two fades and the words", () => {
