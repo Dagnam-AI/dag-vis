@@ -15,7 +15,7 @@
       "name": "pricing",
       "kind": "pricing",
       "title": "Pricing",
-      "subtitle": "Free to design. Pay for the training you run."
+      "subtitle": "Plans and prices."
     },
     {
       "name": "docs",
@@ -67,11 +67,11 @@
     {
       "name": "about",
       "kind": "about",
-      "title": "About Dagnam",
-      "subtitle": "Why we draw our models."
+      "title": "About us",
+      "subtitle": "Design AI visually, train effortlessly."
     },
-    { "name": "changelog", "kind": "changelog", "title": "What changed" },
-    { "name": "roadmap", "kind": "roadmap", "title": "What comes next" },
+    { "name": "changelog", "kind": "changelog", "title": "What's new in Dagnam" },
+    { "name": "roadmap", "kind": "roadmap", "title": "What we're building" },
     {
       "name": "long",
       "kind": "blog",
