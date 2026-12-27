@@ -131,7 +131,10 @@ export function fade(card: Card): Parts {
     size > 100 ? 1 : size > 72 ? 2 : size > 58 ? 3 : 4,
   );
   const sub = subLines(brand.text, card.subtitle, 28, 860, 2);
-  const lead = Math.round(title.size * 0.88);
+  // Capitals can be set close. Mixed case needs room for descenders, whatever the face.
+  const lead = Math.round(
+    title.size * (card.brand.uppercase ? 0.88 : title.face.cap + 0.34),
+  );
   const cap = title.face.cap * title.size;
   // From the bottom up: the mark, the subtitle's lines, the title's.
   const foot = H - 74;

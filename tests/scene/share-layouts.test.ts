@@ -1,3 +1,4 @@
+import { NEUTRAL_BRAND } from "../../src/brand/presets.js";
 import { DAGNAM } from "../helpers/dagnam.js";
 import { coverLook } from "../helpers/dagnam.js";
 import { describe, expect, it } from "vitest";
@@ -78,6 +79,24 @@ it("fade shows no label, the others only when there is one", () => {
     expect(layout(card()).body).toContain(">Blog<");
     expect(layout(card({ label: undefined })).body).not.toContain(">Blog<");
   }
+});
+
+it("fade sets capitals close and gives mixed case room", () => {
+  const pitch = (brand: Card["brand"]): number => {
+    const [a = 0, b = 0] = baselines(
+      fade(card({ brand, title: "Alpha beta gamma delta epsilon zeta eta" }))
+        .body,
+    );
+    const size = Number(
+      /font-size="([\d.]+)"/.exec(
+        fade(card({ brand, title: "Alpha beta gamma delta epsilon zeta eta" }))
+          .body,
+      )?.[1],
+    );
+    return (b - a) / size;
+  };
+  expect(pitch(DAGNAM)).toBeCloseTo(0.88, 1);
+  expect(pitch(NEUTRAL_BRAND)).toBeGreaterThan(1.05);
 });
 
 describe("fade: words straight on the picture", () => {
