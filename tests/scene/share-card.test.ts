@@ -30,10 +30,10 @@ describe("shareCard", () => {
         }
   });
 
-  it("defaults to a dark home card in steps", () => {
-    expect(SHARE_LAYOUTS[0]).toBe("steps");
+  it("defaults to a dark home card in fade", () => {
+    expect(SHARE_LAYOUTS[0]).toBe("fade");
     expect(shareCard(base)).toBe(
-      shareCard({ ...base, kind: "home", layout: "steps", theme: "dark" }),
+      shareCard({ ...base, kind: "home", layout: "fade", theme: "dark" }),
     );
   });
 
@@ -54,7 +54,9 @@ describe("shareCard", () => {
       look: "tensor",
       palette: "grape",
     } as const;
-    expect(shareCard({ ...base, kind })).toContain(">Glossary<");
+    expect(shareCard({ ...base, kind, layout: "node" })).toContain(
+      ">Glossary<",
+    );
     expect(shareCard({ ...base, kind, cover: { look: "layers" } })).toBe(
       shareCard({
         ...base,
@@ -85,7 +87,7 @@ describe("shareCard", () => {
       [{ kind: ["home"] }, "kind must be one of"],
       [{ kind: { label: "x".repeat(25) } }, "kind.label must be at most 24"],
       [{ kind: { colour: "red" } }, 'cover: unknown key "colour"'],
-      [{ layout: "grid" }, "layout must be one of steps, node, poster"],
+      [{ layout: "grid" }, "layout must be one of fade, node, poster"],
       [{ theme: "blue" }, "theme must be one of dark, light"],
       [{ cover: { look: "nope" } }, "cover.look: expected one of"],
       [{ idPrefix: "1" }, "idPrefix must be a valid id"],

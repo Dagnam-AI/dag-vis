@@ -6,7 +6,7 @@ import type { CoverChoices } from "./cover.js";
  * ...) that pin its art. What it leaves out comes from the page's own cover.
  */
 export interface ShareKind extends CoverChoices {
-  /** One or two words beside the brand, such as "Blog"; at most 24 characters. */
+  /** One or two words such as "Blog", at most 24 characters; `node` and `poster` show it. */
   label?: string;
 }
 

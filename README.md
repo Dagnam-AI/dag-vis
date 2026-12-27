@@ -107,10 +107,10 @@ ribbon({ width: 1600, height: 900, lines: 120, mesh: true }); // the wave-mesh r
 
 `shareCard({ title, subtitle?, kind?, layout?, theme?, cover?, idPrefix? })` draws the `og:image` of any public page: 1200x630, one SVG under 50 KB, a large title and the page's art.
 
-- `kind` is the kind of page. `SHARE_KINDS` holds the built-in ones (`home`, `pricing`, `docs`, `blog`, `course`, `lesson`, `model`, `design`, `about`, `changelog`, `roadmap`): each is a `label` and the cover choices it pins. **A new kind is data**: pass `{ label: "Glossary", look: "tensor", palette: "grape" }` in place of a name.
-- `cover` is the page's own cover (`{ item, family, index, count, look, palette, ... }`, as in `coverSvg`; `item` defaults to the title). It wins over the kind. In `steps` the card shows exactly the picture `coverSvg` draws from the same data with `variant: "card"`, so the page and its card match.
-- `layout` is one of `SHARE_LAYOUTS`: `steps` (default: the art fills the card, the title stands on solid steps), `node` (the title is a node of a graph and its bands leave for the right edge) or `poster` (one flat colour of the palette, the same in both themes, and one very large title, no subtitle).
-- Titles are set in Moonhouse capitals at the largest size that fits, 136 px down to 58, in up to four lines; a longer one is cut at a whole word and ends in `...`. A title with a character Moonhouse lacks (it has only Latin) is set in Unbounded as written, and a script that neither bundled face covers, Cyrillic for one, falls back to Inter. Text always stands on a solid colour, at 4.5:1 or more.
+- `kind` is the kind of page. `SHARE_KINDS` holds the built-in ones (`home`, `pricing`, `docs`, `blog`, `course`, `lesson`, `model`, `design`, `about`, `changelog`, `roadmap`): each is a `label` (a word that `node` and `poster` show) and the cover choices it pins. **A new kind is data**: pass `{ label: "Glossary", look: "tensor", palette: "grape" }` in place of a name.
+- `cover` is the page's own cover (`{ item, family, index, count, look, palette, ... }`, as in `coverSvg`; `item` defaults to the title). It wins over the kind. In `fade` the card shows exactly the picture `coverSvg` draws from the same data with `variant: "card"`, so the page and its card match.
+- `layout` is one of `SHARE_LAYOUTS`: `fade` (default: the cover fills the card and fades into the page's colour towards the lower left, where the title, subtitle and mark stand on it with a soft shadow, as on a course's cover; it shows no `label`), `node` (the title is a node of a graph and its bands leave for the right edge) or `poster` (one flat colour of the palette, the same in both themes, and one very large title, no subtitle).
+- Titles are set in Moonhouse capitals at the largest size that fits, 136 px down to 58, in up to four lines; a longer one is cut at a whole word and ends in `...`. A title with a character Moonhouse lacks (it has only Latin) is set in Unbounded as written, and a script that neither bundled face covers, Cyrillic for one, falls back to Inter. Text is at 4.5:1 or more against what is behind it, the shadow not counted; a test measures it on every look in both themes.
 - The fonts are named, not embedded, as in the social card above: rasterise with `renderPng`.
 
 `dag-vis set` draws a whole set from one file, see [CLI](#cli).
@@ -406,7 +406,7 @@ A spec is a JSON object in a file of at most 1 MiB, for example `{ "kind": "line
 
 ```json
 {
-  "layout": "steps",
+  "layout": "fade",
   "theme": "dark",
   "kinds": {
     "glossary": { "label": "Glossary", "look": "tensor", "palette": "grape" }

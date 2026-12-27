@@ -24,7 +24,7 @@ export interface Card {
   subtitle: string | undefined;
   label: string | undefined;
   theme: "dark" | "light";
-  /** The page's cover: `steps` shows it, the other layouts take its colours and its seeds. */
+  /** The page's cover: `fade` shows it, the other layouts take its colours and its seeds. */
   cover: CoverLook;
   /** The same colours and seeds as drawing data, whatever the cover's look. */
   art: CoverArt;
@@ -93,54 +93,107 @@ const titleAt = (
     .map((line, i) => lineAt(face, x, y + i * lead, size, fill, plain(line)))
     .join("");
 
+/** How solid the fade is along its way, 0..1: an S curve, so that no edge of it shows. */
+const FADE = [1, 0.97, 0.9, 0.78, 0.65, 0.5, 0.35, 0.22, 0.1, 0.03, 0];
+/** The fade's stops: `peak` solid up to `from` (0..1 of its length), gone at its end. */
+const fadeStops = (from: number, ground: string, peak = 1): string =>
+  FADE.map((alpha, i) =>
+    el("stop", {
+      offset: Math.round((from + ((1 - from) * i) / 10) * 1000) / 1000,
+      "stop-color": ground,
+      "stop-opacity": Math.round(alpha * peak * 100) / 100,
+    }),
+  ).join("");
+
+/** Where the title's lines may end, 0..1 of the way out: there the fade is still about 0.6. */
+const REACH = 0.76;
+
 /**
- * `steps`: the cover fills the card, and the words stand on solid steps that grow from its
- * lower left corner, each as wide as its line: the title is a stack of layers itself.
+ * `fade`: the page's cover, as the covers of a course are drawn. The picture fades into the
+ * page's colour towards the lower left corner, where the words stand on it with a soft shadow.
  */
-export function steps(card: Card): Parts {
+export function fade(card: Card): Parts {
   const { text, ground, accent, quiet } = tones(card.theme === "dark");
+  const { idPrefix } = card;
   const art = coverSvgParts(card.cover, {
     size: OG_SIZE,
-    idPrefix: card.idPrefix,
+    idPrefix,
     scrim: null,
   });
-  const title = fitTitle(card.title, 960, (size) => (size > 72 ? 3 : 4));
-  const sub = subLines(card.subtitle, 27, 860, 2);
-  const step = Math.round(title.face.cap * title.size + 40);
-  const [subStep, foot] = [40, 84];
-  const subHeight = sub.length > 0 ? sub.length * subStep + 26 : 0;
-  let y = H - foot - subHeight - title.lines.length * step;
-  const body = [art.body];
-  // Every step reaches a little under the next one, so no seam of art shows between them.
-  for (const line of title.lines) {
-    const width = PAD + widthOf(title.face, line, title.size) + 40;
-    body.push(box(0, y, width, step + 1, ground));
-    body.push(
-      lineAt(title.face, PAD, y + step / 2, title.size, text, plain(line)),
-    );
-    y += step;
-  }
-  if (sub.length > 0) {
-    const width = Math.max(...sub.map((line) => widthOf(SANS, line, 27)));
-    body.push(box(0, y, PAD + width + 40, subHeight + 1, ground));
-    sub.forEach((line, i) => {
-      body.push(
-        lineAt(SANS, PAD, y + 8 + (i + 0.5) * subStep, 27, quiet, plain(line)),
-      );
-    });
-    y += subHeight;
-  }
-  const mark = brand(PAD, y + foot / 2, 30, text, accent);
-  const end = PAD + mark.width + 40;
-  body.push(box(0, y, end, foot, ground), mark.svg);
-  if (card.label !== undefined) {
-    const width = widthOf(SANS, card.label, 24);
-    body.push(
-      box(end, y, width + 64, foot, MARK),
-      lineAt(SANS, end + 32, y + foot / 2, 24, "#ffffff", plain(card.label)),
-    );
-  }
-  return { defs: art.defs, body: body.join("") };
+  const title = fitTitle(card.title, 1000, (size) =>
+    size > 100 ? 1 : size > 72 ? 2 : size > 58 ? 3 : 4,
+  );
+  const sub = subLines(card.subtitle, 28, 860, 2);
+  const lead = Math.round(title.size * 0.88);
+  const cap = title.face.cap * title.size;
+  // From the bottom up: the mark, the subtitle's lines, the title's.
+  const foot = H - 74;
+  const subTop = foot - 60 - sub.length * 40;
+  const last = (sub.length > 0 ? subTop - 32 : foot - 62) - cap / 2;
+  const first = last - (title.lines.length - 1) * lead;
+  const top = first - cap / 2;
+  // An ellipse round the lower left corner, just wide enough that every line of the title ends
+  // where it is still `REACH` of the way out, and a strip along the bottom.
+  const ry = (H - top) / 0.6;
+  const rx = Math.max(
+    ...title.lines.map(
+      (line, i) =>
+        (PAD + widthOf(title.face, line, title.size)) /
+        Math.sqrt(REACH ** 2 - ((H - top - i * lead) / ry) ** 2),
+    ),
+  );
+  const defs = [
+    el(
+      "radialGradient",
+      {
+        id: `${idPrefix}-fade`,
+        gradientUnits: "userSpaceOnUse",
+        cx: 0,
+        cy: 0,
+        r: 1,
+        gradientTransform: `translate(0 ${H}) scale(${r1(rx)} ${r1(ry)})`,
+      },
+      fadeStops(0.6, ground, 0.86),
+    ),
+    el(
+      "linearGradient",
+      { id: `${idPrefix}-foot`, x1: 0, y1: 1, x2: 0, y2: 0 },
+      fadeStops(0.26, ground),
+    ),
+    el(
+      "filter",
+      {
+        id: `${idPrefix}-soft`,
+        x: "-10%",
+        y: "-20%",
+        width: "120%",
+        height: "140%",
+      },
+      el("feDropShadow", {
+        dx: 0,
+        dy: 2,
+        stdDeviation: 10,
+        "flood-color": ground,
+        "flood-opacity": 0.7,
+      }),
+    ),
+  ];
+  const strip = (H - top) * 0.72;
+  const body = [
+    art.body,
+    box(0, H - strip, W, strip, `url(#${idPrefix}-foot)`),
+    box(0, 0, W, H, `url(#${idPrefix}-fade)`),
+    el(
+      "g",
+      { filter: `url(#${idPrefix}-soft)` },
+      titleAt(title, PAD, first, lead, text),
+      ...sub.map((line, i) =>
+        lineAt(SANS, PAD, subTop + (i + 0.5) * 40, 28, quiet, plain(line)),
+      ),
+      brand(PAD, foot, 32, text, accent).svg,
+    ),
+  ];
+  return { defs: art.defs + defs.join(""), body: body.join("") };
 }
 
 /** Runs `draw` over the whole card with the card's colours and seeds. */

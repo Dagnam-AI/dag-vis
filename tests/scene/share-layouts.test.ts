@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { coverLook } from "../../src/scene/cover-look.js";
+import { COVER_LOOKS } from "../../src/scene/cover-look-types.js";
 import { COVER_PALETTES } from "../../src/scene/cover-palettes.js";
-import { node, poster, steps } from "../../src/scene/share-layouts.js";
+import { coverSvgParts } from "../../src/scene/cover-svg.js";
+import { fade, node, poster } from "../../src/scene/share-layouts.js";
 import type { Card } from "../../src/scene/share-layouts.js";
+import { DISPLAY, SANS, widthOf } from "../../src/scene/share-text.js";
+import { rasterize } from "../helpers/render.js";
 
 const card = (o: Partial<Card> = {}, palette = "prism"): Card => {
   const theme = o.theme ?? "dark";
@@ -26,7 +30,7 @@ const card = (o: Partial<Card> = {}, palette = "prism"): Card => {
     ...o,
   };
 };
-const LAYOUTS = { steps, node, poster };
+const LAYOUTS = { fade, node, poster };
 const TITLES = [
   "Pricing",
   "Build AI Systems Visually",
@@ -63,24 +67,93 @@ describe.each(Object.entries(LAYOUTS))("%s", (_name, layout) => {
           expect(Math.max(...lines), title).toBeLessThan(615);
         }
   });
+});
 
-  it("writes the label only when there is one", () => {
+it("fade shows no label, the others only when there is one", () => {
+  expect(fade(card()).body).not.toContain(">Blog<");
+  for (const layout of [node, poster]) {
     expect(layout(card()).body).toContain(">Blog<");
     expect(layout(card({ label: undefined })).body).not.toContain(">Blog<");
+  }
+});
+
+describe("fade: words straight on the picture", () => {
+  /** The lowest ratio of any word to the pixels behind it, words and shadow taken off. */
+  const lowest = (c: Card): number => {
+    const { defs, body } = fade(c);
+    const at = body.lastIndexOf('<g filter="');
+    const { pixels, width } = rasterize(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><defs>${defs}</defs>${body.slice(0, at)}</svg>`,
+    );
+    const behind = (x: number, y: number): string => {
+      const i = (y * width + x) * 4;
+      return `#${[0, 1, 2]
+        .map((k) =>
+          Number(pixels[i + k])
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")}`;
+    };
+    let min = Infinity;
+    for (const [, x, y, family, size, fill, content = ""] of body
+      .slice(at)
+      .matchAll(
+        /<text x="([\d.]+)" y="([\d.]+)" font-family="([^"]+)" font-size="([\d.]+)"[^>]*? fill="(#\w{6})"[^>]*>(.*?)<\/text>/g,
+      )) {
+      const face = String(family).includes("moonhouse") ? DISPLAY : SANS;
+      const accent = /<tspan fill="(#\w{6})"/.exec(content)?.[1];
+      const words = content.replace(/<[^>]+>/g, "").replace(/&\w+;/g, "&");
+      // The mark is drawn left of its word, from the margin.
+      const right = Number(x) + widthOf(face, words, Number(size));
+      const bottom = Number(y);
+      for (let py = bottom - face.cap * Number(size); py <= bottom; py += 5)
+        for (let px = 64; px <= right; px += 7)
+          for (const colour of [String(fill), accent ?? String(fill)])
+            min = Math.min(
+              min,
+              ratio(colour, behind(Math.round(px), Math.round(py))),
+            );
+    }
+    return min;
+  };
+
+  it("reads at 4.5:1 on every look, in both themes, short titles and long", () => {
+    for (const look of COVER_LOOKS)
+      for (const theme of THEMES)
+        for (const [i, title] of TITLES.entries()) {
+          const cover = coverLook({
+            item: title,
+            family: `${look}-${i}`,
+            theme,
+            variant: "card",
+            look,
+          });
+          const subtitle = i % 2 ? "One. ".repeat(40).trim() : undefined;
+          expect(
+            lowest(card({ title, subtitle, theme, cover })),
+            `${look} ${theme} ${title}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+  });
+
+  it("has no block behind a word: over the picture lie two fades and the words", () => {
+    const c = card();
+    const picture = coverSvgParts(c.cover, {
+      size: { width: 1200, height: 630 },
+      idPrefix: c.idPrefix,
+      scrim: null,
+    }).body;
+    const { body } = fade(c);
+    expect(body.startsWith(picture)).toBe(true);
+    const own = body.slice(picture.length);
+    expect(
+      [...own.matchAll(/<rect [^>]*fill="([^"]+)"/g)].map((m) => m[1]),
+    ).toEqual(["url(#t-foot)", "url(#t-fade)"]);
   });
 });
 
-describe("text on a solid ground", () => {
-  it("steps draws a block under every line, wide enough for it", () => {
-    const { body } = steps(card({ subtitle: undefined, label: undefined }));
-    const blocks = [
-      ...body.matchAll(/<rect x="0" y="[\d.]+" width="([\d.]+)"/g),
-    ];
-    // WHY / WARMUP / HELPS and the brand.
-    expect(blocks).toHaveLength(4);
-    expect(new Set(blocks.map((m) => m[1])).size).toBe(4);
-  });
-
+describe("text on a flat ground", () => {
   it("poster picks ink or white for 4.5:1 on every palette, in both themes", () => {
     for (const { name } of COVER_PALETTES)
       for (const theme of THEMES) {

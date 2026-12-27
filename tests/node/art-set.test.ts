@@ -39,6 +39,7 @@ describe("artSet", () => {
   it("a new kind of page is one entry of data, and may replace a built-in one", () => {
     const glossary = { label: "Glossary", look: "tensor", palette: "grape" };
     const [own, built] = artSet({
+      layout: "node",
       kinds: { glossary, blog: { label: "Notes" } },
       cards: [
         { ...card, kind: "glossary" },

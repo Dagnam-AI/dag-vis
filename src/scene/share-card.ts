@@ -8,11 +8,11 @@ import type { CoverLookInput } from "./cover-look-types.js";
 import { parseCoverInput } from "./cover-parse.js";
 import { SHARE_KINDS } from "./share-kinds.js";
 import type { ShareKind, ShareKindName } from "./share-kinds.js";
-import { node, poster, steps } from "./share-layouts.js";
+import { fade, node, poster } from "./share-layouts.js";
 import type { Card, Parts } from "./share-layouts.js";
 import { cleanText, optionalText } from "./text.js";
 
-const LAYOUTS = { steps, node, poster } satisfies Record<
+const LAYOUTS = { fade, node, poster } satisfies Record<
   string,
   (card: Card) => Parts
 >;
@@ -30,7 +30,7 @@ export interface ShareCardOptions {
   subtitle?: string;
   /** The kind of page: a name in `SHARE_KINDS` or a kind of your own. Default "home". */
   kind?: ShareKindName | ShareKind;
-  /** Default "steps". */
+  /** Default "fade". */
   layout?: ShareLayout;
   /** Default "dark". */
   theme?: "dark" | "light";
@@ -73,7 +73,7 @@ function oneOf<T extends string>(
 
 /**
  * The link preview (og:image) of a page as a 1200x630 SVG: its title, the brand and generated
- * art. All text stands on a solid ground, so it reads whatever the art; the art comes from the
+ * art. Its text is at 4.5:1 or more whatever the art; the art comes from the
  * page's cover, so a post, its cover and its card are one family.
  */
 export function shareCard(opts: ShareCardOptions): string {
@@ -89,11 +89,7 @@ export function shareCard(opts: ShareCardOptions): string {
     throw new VisError(
       `kind.label must be at most ${MAX_LABEL} characters, got ${label.length}`,
     );
-  const layout = oneOf(
-    "layout",
-    orDefault(opts.layout, "steps"),
-    SHARE_LAYOUTS,
-  );
+  const layout = oneOf("layout", orDefault(opts.layout, "fade"), SHARE_LAYOUTS);
   const theme = oneOf("theme", orDefault(opts.theme, "dark"), [
     "dark",
     "light",

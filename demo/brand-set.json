@@ -1,5 +1,5 @@
 {
-  "layout": "steps",
+  "layout": "fade",
   "theme": "dark",
   "kinds": {
     "glossary": { "label": "Glossary", "look": "tensor", "palette": "grape" }
