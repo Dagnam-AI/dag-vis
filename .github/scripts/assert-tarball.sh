@@ -31,4 +31,10 @@ if echo "$listing" | grep -E '^package/(tests|src|coverage|motion|\.github)/|\.m
   exit 1
 fi
 
+# Moonhouse is not ours to ship: neither the font nor anything made from it.
+if echo "$listing" | grep -i moonhouse; then
+  echo "::error::the tarball contains Moonhouse (listed above)"
+  exit 1
+fi
+
 echo "tarball ok: $(echo "$listing" | wc -l | tr -d ' ') files"

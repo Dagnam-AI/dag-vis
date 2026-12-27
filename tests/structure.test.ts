@@ -126,6 +126,16 @@ describe("repository structure", () => {
     expect(pkg.scripts.build).toContain("node scripts/write-tokens.mjs");
   });
 
+  it("the_tarball_is_built_fresh_and_may_not_hold_moonhouse", () => {
+    const pkg = JSON.parse(
+      readFileSync(join(ROOT, "package.json"), "utf8"),
+    ) as { scripts: { build: string } };
+    expect(pkg.scripts.build).toMatch(/^node -e .*rmSync\('dist'/);
+    expect(
+      readFileSync(join(ROOT, ".github/scripts/assert-tarball.sh"), "utf8"),
+    ).toContain("grep -i moonhouse");
+  });
+
   it.each(sources)("%s imports only leftwards in the layer order", (file) => {
     const text = readFileSync(file, "utf8");
     const layer = layerOf(file);
