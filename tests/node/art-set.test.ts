@@ -144,3 +144,14 @@ describe("contactSheet", () => {
     expect(dims(await renderPng(svg))).toEqual([1720, 582]);
   });
 });
+
+it("counts a set before it draws any of it", () => {
+  const covers = Array.from({ length: 20 }, (_, i) => ({
+    name: `f${i}`,
+    count: MAX_SET,
+  }));
+  // The card cannot be drawn: were it drawn first, its error would be the one.
+  expect(() => artSet({ cards: [{ name: "a", title: "" }], covers })).toThrow(
+    "a set must hold 1 to 100 pictures, got 4001",
+  );
+});

@@ -79,11 +79,18 @@ const CARD_KEYS = [
   "cover",
 ] as const;
 
+/** A picture that is named and counted, and drawn only once the whole set is known to fit. */
+interface Planned {
+  file: string;
+  draw: () => ArtItem;
+}
+
 /** The cards: every entry is `shareCard` options, its `kind` one of the file's own first. */
-function cards(set: Json, id: () => string, brand?: Brand): ArtItem[] {
+function cards(set: Json, id: () => string, brand?: Brand): Planned[] {
   const kinds = record("kinds", orDefault<unknown>(set.kinds, {}));
-  return entries("cards", set.cards).map(({ name, ...card }) =>
-    within(`card ${name}`, () => {
+  return entries("cards", set.cards).map(({ name, ...card }) => {
+    const file = `card-${name}`;
+    const draw = (): ArtItem => {
       onlyKeys("card", card, CARD_KEYS);
       const own =
         typeof card.kind === "string" && Object.hasOwn(kinds, card.kind)
@@ -91,7 +98,7 @@ function cards(set: Json, id: () => string, brand?: Brand): ArtItem[] {
           : {};
       const { layout, theme } = set;
       return {
-        file: `card-${name}`,
+        file,
         size: OG_SIZE,
         // Every field is checked by `shareCard`; the cast only says the keys are its own.
         svg: shareCard({
@@ -103,12 +110,13 @@ function cards(set: Json, id: () => string, brand?: Brand): ArtItem[] {
           idPrefix: id(),
         } as ShareCardOptions),
       };
-    }),
-  );
+    };
+    return { file, draw: () => within(`card ${name}`, draw) };
+  });
 }
 
 /** The covers: every entry is a family, `count` items long, drawn in each of its `themes`. */
-function covers(set: Json, id: () => string, brand?: Brand): ArtItem[] {
+function covers(set: Json, id: () => string, brand?: Brand): Planned[] {
   return entries("covers", set.covers).flatMap(({ name, ...entry }) =>
     within(`cover ${name}`, () => {
       const { themes, size, ...choices } = entry;
@@ -128,29 +136,33 @@ function covers(set: Json, id: () => string, brand?: Brand): ArtItem[] {
         MAX_SET,
       );
       return Array.from({ length: count }, (_, index) =>
-        (list as Theme[]).map((theme) => {
+        (list as Theme[]).map((theme): Planned => {
           const place = count > 1 ? `-${index + 1}` : "";
-          const input = parseCoverInput({
-            variant: "card",
-            family: name,
-            item: `${name}${place}`,
-            ...choices,
-            ...(count > 1 && { index, count }),
-            theme,
-          });
-          const box = parseSize(
-            "size",
-            orDefault<unknown>(size, COVER_SIZES[input.variant]),
-          );
-          return {
-            file: `cover-${name}${place}-${theme}`,
-            size: box,
-            svg: coverSvg(input, {
+          const file = `cover-${name}${place}-${theme}`;
+          const draw = (): ArtItem => {
+            const input = parseCoverInput({
+              variant: "card",
+              family: name,
+              item: `${name}${place}`,
+              ...choices,
+              ...(count > 1 && { index, count }),
+              theme,
+            });
+            const box = parseSize(
+              "size",
+              orDefault<unknown>(size, COVER_SIZES[input.variant]),
+            );
+            return {
+              file,
               size: box,
-              idPrefix: id(),
-              ...(brand !== undefined && { brand }),
-            }),
+              svg: coverSvg(input, {
+                size: box,
+                idPrefix: id(),
+                ...(brand !== undefined && { brand }),
+              }),
+            };
           };
+          return { file, draw: () => within(`cover ${name}`, draw) };
         }),
       ).flat();
     }),
@@ -163,17 +175,17 @@ export function artSet(data: unknown, brand?: Brand): ArtItem[] {
   onlyKeys("set", set, ["layout", "theme", "kinds", "cards", "covers"]);
   let n = 0;
   const id = (): string => `s${(n++).toString(36)}`;
-  const items = [...cards(set, id, brand), ...covers(set, id, brand)];
-  if (items.length === 0 || items.length > MAX_SET)
+  const planned = [...cards(set, id, brand), ...covers(set, id, brand)];
+  if (planned.length === 0 || planned.length > MAX_SET)
     throw new VisError(
-      `a set must hold 1 to ${MAX_SET} pictures, got ${items.length}`,
+      `a set must hold 1 to ${MAX_SET} pictures, got ${planned.length}`,
     );
   const seen = new Set<string>();
-  for (const { file } of items) {
+  for (const { file } of planned) {
     if (seen.has(file)) throw new VisError(`two pictures are named ${file}`);
     seen.add(file);
   }
-  return items;
+  return planned.map(({ draw }) => draw());
 }
 
 const SHEET = { columns: 4, tile: 400, gap: 24, caption: 30 };

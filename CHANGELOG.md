@@ -24,6 +24,9 @@ The package draws any brand. Dagnam's is now a preset you ask for.
 
 ### Fixed
 
+- `splashHtml` works under a Content-Security-Policy: no `style` attributes, a `nonce` option, and a blocked block shows nothing instead of black shapes in the page.
+- A faded splash lets clicks through; the splash follows a dark system when `<html>` says neither `light` nor `dark`, as its launch images do; it styles `<html>` only while it is in the page; an app's `animation: none !important` no longer disables the 12 s failsafe; `fontUrl` refuses a protocol-relative address; a splash sheet leaves names containing `s-w3` alone.
+- A set over 100 pictures is refused before any of them is drawn.
 - A long name is set smaller instead of running into the address on the social card, or into the label on a share card.
 - `renderPng`, and every file made through it, refuses text no loaded font can draw (Japanese or Arabic with the bundled fonts) with a `VisError`, instead of writing empty boxes or blank icons.
 - Names keep the joiners and emoji tags they are spelled with (Persian, joined emoji) and refuse lone surrogates and noncharacters, which broke PNG rendering.

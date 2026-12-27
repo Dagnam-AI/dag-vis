@@ -23,17 +23,20 @@ export const SET_COMMANDS: readonly (readonly [string, Command])[] = [
           );
         const brand = await brandOption(opts);
         const items = artSet(await readSpec(required(opts, "spec")), brand);
+        // All of it is rendered before any of it is written: a picture that fails leaves nothing.
+        const rendered: [string, string | Buffer][] = [];
         for (const { file, svg } of [
           ...items,
           { file: "contact-sheet", svg: contactSheet(items) },
-        ]) {
-          const path = join(out, `${file}.${format}`);
-          await writeOut(
-            path,
+        ])
+          rendered.push([
+            join(out, `${file}.${format}`),
             format === "png"
               ? await renderPng(svg, { fontFiles: brand?.fontFiles ?? [] })
               : svg,
-          );
+          ]);
+        for (const [path, data] of rendered) {
+          await writeOut(path, data);
           io.stdout(`wrote ${path}\n`);
         }
       },

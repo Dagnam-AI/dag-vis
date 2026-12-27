@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -40,6 +40,17 @@ describe("dag-vis set", () => {
     expect(readFileSync(join(tmp(), "card-home.svg"), "utf8")).toBe(
       artSet(SET)[0]?.svg,
     );
+  });
+
+  it("writes nothing when a later picture cannot be rendered", async () => {
+    const t = capture();
+    const out = join(tmp(), "partial");
+    const cards = [...SET.cards, { name: "later", title: "株式会社" }];
+    expect(
+      await run(["set", "--spec", spec({ cards }), "--out", out], t.io),
+    ).toBe(1);
+    expect(t.err.join("")).toContain("cannot draw");
+    expect(existsSync(out)).toBe(false);
   });
 
   it("writes nothing when the data or the format is wrong", async () => {
