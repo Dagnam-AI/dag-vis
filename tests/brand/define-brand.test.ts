@@ -258,3 +258,24 @@ describe("colours text could not be read on", () => {
     },
   );
 });
+
+describe("names in other scripts", () => {
+  it.each([
+    "می\u200cخواهم",
+    "👩\u200d💻 Labs",
+    "🏴\u{e0067}\u{e0062}\u{e007f}",
+  ])("keeps the joiners and tags that spell %j", (name) => {
+    expect(defineBrand({ name }).name).toBe(name);
+  });
+
+  it.each([
+    "A\ufffeB",
+    "A\uffffB",
+    "A\ufdd0",
+    "A\ud800B",
+    "a\u200bb",
+    "a\u0007",
+  ])("refuses %j", (name) => {
+    expect(() => defineBrand({ name })).toThrow(/control characters/);
+  });
+});

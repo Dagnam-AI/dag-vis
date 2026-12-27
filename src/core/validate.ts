@@ -157,3 +157,6 @@ export function within<T>(name: string, run: () => T): T {
     throw wrapped;
   }
 }
+
+/** The joiners and emoji tags that spell words: invisible, and part of a name all the same. */
+export const SPELLING = /\u{200c}|\u{200d}|[\u{e0020}-\u{e007f}]/gu;

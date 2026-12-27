@@ -24,6 +24,8 @@ The package draws any brand. Dagnam's is now a preset you ask for.
 
 ### Fixed
 
+- `renderPng`, and every file made through it, refuses text no loaded font can draw (Japanese or Arabic with the bundled fonts) with a `VisError`, instead of writing empty boxes or blank icons.
+- Names keep the joiners and emoji tags they are spelled with (Persian, joined emoji) and refuse lone surrogates and noncharacters, which broke PNG rendering.
 - Words read at 4.5:1 or more with a brand's own colours. `defineBrand` refuses a `background.dark` white text cannot be read on (and a `light` one for black), and a `foreground` or `accent` pair under 4.5:1; the preset's ink and accent move to read on a background you give. The `poster` ink falls back to black or white, the grey subtitle to the ink, and `fade` fades into a darker (or lighter) shade of a middling background. With the Dagnam preset the only change is the `poster` ink on the few cover colours where it was at 4.36:1.
 
 ### Added

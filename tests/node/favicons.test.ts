@@ -393,7 +393,6 @@ describe("favicons", () => {
       ["name", "evil\u202egnp.exe", /name must not contain format.*U\+202E/],
       ["name", "a\u2066b", /name must not contain format.*U\+2066/],
       ["name", "a\u200bb", /name must not contain format.*U\+200B/],
-      ["name", "a\u200db", /name must not contain format.*U\+200D/],
       ["name", "a\ufeffb", /name must not contain format.*U\+FEFF/],
       ["shortName", "x\u200ey", /shortName must not contain format.*U\+200E/],
       ["name", "tag\u{e0001}", /name must not contain format.*U\+E0001/],
@@ -526,5 +525,17 @@ describe("favicons for a name the fonts cannot draw", () => {
         brand: { name: "株式会社ゾーブ" },
       }),
     ).rejects.toThrow(/cannot draw "株".*fontFiles/s);
+  });
+});
+
+describe("favicons manifest names", () => {
+  it("keeps the joiners a name is spelled with", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dag-vis-joiners-"));
+    const name = "می\u200cخواهم 👩\u200d💻";
+    await favicons({ outDir: dir, name });
+    expect(
+      JSON.parse(readFileSync(join(dir, "site.webmanifest"), "utf8")),
+    ).toMatchObject({ name });
+    rmSync(dir, { recursive: true, force: true });
   });
 });

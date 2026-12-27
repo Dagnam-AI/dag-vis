@@ -2,7 +2,7 @@ import { contrast, labHex, labOf, luminance } from "../core/color.js";
 import type { Lab } from "../core/color.js";
 import { VisError } from "../core/errors.js";
 import { cycle } from "../core/geometry.js";
-import { describeValue, parsePaint } from "../core/validate.js";
+import { describeValue, parsePaint, SPELLING } from "../core/validate.js";
 import { COVER_PALETTES } from "./cover-colors.js";
 import { checkedFont } from "./font-file.js";
 import type { FontInfo } from "./font-file.js";
@@ -93,7 +93,9 @@ function label(name: string, v: unknown, max: number): string {
   if (
     typeof v !== "string" ||
     Array.from(v).length > max ||
-    /[\p{Cc}\p{Cf}]/u.test(v)
+    /[\p{Cc}\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}]/u.test(
+      v.replace(SPELLING, ""),
+    )
   )
     throw new VisError(
       `${name} must be a string of at most ${max} characters with no control characters, got ${describeValue(v)}`,

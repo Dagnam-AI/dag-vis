@@ -3,7 +3,7 @@ import { resolveBrand } from "../brand/define-brand.js";
 import { iconWeight, logoSvg } from "../brand/mark.js";
 import type { Brand } from "../brand/presets.js";
 import { VisError } from "../core/errors.js";
-import { describeValue, orDefault } from "../core/validate.js";
+import { describeValue, orDefault, SPELLING } from "../core/validate.js";
 import { icoFromPngs } from "./ico.js";
 import { parseOpaque, parseOutDir, writeIconFiles } from "./icon-files.js";
 import { outlineText, renderPng } from "./render-png.js";
@@ -39,9 +39,8 @@ const MAX_SHORT_NAME_LENGTH = 50;
 
 /**
  * A manifest label: 1..max characters (code points, not UTF-16 units), not only
- * whitespace, and no control characters or invisible format characters (bidi
- * overrides, zero-width joiners, the BOM), which could make a name read differently
- * from what it is. Any other Unicode goes through JSON.stringify.
+ * whitespace, and no control characters or invisible format characters bar `SPELLING`
+ * (bidi overrides, the zero-width space, the BOM), which could make a name read differently from what it is. Any other Unicode goes through JSON.stringify.
  */
 function parseLabel(name: string, v: unknown, max: number): string {
   if (typeof v !== "string")
@@ -55,7 +54,7 @@ function parseLabel(name: string, v: unknown, max: number): string {
     throw new VisError(
       `${name} must not contain control characters, got ${describeValue(v)}`,
     );
-  const hidden = /\p{Cf}/u.exec(v);
+  const hidden = /\p{Cf}/u.exec(v.replace(SPELLING, ""));
   if (hidden)
     throw new VisError(
       `${name} must not contain format or bidirectional control characters, found U+${Number(hidden[0].codePointAt(0)).toString(16).toUpperCase().padStart(4, "0")}`,
