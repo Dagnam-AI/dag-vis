@@ -22,16 +22,31 @@ const unescaped = (text: string): string =>
         : String(NAMED[ref]),
   );
 
+/**
+ * A comment, a CDATA section (group 1: its text), a tag whose quoted values may hold `>`,
+ * or text. Linear on the well-formed XML resvg has parsed before this runs.
+ */
+const TOKEN =
+  /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<(?:"[^"]*"|'[^']*'|[^<>"'])*>|[^<]+/g;
+/** Elements whose text is never drawn, inside `<text>` too. */
+const UNDRAWN = /^<\/?(?:title|desc|metadata)[\s/>]/;
+
 /** The characters the `<text>` elements of parsed `svg` show. One pass over the markup. */
 function shown(svg: string): Set<string> {
   const found = new Set<string>();
   let depth = 0;
-  for (const [token] of svg.matchAll(/<[^<>]*>|[^<]+/g)) {
-    if (!token.startsWith("<")) {
-      if (depth > 0)
-        for (const ch of unescaped(token)) if (!UNSEEN.test(ch)) found.add(ch);
-    } else if (/^<text[\s>]/.test(token) && !token.endsWith("/>")) depth++;
-    else if (token.startsWith("</text")) depth--;
+  let undrawn = 0;
+  const add = (chars: string): void => {
+    if (depth === 0 || undrawn > 0) return;
+    for (const ch of chars) if (!UNSEEN.test(ch)) found.add(ch);
+  };
+  for (const [token, cdata] of svg.matchAll(TOKEN)) {
+    if (cdata !== undefined) add(cdata);
+    else if (!token.startsWith("<")) add(unescaped(token));
+    else if (token.endsWith("/>")) continue;
+    else if (UNDRAWN.test(token)) undrawn += token.startsWith("</") ? -1 : 1;
+    else if (/^<text[\s>]/.test(token)) depth++;
+    else if (/^<\/text[\s>]/.test(token)) depth--;
   }
   return found;
 }

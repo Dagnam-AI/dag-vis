@@ -24,6 +24,10 @@ describe("renderPng and characters no loaded font has", () => {
     ["an emoji in a tspan", '<tspan fill="#f00">ok 🚀</tspan>'],
     ["a character reference", "&#x682a;"],
     ["a decimal reference", "&#26666;"],
+    ["a CDATA section", "<![CDATA[株]]>"],
+    ["a CDATA section holding a tag", "<![CDATA[<b>株]]>"],
+    ["text after a tag with > in a value", '<tspan data-a=">">株</tspan>'],
+    ["text after a title", "<title>ok</title>株"],
   ])("refuses %s by name, not as boxes", async (_name, words) => {
     await expect(renderPng(svg(words))).rejects.toThrow(VisError);
     await expect(renderPng(svg(words))).rejects.toThrow(
@@ -40,6 +44,16 @@ describe("renderPng and characters no loaded font has", () => {
         `<svg ${NS} width="8" height="8"><title>株</title><text/></svg>`,
       ),
     ).resolves.toBeInstanceOf(Buffer);
+  });
+
+  it.each([
+    ["a title inside the text", "<title>株</title>ok"],
+    ["a desc inside a tspan", "<tspan><desc>株</desc>ok</tspan>"],
+    ["an empty title", "<title/>ok"],
+    ["a comment", "<!-- it's > 株 -->ok"],
+    ["a value holding >", `<tspan data-a="a>株" data-b='>株'>ok</tspan>`],
+  ])("does not ask a font for %s", async (_name, words) => {
+    await expect(renderPng(svg(words))).resolves.toBeInstanceOf(Buffer);
   });
 
   it("accepts a character a caller's font has, and trusts a font it cannot read", async () => {

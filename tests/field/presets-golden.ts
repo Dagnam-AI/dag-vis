@@ -179,7 +179,7 @@ export const GOLDEN: Record<
       [12, 2, 20, 80, 60],
     ],
   },
-  brand: {
+  dagnam: {
     hexes: ["#0a0a0a", "#1a0a0c", "#4a1016", "#9b1c1c", "#ef4444", "#ef4444"],
     pixels: [
       [0, 0, 10, 0, 0],

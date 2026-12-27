@@ -20,7 +20,7 @@ describe("fieldPresetCatalog", () => {
     expect(label("violet-dusk")).toBe("Violet dusk");
     expect(label("fluid-dawn")).toBe("Fluid dawn");
     expect(label("fluted-ember")).toBe("Fluted ember");
-    expect(label("brand")).toBe("Brand");
+    expect(label("dagnam")).toBe("Dagnam");
     expect(label("sunset-ring")).toBe("Sunset ring");
   });
 

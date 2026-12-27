@@ -81,7 +81,7 @@ describe("@dagnam/vis root barrel", () => {
       cobalt: true,
       crimson: true,
       pine: true,
-      brand: true,
+      dagnam: true,
       "fluid-dawn": true,
       "fluted-ember": true,
     };
@@ -91,7 +91,7 @@ describe("@dagnam/vis root barrel", () => {
   });
 
   it("exposes the presets and randomFlow from the root, and they work together", () => {
-    const name: vis.FlowPresetName = "brand";
+    const name: vis.FlowPresetName = "dagnam";
     expect(vis.FLOW_PRESET_NAMES).toContain(name);
     expect(vis.flowPresets[name].kind).toBe("flow");
     expect(vis.fieldPresets["fluted-ember"].kind).toBe("fluted");
