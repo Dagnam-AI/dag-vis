@@ -15,11 +15,11 @@ const NAMED: Readonly<Record<string, string>> = {
 
 const unescaped = (text: string): string =>
   text.replace(
-    /&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi,
-    (whole, ref: string) =>
+    /&(#x[\da-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,
+    (_, ref: string) =>
       ref.startsWith("#")
         ? String.fromCodePoint(Number(`0${ref.slice(1)}`))
-        : (NAMED[ref] ?? whole),
+        : String(NAMED[ref]),
   );
 
 /** The characters the `<text>` elements of parsed `svg` show. One pass over the markup. */

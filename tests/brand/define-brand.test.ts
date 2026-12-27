@@ -108,6 +108,7 @@ describe("defineBrand", () => {
     ["a weight out of range", { ...TEST_FACE, weight: 0 }, /weight/],
     ["a cap that is text", { ...TEST_FACE, cap: "0.7;}" }, /cap/],
     ["no metrics", { ...TEST_FACE, metrics: null }, /metrics/],
+    ["no fields at all", null as never, /fonts\.display\./],
     [
       "no advances",
       { ...TEST_FACE, metrics: { ...TEST_FACE.metrics, advances: {} } },
@@ -278,4 +279,11 @@ describe("names in other scripts", () => {
   ])("refuses %j", (name) => {
     expect(() => defineBrand({ name })).toThrow(/control characters/);
   });
+});
+
+it("takes black or white where the preset's ink no longer reads on a ground", () => {
+  const brand = defineBrand({
+    background: { dark: "#757575", light: "#767676" },
+  });
+  expect(brand.foreground).toEqual({ dark: "#ffffff", light: "#000000" });
 });

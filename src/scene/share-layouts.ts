@@ -368,8 +368,8 @@ const band = (b: Brush, colour: Lab, t: number): Lab =>
 function inkOn(ground: string, dark: string): string {
   const onPale = luminance(ground) > 0.18;
   const wanted = onPale ? dark : "#ffffff";
-  if (contrast(wanted, ground) >= 4.5) return wanted;
-  return onPale ? "#000000" : "#ffffff";
+  // White reads on every ground that is not pale, so only black is ever the fallback.
+  return contrast(wanted, ground) >= 4.5 ? wanted : "#000000";
 }
 
 /**
