@@ -517,3 +517,14 @@ describe("favicons", () => {
     });
   });
 });
+
+describe("favicons for a name the fonts cannot draw", () => {
+  it("fail by name instead of writing a blank icon", async () => {
+    await expect(
+      favicons({
+        outDir: join(tmpdir(), "dag-vis-blank-icons"),
+        brand: { name: "株式会社ゾーブ" },
+      }),
+    ).rejects.toThrow(/cannot draw "株".*fontFiles/s);
+  });
+});

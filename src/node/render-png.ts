@@ -13,6 +13,7 @@ import {
   orDefault,
   parsePaint,
 } from "../core/validate.js";
+import { checkGlyphs } from "./glyphs.js";
 import { MAX_CLIP_MASKS, checkMarkup } from "./markup-guard.js";
 import { messageOf } from "./util.js";
 
@@ -46,8 +47,8 @@ export interface RenderPngOptions {
   /**
    * Extra fonts, absolute paths to existing .ttf/.otf files, appended to the
    * bundled fonts (`FONT_FILES`). The default is the bundled fonts only, so PNGs
-   * are identical on every machine. Inter has no CJK or emoji glyphs (they draw as missing-glyph
-   * boxes): to render those, pass a font that has them here and name its
+   *are identical on every machine. Text with a character no loaded font has (the bundled
+   * ones lack CJK, Arabic and emoji) is a VisError, not a box: pass a font that has them here and name its
    * family in the SVG's `font-family`.
    */
   fontFiles?: readonly string[];
@@ -239,6 +240,7 @@ async function rasterise<T>(
   } catch (error) {
     throw new VisError(`SVG could not be parsed: ${messageOf(error)}`);
   }
+  checkGlyphs(markup, FONT_FILES, fontFiles);
 
   // Parsing is safe at any size; rendering is not, so check the canvas first.
   // Rounded up: an upper bound of what resvg allocates.
