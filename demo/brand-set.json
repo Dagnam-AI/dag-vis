@@ -70,7 +70,11 @@
       "title": "About us",
       "subtitle": "Design AI visually, train effortlessly."
     },
-    { "name": "changelog", "kind": "changelog", "title": "What's new in Dagnam" },
+    {
+      "name": "changelog",
+      "kind": "changelog",
+      "title": "What's new in Dagnam"
+    },
     { "name": "roadmap", "kind": "roadmap", "title": "What we're building" },
     {
       "name": "long",
