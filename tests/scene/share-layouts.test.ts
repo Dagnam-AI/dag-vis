@@ -147,24 +147,28 @@ describe("fade: words straight on the picture", () => {
     );
   };
 
-  it("reads at 4.5:1 on every look, in both themes, short titles and long", () => {
-    for (const look of COVER_LOOKS)
-      for (const theme of THEMES)
-        for (const [i, title] of TITLES.entries()) {
-          const cover = coverLook({
-            item: title,
-            family: `${look}-${i}`,
-            theme,
-            variant: "card",
-            look,
-          });
-          const subtitle = i % 2 ? "One. ".repeat(40).trim() : undefined;
-          expect(
-            lowest(card({ title, subtitle, theme, cover })),
-            `${look} ${theme} ${title}`,
-          ).toBeGreaterThanOrEqual(4.5);
-        }
-  });
+  // One test per look and theme: all of them in one passed the time limit on a slow machine.
+  it.each(
+    COVER_LOOKS.flatMap((look) => THEMES.map((theme) => ({ look, theme }))),
+  )(
+    "reads at 4.5:1 on $look, $theme, short titles and long",
+    ({ look, theme }) => {
+      for (const [i, title] of TITLES.entries()) {
+        const cover = coverLook({
+          item: title,
+          family: `${look}-${i}`,
+          theme,
+          variant: "card",
+          look,
+        });
+        const subtitle = i % 2 ? "One. ".repeat(40).trim() : undefined;
+        expect(
+          lowest(card({ title, subtitle, theme, cover })),
+          `${look} ${theme} ${title}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   // A short title fades little by itself: the subtitle's lines must be under the fade too.
   it("reads at 4.5:1 with a short title over a long subtitle, on every look", () => {

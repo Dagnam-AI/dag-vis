@@ -44,5 +44,8 @@ jobs:
 
       # GitHub runners have no GPU: swangle (SwiftShader) is the renderer everywhere.
       # assets copies the fonts from the checked-out library into this job's workspace only;
-      # this job never uploads motion/public or motion/out as an artifact.
-      - run: cd motion && npm run assets && npm run audio -- pipeline-proof && MOTION_GL=swangle npx remotion still pipeline-proof out/ci-proof.png --frame=90
+      # this job never uploads motion/public or motion/out as an artifact. The licensed display
+      # face is not in the repo, so a bundled one stands in: this still is a render smoke test.
+      - env:
+          DAGNAM_DISPLAY_FONT: ../src/node/fonts/Unbounded-Bold.ttf
+        run: cd motion && npm run assets && npm run audio -- pipeline-proof && MOTION_GL=swangle npx remotion still pipeline-proof out/ci-proof.png --frame=90
