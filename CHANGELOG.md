@@ -15,7 +15,7 @@ The package draws any brand. Dagnam's is now a preset you ask for.
 - **Moonhouse is no longer in the package**, neither the font nor its metrics table. The Dagnam preset is set in the bundled Unbounded until you name your own copy: `{ "preset": "dagnam", "fonts": { "display": "moonhouse.ttf" } }` with `loadBrand`, or `defineBrand({ preset: "dagnam" }, { display: { ...readFont(bytes), file } })`. With it, the pictures match what 0.3.0 and the unreleased work before this drew. In a browser, without the font's bytes, share and social cards cannot be laid out as before.
 - `renderPng` no longer bundles Moonhouse: pass `fontFiles: brand.fontFiles`.
 - `logoSvg()` draws the neutral ring in the neutral blue. `LOGO`, `LOGO_ICON_WEIGHT` and `BRAND` are unchanged and are Dagnam's.
-- Default colours of `pattern` and of the first stop of `ribbon` and `createRibbon` are `#3b63d8`, were `#ef4444`: pass the old colour.
+- Default colours of `pattern` and of the first stop of `ribbon` and `createRibbon` are `#3b63d8`, were `#ef4444`: pass the old colour. The `stripes` pattern's default colours are the neutral four: pass `BRAND.stripes` for the old ones.
 - `favicons` names the app after the brand ("App" without a name), was "Dagnam.AI".
 - `splashHtml` preloads no font by default (the Dagnam preset still does, from `/fonts/moonhouse.ttf`).
 - The CLI's help is titled "Brand visuals".
