@@ -287,3 +287,9 @@ it("takes black or white where the preset's ink no longer reads on a ground", ()
   });
   expect(brand.foreground).toEqual({ dark: "#ffffff", light: "#000000" });
 });
+
+it("types a copy of a brand as not a brand, as defineBrand refuses it", () => {
+  // A mapped copy drops the private marker, as a spread does. `typecheck` fails if it stops doing so.
+  const copyIsNotABrand: Omit<Brand, never> extends Brand ? false : true = true;
+  expect(copyIsNotABrand).toBe(true);
+});

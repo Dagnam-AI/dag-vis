@@ -57,7 +57,7 @@ interface Tones {
 
 /** Marks what this package built. Private, so a spread or a hand-made object is not a `Brand`. */
 declare class Built {
-  private readonly built: true;
+  private built(): true;
 }
 
 /**
