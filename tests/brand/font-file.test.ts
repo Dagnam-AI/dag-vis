@@ -64,6 +64,21 @@ describe("readFont", () => {
     expect(readFont(makeTtf({ platform: 1 })).family).toBe("Tiny");
   });
 
+  it.each([4, 12] as const)(
+    "counts every code point a format %i cmap walks, repeats included",
+    (format) => {
+      // 1000 code points written 101 times: a small file that would be walked for hours.
+      const bytes = makeTtf({ format, last: 0x48 + 999, repeat: 101 });
+      expect(() => readFont(bytes)).toThrow("use a subset");
+    },
+  );
+
+  it("refuses an over-long name record without building it", () => {
+    expect(() => readFont(makeTtf({ family: "x".repeat(300) }))).toThrow(
+      "family name",
+    );
+  });
+
   it.each<[string, unknown, RegExp]>([
     ["not bytes", "font.ttf", /bytes of/],
     ["too short", new Uint8Array(4), /12 bytes/],

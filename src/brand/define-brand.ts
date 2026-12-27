@@ -4,6 +4,7 @@ import { VisError } from "../core/errors.js";
 import { cycle } from "../core/geometry.js";
 import { describeValue, parsePaint } from "../core/validate.js";
 import { COVER_PALETTES } from "./cover-colors.js";
+import { checkedFont } from "./font-file.js";
 import type { FontInfo } from "./font-file.js";
 import type { Logo } from "./logo.js";
 import { DAGNAM_BRAND, NEUTRAL_BRAND, face, hueOf } from "./presets.js";
@@ -321,12 +322,17 @@ export function defineBrand(
   if (o.background !== undefined) given.stage = background.dark;
 
   const files: string[] = [];
+  const faces = record("fonts", fonts, ["display", "text"]);
   for (const role of ["display", "text"] as const) {
-    const font = fonts[role];
-    if (font === undefined) continue;
-    const { file, ...info } = font;
-    given[role] = face(info);
-    if (file !== undefined) files.push(file);
+    if (faces[role] === undefined) continue;
+    given[role] = face(checkedFont(`fonts.${role}`, faces[role]));
+    const { file } = faces[role] as { file?: unknown };
+    if (file === undefined) continue;
+    if (typeof file !== "string")
+      throw new VisError(
+        `fonts.${role}.file must be a path, got ${describeValue(file)}`,
+      );
+    files.push(file);
   }
 
   const palette = given.palette;

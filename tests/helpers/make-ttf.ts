@@ -27,6 +27,8 @@ export interface MakeTtf {
   arrayGlyph?: number;
   nameId?: number;
   emptyH?: boolean;
+  /** Times the one mapping group or segment is written: overlapping ranges. */
+  repeat?: number;
 }
 
 export function makeTtf({
@@ -43,6 +45,7 @@ export function makeTtf({
   arrayGlyph,
   nameId = 1,
   emptyH = false,
+  repeat = 1,
 }: MakeTtf = {}): Uint8Array {
   const head = new Array<number>(54).fill(0);
   head.splice(18, 2, ...u16(unitsPerEm));
@@ -51,14 +54,20 @@ export function makeTtf({
   hhea.splice(34, 2, ...u16(2));
   const hmtx = u16(500, 0, 600, 0);
   // "H" is glyph 1.
+  const each = <T>(of: T): T[] => new Array<T>(repeat).fill(of);
   const sub =
     format === 12
-      ? [...u16(12, 0), ...u32(28, 0, 1), ...u32(0x48, last, 1)]
+      ? [
+          ...u16(12, 0),
+          ...u32(16 + 12 * repeat, 0, repeat),
+          ...each(u32(0x48, last, 1)).flat(),
+        ]
       : [
-          ...u16(format, 32, 0, 4, 0, 0, 0),
-          ...u16(0x48, 0xffff, 0, 0x48, 0xffff),
+          ...u16(format, 16 + 8 * (repeat + 1), 0, 2 * (repeat + 1), 0, 0, 0),
+          ...u16(...each(format === 4 && repeat > 1 ? last : 0x48), 0xffff, 0),
+          ...u16(...each(0x48), 0xffff),
           ...(arrayGlyph === undefined
-            ? u16((1 - 0x48 + 65536) % 65536, 1, 0, 0)
+            ? u16(...each((1 - 0x48 + 65536) % 65536), 1, ...each(0), 0)
             : u16(0, 1, 4, 0, arrayGlyph)),
         ];
   const cmap = [

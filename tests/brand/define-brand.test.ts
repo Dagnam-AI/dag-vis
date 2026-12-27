@@ -96,6 +96,60 @@ describe("defineBrand", () => {
     expect(brand.fontFiles).toEqual(["/a.ttf"]);
   });
 
+  it.each<[string, object, RegExp]>([
+    [
+      "markup in the family",
+      { ...TEST_FACE, family: "x}</style><script>alert(1)</script>" },
+      /fonts\.display\.family/,
+    ],
+    ["no family", { ...TEST_FACE, family: 1 }, /family/],
+    ["a weight out of range", { ...TEST_FACE, weight: 0 }, /weight/],
+    ["a cap that is text", { ...TEST_FACE, cap: "0.7;}" }, /cap/],
+    ["no metrics", { ...TEST_FACE, metrics: null }, /metrics/],
+    [
+      "no advances",
+      { ...TEST_FACE, metrics: { ...TEST_FACE.metrics, advances: {} } },
+      /advances/,
+    ],
+    [
+      "an advance that is text",
+      {
+        ...TEST_FACE,
+        metrics: { ...TEST_FACE.metrics, advances: new Map([[65, "1"]]) },
+      },
+      /advances/,
+    ],
+    [
+      "a NaN ascent",
+      { ...TEST_FACE, metrics: { ...TEST_FACE.metrics, ascent: NaN } },
+      /ascent/,
+    ],
+    [
+      "a tiny em",
+      { ...TEST_FACE, metrics: { ...TEST_FACE.metrics, unitsPerEm: 0 } },
+      /unitsPerEm/,
+    ],
+    ["a file that is not a path", { ...TEST_FACE, file: 3 }, /file/],
+  ])("checks a face that has %s", (_why, display, message) => {
+    expect(() => defineBrand({}, { display: display as never })).toThrow(
+      VisError,
+    );
+    expect(() => defineBrand({}, { display: display as never })).toThrow(
+      message,
+    );
+  });
+
+  it("takes only the two roles, and only a face's own fields", () => {
+    expect(() => defineBrand({}, { body: TEST_FACE } as never)).toThrow(
+      "unknown key",
+    );
+    const brand = defineBrand(
+      {},
+      { display: { ...TEST_FACE, extra: 1 } as never },
+    );
+    expect(brand.display).not.toHaveProperty("extra");
+  });
+
   it("gives another logo nothing drawn for the preset's own mark", () => {
     expect(defineBrand({ preset: "dagnam", logo }).splashArt).toBeUndefined();
   });

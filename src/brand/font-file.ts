@@ -1,3 +1,4 @@
+import { describeValue } from "../core/describe.js";
 import { VisError } from "../core/errors.js";
 
 /**
@@ -30,10 +31,47 @@ export interface FontInfo {
 
 /** Largest font file read; a large CJK face is about 20 MB. */
 export const MAX_FONT_BYTES = 32 * 1024 * 1024;
-/** Most code points kept from a font's cmap. */
+/** Most code points walked in a font's cmap, counting repeats: overlapping ranges are work too. */
 const MAX_CODEPOINTS = 100_000;
 /** A family name that is safe unquoted or quoted in SVG, CSS and HTML. */
 const FAMILY = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,79}$/u;
+
+/**
+ * `v` as a `FontInfo`, holding only its own fields: a face a caller built is written into SVG
+ * and CSS, so its family and numbers are held to what `readFont` returns.
+ */
+export function checkedFont(name: string, v: unknown): FontInfo {
+  const fail = (field: string, got: unknown): never => {
+    throw new VisError(
+      `${name}.${field} is not what readFont returns, got ${describeValue(got)}`,
+    );
+  };
+  const o = (v ?? {}) as Record<string, unknown>;
+  const { family, weight, cap, metrics } = o;
+  const number = (field: string, n: unknown, lo: number, hi: number): number =>
+    typeof n === "number" && n >= lo && n <= hi ? n : fail(field, n);
+  const m = (metrics ?? fail("metrics", metrics)) as Record<string, unknown>;
+  const BIG = 1_000_000;
+  const advances = m.advances;
+  if (!(advances instanceof Map)) return fail("metrics.advances", advances);
+  for (const units of (advances as Map<unknown, unknown>).values())
+    number("metrics.advances", units, 0, BIG);
+  return {
+    family:
+      typeof family === "string" && FAMILY.test(family)
+        ? family
+        : fail("family", family),
+    weight: number("weight", weight, 1, 1000),
+    cap: number("cap", cap, 0.2, 1.2),
+    metrics: {
+      unitsPerEm: number("metrics.unitsPerEm", m.unitsPerEm, 16, BIG),
+      ascent: number("metrics.ascent", m.ascent, -BIG, BIG),
+      descent: number("metrics.descent", m.descent, -BIG, BIG),
+      advances: advances as FontMetrics["advances"],
+      fallback: number("metrics.fallback", m.fallback, 0, BIG),
+    },
+  };
+}
 
 type Tables = ReadonlyMap<string, DataView>;
 
@@ -83,8 +121,9 @@ function cmap(t: DataView): Map<number, number> {
   if (chosen === undefined)
     throw new VisError("font has no Unicode cmap (format 4 or 12)");
   const glyphs = new Map<number, number>();
+  let walked = 0;
   const add = (cp: number, gid: number): void => {
-    if (glyphs.size >= MAX_CODEPOINTS)
+    if (++walked > MAX_CODEPOINTS)
       throw new VisError(
         `font maps more than ${MAX_CODEPOINTS} code points: use a subset`,
       );
@@ -133,6 +172,8 @@ function familyName(t: DataView): string {
     const id = t.getUint16(at + 6);
     if ((id !== 1 && id !== 16) || (platform !== 3 && found.has(id))) continue;
     const length = t.getUint16(at + 8);
+    // No family name is this long, and thousands of records could each point at one.
+    if (length > 512) continue;
     const start = strings + t.getUint16(at + 10);
     let name = "";
     // Windows and Unicode names are UTF-16; Macintosh ones are single bytes.
