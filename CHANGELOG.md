@@ -5,7 +5,7 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/). A release is the tag
 `vis/vX.Y.Z` on `main`; `package.json` is the single source of the version.
 
-## [1.0.0] - Unreleased
+## [0.4.0] - 2026-12-27
 
 The package draws any brand. Dagnam's is now a preset you ask for.
 
