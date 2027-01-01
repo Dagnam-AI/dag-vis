@@ -325,6 +325,8 @@ describe("renderPng without or with a replaced @resvg/resvg-js", () => {
     seen.length = 0;
   });
 
+  const renderAsync = vi.fn(); // films only: no picture here is drawn by it
+
   /**
    * A module whose `Resvg` export throws `error` as is. (Throwing from the mock
    * factory itself is no use: vitest wraps that error, hiding its code.)
@@ -420,7 +422,7 @@ describe("renderPng without or with a replaced @resvg/resvg-js", () => {
   });
 
   it("loads the package once and reuses it for every call", async () => {
-    const factory = vi.fn(() => ({ Resvg: fake(10, 10) }));
+    const factory = vi.fn(() => ({ Resvg: fake(10, 10), renderAsync }));
     const { renderPng: render } = await fresh(factory);
     await render(sized(10, 10));
     await render(sized(10, 10));
@@ -432,6 +434,7 @@ describe("renderPng without or with a replaced @resvg/resvg-js", () => {
     const Resvg = fake(10, 10);
     const { renderPng: render, FONT_FILES: files } = await fresh(() => ({
       Resvg,
+      renderAsync,
     }));
     const extra = join(scratch, "extra.ttf");
     writeFileSync(extra, readFileSync(FONT_FILES[0] ?? ""));
@@ -470,6 +473,7 @@ describe("renderPng without or with a replaced @resvg/resvg-js", () => {
 
   it("wraps a non-Error thrown by resvg, at parse time and at render time", async () => {
     const parse = await fresh(() => ({
+      renderAsync,
       Resvg: class {
         width = 1;
         constructor() {
@@ -482,6 +486,7 @@ describe("renderPng without or with a replaced @resvg/resvg-js", () => {
       "SVG could not be parsed: boom",
     );
     const draw = await fresh(() => ({
+      renderAsync,
       Resvg: fake(10, 10, () => {
         throw new Error("oom");
       }),

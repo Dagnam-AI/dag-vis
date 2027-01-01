@@ -21,6 +21,7 @@ import {
   loadResvg,
   parseFontFiles,
 } from "./render-png.js";
+import { checkMarkup } from "./markup-guard.js";
 import { messageOf } from "./util.js";
 
 export const FILM_CODECS = ["h264", "av1"] as const;
@@ -105,30 +106,28 @@ async function* pictures(
   const { renderAsync } = await loadResvg();
   const options = frameOptions(o.width, o.fontFiles);
   const seen = new Set<string>();
+  const paint = async (svg: string, i: number): Promise<Uint8Array> => {
+    try {
+      checkMarkup(svg);
+      const fresh = [...shown(svg)].filter((ch) => !seen.has(ch));
+      if (fresh.length > 0) checkGlyphs(svg, FONT_FILES, o.fontFiles);
+      fresh.forEach((ch) => seen.add(ch));
+      const image = await renderAsync(svg, options);
+      const pixels = image.pixels;
+      if (pixels.length !== o.width * o.height * 4)
+        throw new VisError(
+          `it is ${image.width}x${image.height}, not ${o.width}x${o.height}`,
+        );
+      return pixels;
+    } catch (error) {
+      throw new VisError(`${film.id}: frame ${i}: ${messageOf(error)}`);
+    }
+  };
   let last: { svg: string; picture: Promise<Uint8Array> } | undefined;
   const draw = (t: number, i: number): Promise<Uint8Array> => {
     const svg = film.draw(t);
     if (svg === last?.svg) return last.picture;
-    const fresh = [...shown(svg)].filter((ch) => !seen.has(ch));
-    if (fresh.length > 0) {
-      checkGlyphs(svg, FONT_FILES, o.fontFiles);
-      fresh.forEach((ch) => seen.add(ch));
-    }
-    const picture = renderAsync(svg, options).then(
-      (image) => {
-        const pixels = image.pixels;
-        if (pixels.length !== o.width * o.height * 4)
-          throw new VisError(
-            `${film.id}: frame ${i} is ${image.width}x${image.height}, not the size of the film`,
-          );
-        return pixels;
-      },
-      (error: unknown) => {
-        throw new VisError(
-          `${film.id}: frame ${i} could not be drawn: ${messageOf(error)}`,
-        );
-      },
-    );
+    const picture = paint(svg, i);
     // read later, in order: until then a failure must not count as unhandled
     picture.catch(() => undefined);
     last = { svg, picture };

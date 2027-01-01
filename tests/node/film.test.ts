@@ -25,6 +25,7 @@ import {
   decodeSound,
   encodeWav,
   FILM_CODECS,
+  FONT_FILES,
   renderFilm,
 } from "../../src/node/index.js";
 import { click, film, tone } from "../film/helpers.js";
@@ -117,13 +118,35 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     expect([r.frames, r.width, drawn]).toEqual([10, 128, 10]);
   });
 
+  it("draws words, in a font of your own too", async () => {
+    const words = (t: number): string =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"><text y="30" font-family="Inter">${t.toFixed(1)}</text></svg>`;
+    const r = await renderFilm(film({ draw: words }), {
+      out: out(),
+      fps: 10,
+      fontFiles: [FONT_FILES[0]!],
+    });
+    expect(r.frames).toBe(10);
+  });
+
+  it("reads no file that a picture names", async () => {
+    const draw = (): string =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"><image href="secret.png"/></svg>`;
+    await expect(renderFilm(film({ draw }), { out: out() })).rejects.toThrow(
+      /frame 0: .*href/,
+    );
+  });
+
   it("leaves the old file and nothing else when a frame cannot be drawn", async () => {
     writeFileSync(out("keep.mp4"), "old");
     const before = readdirSync(dir).sort();
-    const draw = (t: number): string => (t > 0.5 ? "<svg" : film().draw(t));
+    const draw = (t: number): string =>
+      t > 0.5
+        ? `<svg xmlns="http://www.w3.org/2000/svg"><g></svg>`
+        : film().draw(t);
     await expect(
       renderFilm(film({ draw }), { out: out("keep.mp4"), fps: 10 }),
-    ).rejects.toThrow(/a-square: frame 6 could not be drawn/);
+    ).rejects.toThrow(/^a-square: frame 6: /);
     expect(readFileSync(out("keep.mp4"), "utf8")).toBe("old");
     expect(readdirSync(dir).sort()).toEqual(before);
   });
@@ -132,7 +155,7 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     const tall = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>`;
     await expect(
       renderFilm(film({ draw: () => tall }), { out: out() }),
-    ).rejects.toThrow(/frame 0 is 128x128, not the size of the film/);
+    ).rejects.toThrow(/frame 0: it is 128x128, not 128x80/);
     const kanji = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"><text>層</text></svg>`;
     await expect(
       renderFilm(film({ draw: () => kanji }), { out: out() }),
