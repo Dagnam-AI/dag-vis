@@ -24,7 +24,7 @@ const forbid = (layer, groups, browserSafe = true, typeOnly = []) => ({
         patterns: [
           ...groups.map((g) => ({
             group: [`**/${g}/**`, `**/${g}`],
-            message: `src/${layer} must not import from src/${g} (layer order: core <- brand <- gradient,pattern <- scene <- node; field, animate and react are separate entries).`,
+            message: `src/${layer} must not import from src/${g} (layer order: core <- brand <- gradient,pattern <- scene <- node; field, film, animate and react are separate entries).`,
           })),
           ...typeOnly.map((g) => ({
             group: [`**/${g}/**`, `**/${g}`],
@@ -91,6 +91,7 @@ export default tseslint.config(
     },
   },
   forbid("core", [
+    "film",
     "brand",
     "gradient",
     "pattern",
@@ -102,6 +103,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("brand", [
+    "film",
     "gradient",
     "pattern",
     "scene",
@@ -112,6 +114,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("gradient", [
+    "film",
     "pattern",
     "scene",
     "field",
@@ -121,6 +124,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("pattern", [
+    "film",
     "gradient",
     "scene",
     "field",
@@ -130,9 +134,12 @@ export default tseslint.config(
     "node",
   ]),
   // scene -> core, brand, gradient, pattern, and the TYPES of field (the FlowFieldSpec of `coverField`).
-  forbid("scene", ["export", "animate", "react", "node"], true, ["field"]),
+  forbid("scene", ["film", "export", "animate", "react", "node"], true, [
+    "field",
+  ]),
   // field -> core only (the DOM-free field renderer and its spec).
   forbid("field", [
+    "film",
     "brand",
     "gradient",
     "pattern",
@@ -145,6 +152,7 @@ export default tseslint.config(
   // export -> core only: the DOM-free encoders (crc32, zip, GIF, limits). The
   // third-party encoders load only through this layer, never from the root.
   forbid("export", [
+    "film",
     "brand",
     "gradient",
     "pattern",
@@ -156,10 +164,30 @@ export default tseslint.config(
   ]),
   // animate -> core, scene (ribbonCurves), field (the live field effect), export
   // (the encoders). The structure test's ALLOWED map and these lists widen together.
-  forbid("animate", ["brand", "gradient", "pattern", "react", "node"]),
+  forbid("animate", ["film", "brand", "gradient", "pattern", "react", "node"]),
   // react -> core, animate, field (the FieldSpec type of <VisBackground effect="field">, the renderField frames of <FieldPresetPicker>), gradient.
-  forbid("react", ["brand", "pattern", "scene", "export", "node"]),
-  // node -> core, brand, gradient, pattern, scene, field (the CPU frames it exports), export.
+  forbid("react", ["film", "brand", "pattern", "scene", "export", "node"]),
+  // film -> core only: a film is its picture at every second, and its sound the same.
+  forbid("film", [
+    "brand",
+    "gradient",
+    "pattern",
+    "scene",
+    "field",
+    "export",
+    "animate",
+    "react",
+    "node",
+  ]),
+  {
+    // Loops over samples. Every index is inside the bounds of its own loop, which
+    // the type checker cannot see; a check at each of them would run 48,000 times a second.
+    files: ["fft", "loudness", "mix", "sound"].map(
+      (name) => `src/film/${name}.ts`,
+    ),
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  // node -> core, brand, gradient, pattern, scene, field (the CPU frames it exports), export, film.
   forbid("node", ["animate", "react"], false),
   {
     // The root barrel is browser-safe and DOM-free: nothing from node/, react/ or animate/, no Node APIs.
@@ -179,9 +207,11 @@ export default tseslint.config(
                 "./animate",
                 "./export/*",
                 "./export",
+                "./film/*",
+                "./film",
               ],
               message:
-                "The root barrel stays browser-safe and DOM-free and loads no third-party code: export, animate, react and node are separate.",
+                "The root barrel stays browser-safe and DOM-free and loads no third-party code: export, film, animate, react and node are separate.",
             },
             {
               group: ["**/motion/**", "**/motion"],

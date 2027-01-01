@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Resvg } from "@resvg/resvg-js";
+import type { Resvg, ResvgRenderOptions, renderAsync } from "@resvg/resvg-js";
 
 import { parseColor, toHex, withAlpha } from "../core/color.js";
 import { VisError } from "../core/errors.js";
@@ -56,6 +56,7 @@ export interface RenderPngOptions {
 
 interface ResvgModule {
   Resvg: typeof Resvg;
+  renderAsync: typeof renderAsync;
 }
 
 // Lazy on purpose, not hoisted: @resvg/resvg-js is an OPTIONAL peer that ships a
@@ -63,11 +64,11 @@ interface ResvgModule {
 // all on a machine without it; loading it here fails only when a PNG is
 // actually requested, with a message that says what to install. The module
 // system caches the module, so later calls reuse it.
-async function loadResvg(): Promise<ResvgModule> {
+export async function loadResvg(): Promise<ResvgModule> {
   try {
     // Read the export inside the try: a module that half-loads fails here too.
-    const { Resvg } = await import("@resvg/resvg-js");
-    return { Resvg };
+    const { Resvg, renderAsync } = await import("@resvg/resvg-js");
+    return { Resvg, renderAsync };
   } catch (error) {
     if (isMissingResvg(error))
       throw new VisError(
@@ -108,7 +109,7 @@ function isFile(path: string): boolean {
   }
 }
 
-function parseFontFiles(v: unknown): string[] {
+export function parseFontFiles(v: unknown): string[] {
   const list = orDefault<unknown>(v, []);
   if (!Array.isArray(list))
     throw new VisError(
@@ -136,6 +137,24 @@ function parseFontFiles(v: unknown): string[] {
     return path;
   });
 }
+
+/** The bundled fonts and a caller's, and never the system's. */
+const fontsOf = (
+  fontFiles: readonly string[],
+): NonNullable<ResvgRenderOptions["font"]> => ({
+  loadSystemFonts: false,
+  fontFiles: [...FONT_FILES, ...fontFiles],
+  defaultFontFamily: "Inter",
+});
+
+/** resvg's options for the frames of a film: one width, the same fonts as every other picture. */
+export const frameOptions = (
+  width: number,
+  fontFiles: readonly string[],
+): ResvgRenderOptions => ({
+  fitTo: { mode: "width", value: width },
+  font: fontsOf(fontFiles),
+});
 
 /**
  * Rasterise an SVG string to a PNG with the bundled fonts (plus any
@@ -231,11 +250,7 @@ async function rasterise<T>(
       ...(paint === undefined
         ? {}
         : { background: toHex(withAlpha(parseColor(paint.hex), paint.alpha)) }),
-      font: {
-        loadSystemFonts: false,
-        fontFiles: [...FONT_FILES, ...fontFiles],
-        defaultFontFamily: "Inter",
-      },
+      font: fontsOf(fontFiles),
     });
   } catch (error) {
     throw new VisError(`SVG could not be parsed: ${messageOf(error)}`);
@@ -311,10 +326,6 @@ export async function outlineText(
   checkMarkup(svg);
   const { Resvg } = await loadResvg();
   return new Resvg(svg, {
-    font: {
-      loadSystemFonts: false,
-      fontFiles: [...FONT_FILES, ...parseFontFiles(fontFiles)],
-      defaultFontFamily: "Inter",
-    },
+    font: fontsOf(parseFontFiles(fontFiles)),
   }).toString();
 }

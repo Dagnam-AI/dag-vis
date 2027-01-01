@@ -6,35 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { fieldPresets } from "../../src/field/index.js";
 import { exportAnimation, exportStatic } from "../../src/node/export.js";
-import { ffmpegPath } from "../../src/node/ffmpeg.js";
-import { messageOf } from "../../src/node/util.js";
-
-// The only test that needs a real ffmpeg, and the only conditional skip in the
-// repo. Locally it skips (with the reason printed) when ffmpeg is absent, and a
-// format skips when this build lacks its encoder. On CI nothing ever skips: the
-// workflow installs ffmpeg, so a missing binary or encoder there is a failure.
-
-const onCi =
-  Boolean(process.env.CI) && !["false", "0"].includes(process.env.CI ?? "");
-let bin: string | undefined;
-let missing: string | undefined;
-try {
-  bin = ffmpegPath();
-} catch (error) {
-  missing = messageOf(error);
-}
-if (bin === undefined && !onCi)
-  console.warn(
-    `skipping the real-ffmpeg integration test (CI always runs it): ${missing ?? ""}`,
-  );
-
-const encoders =
-  bin === undefined
-    ? ""
-    : spawnSync(bin, ["-hide_banner", "-encoders"], { encoding: "utf8" })
-        .stdout;
-const hasEncoder = (name: string): boolean =>
-  onCi || encoders.includes(` ${name} `);
+import { bin, hasEncoder, missing, onCi } from "./ffmpeg-helpers.js";
 
 const dir = await mkdtemp(join(tmpdir(), "dag-vis-ffmpeg-"));
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -153,8 +125,9 @@ describe.skipIf(bin === undefined && !onCi)("real ffmpeg", () => {
       const mp4 = await readFile(join(dir, "a.mp4"));
       expect(mp4.subarray(4, 8).toString("latin1")).toBe("ftyp");
       expect(mp4.indexOf("moov")).toBeLessThan(mp4.indexOf("mdat")); // +faststart
+      // "bt709/unknown/unknown" would mean that only the matrix is tagged
       expect(info(join(dir, "a.mp4"))).toMatch(
-        /Video: h264.*yuv420p\(tv, bt709.*64x36.* 4 fps/,
+        /Video: h264.*yuv420p\(tv, bt709[,)].*64x36.* 4 fps/,
       );
 
       // A flat colour must survive the trip: untagged BT.601 output read as BT.709 shifts #ef4444 to about #fb533f.
@@ -188,7 +161,7 @@ describe.skipIf(bin === undefined && !onCi)("real ffmpeg", () => {
         out: join(dir, "a.webm"),
       });
       expect(info(join(dir, "a.webm"))).toMatch(
-        /Video: vp9.*yuv420p\(tv, bt709.*64x36/,
+        /Video: vp9.*yuv420p\(tv, bt709[,)].*64x36/,
       );
       await exportAnimation(red, {
         ...size,

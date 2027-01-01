@@ -32,7 +32,7 @@ const TOKEN =
 const UNDRAWN = /^<\/?(?:title|desc|metadata)[\s/>]/;
 
 /** The characters the `<text>` elements of parsed `svg` show. One pass over the markup. */
-function shown(svg: string): Set<string> {
+export function shown(svg: string): Set<string> {
   const found = new Set<string>();
   let depth = 0;
   let undrawn = 0;

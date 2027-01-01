@@ -11,6 +11,7 @@ import {
   ffmpegPath,
   runFfmpeg,
   stillArgs,
+  TO_BT709,
   videoArgs,
 } from "../../src/node/ffmpeg.js";
 
@@ -123,7 +124,7 @@ describe("argument builders", () => {
   ];
   const bt709 = [
     "-vf",
-    "scale=out_color_matrix=bt709:out_range=tv",
+    TO_BT709,
     "-colorspace",
     "bt709",
     "-color_primaries",

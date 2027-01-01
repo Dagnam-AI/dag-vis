@@ -1,5 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
+import { promisify } from "node:util";
 
 import { VisError } from "../core/errors.js";
 import {
@@ -115,15 +116,12 @@ function checkQuality(quality: unknown): number {
 }
 
 /**
- * The RGB to YUV conversion and its tags for mp4 and webm. Left alone, ffmpeg
- * converts with the BT.601 matrix and writes no colour tags, and players that
- * assume BT.709 for untagged video then shift every colour (measured on
- * #ef4444: decoded as 709 it came back as #fb533f). Converting with BT.709 and
- * saying so makes the file mean what was drawn.
+ * How a player reads the colours of mp4 and webm. Left alone, ffmpeg writes no
+ * colour tags, and players that assume BT.709 for untagged video then shift
+ * every colour. The options say it for the file; the filter says it on every
+ * frame, because since ffmpeg 7 a frame that says "unknown" wins over the options.
  */
-const BT709 = [
-  "-vf",
-  "scale=out_color_matrix=bt709:out_range=tv",
+export const BT709_TAGS: readonly string[] = [
   "-colorspace",
   "bt709",
   "-color_primaries",
@@ -133,6 +131,13 @@ const BT709 = [
   "-color_range",
   "tv",
 ];
+/**
+ * sRGB pixels to BT.709, tagged. ffmpeg's own choice is the BT.601 matrix
+ * (#ef4444 came back as #fb533f); the flags round once instead of three times.
+ */
+export const TO_BT709 =
+  "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv";
+const BT709 = ["-vf", TO_BT709, ...BT709_TAGS];
 
 function rawInput(width: number, height: number, fps: number): string[] {
   return [
@@ -403,4 +408,21 @@ export async function runFfmpeg(
     throw new VisError(
       `ffmpeg ${outcome.code === null ? `was killed by ${String(outcome.signal)}` : `exited with ${String(outcome.code)}`}: ${lastLine(stderr)}`,
     );
+}
+
+/** Run ffmpeg for what it writes to stdout. A failure is a VisError with its last line. */
+export async function readFfmpeg(
+  args: string[],
+  bin: string = ffmpegPath(),
+): Promise<Buffer> {
+  try {
+    const { stdout } = await promisify(execFile)(
+      checkBinary(bin),
+      checkArgs(args),
+      { encoding: "buffer", maxBuffer: 2 ** 31 - 1 },
+    );
+    return stdout;
+  } catch (error) {
+    throw new VisError(`ffmpeg failed: ${lastLine(messageOf(error))}`);
+  }
 }

@@ -27,6 +27,10 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./film": {
+      "types": "./dist/film/index.d.ts",
+      "default": "./dist/film/index.js"
+    },
     "./node": {
       "types": "./dist/node/index.d.ts",
       "default": "./dist/node/index.js"

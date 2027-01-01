@@ -1,0 +1,44 @@
+import { expect, it } from "vitest";
+
+import * as film from "../../src/film/index.js";
+
+// API surface of the `./film` subpath: adding or removing a name must show up here.
+it("exports exactly the documented runtime names", () => {
+  expect(Object.keys(film).sort()).toEqual([
+    "EASE",
+    "RATE",
+    "addInto",
+    "automate",
+    "bezier",
+    "camera",
+    "checkFilm",
+    "checkSound",
+    "convolve",
+    "cut",
+    "dbOf",
+    "during",
+    "eachSide",
+    "effects",
+    "fade",
+    "filter",
+    "frameOf",
+    "framesOf",
+    "gainOf",
+    "highCut",
+    "keyframes",
+    "loudness",
+    "lowCut",
+    "master",
+    "momentOf",
+    "momentary",
+    "mono",
+    "offsetOf",
+    "progress",
+    "retune",
+    "room",
+    "samplesIn",
+    "silence",
+    "together",
+    "truePeak",
+  ]);
+});

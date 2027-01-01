@@ -5,6 +5,18 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/). A release is the tag
 `vis/vX.Y.Z` on `main`; `package.json` is the single source of the version.
 
+## [Unreleased]
+
+### Added
+
+- Films: `@dagnam/vis/film`, a new entry. A `Film` is its picture at every second; `EASE`, `progress`, `during`, `keyframes` and `camera` move it, and `checkFilm` names a seam, a picture that depends on the order of the frames and a broken number.
+- Node: `renderFilm(film, { out, codec, sound })` writes an mp4 (H.264, or AV1 with 10 bits a colour) without a browser, on all processors.
+- Sound for films: `effects`, `automate`, `together`, `master`, `room`, `loudness` (ITU-R BS.1770), `momentOf`, `offsetOf` and `checkSound` in `@dagnam/vis/film`; `decodeSound` and `encodeWav` in `@dagnam/vis/node`. No sound comes with the package.
+
+### Fixed
+
+- MP4 and WebM files say their colours in full. With a current ffmpeg the files were tagged with the BT.709 matrix only, and their primaries and transfer curve as unknown; the conversion also rounds once now, so a colour comes back within 1 or 2 of 255.
+
 ## [0.4.0] - 2026-12-27
 
 The package draws any brand. Dagnam's is now a preset you ask for.
