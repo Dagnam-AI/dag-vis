@@ -152,9 +152,8 @@ const PI = ["<?", "?>", "processing instruction"] as const;
 /** The size that the attributes of an `<svg>` give a drawing, NaN where they give none in plain numbers. */
 export function sizeIn(attrs: string): { width: number; height: number } {
   const said = new Map<string, string>();
-  for (const [, key, quoted] of attrs.matchAll(ATTRIBUTE))
-    if (key !== undefined && quoted !== undefined)
-      said.set(key, quoted.slice(1, -1).trim());
+  for (const [, key = "", quoted = ""] of attrs.matchAll(ATTRIBUTE))
+    said.set(key, quoted.slice(1, -1).trim());
   const box = said.get("viewBox")?.split(/[\s,]+/) ?? [];
   const size = (key: string, inBox: string | undefined): number =>
     Number((said.get(key) ?? inBox ?? "none").replace(/px$/, ""));
@@ -162,9 +161,10 @@ export function sizeIn(attrs: string): { width: number; height: number } {
 }
 
 /**
- * Returns the attributes of the outermost element. Throws a VisError when `svg` has an `<image>`/`<feImage>` href that is not a
- * raster data URL, any other element's href that is not a bare `#id`, a DTD
- * entity, markup the scan cannot classify, or too many clipPath/mask elements.
+ * Returns the attributes of the outermost element. Throws a VisError when `svg`
+ * has an `<image>`/`<feImage>` href that is not a raster data URL, any other
+ * element's href that is not a bare `#id`, a DTD entity, markup the scan cannot
+ * classify, or too many clipPath/mask elements.
  */
 export function checkMarkup(svg: string): string {
   if (svg.includes("<!ENTITY"))
