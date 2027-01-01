@@ -79,6 +79,9 @@ export interface Effects {
   readonly placed: readonly Placed[];
 }
 
+/** Later than this before the end, in seconds, a sound is cut off before it was heard. */
+const LAST = 0.05;
+
 export interface EffectsOptions {
   readonly seconds: number;
   readonly fps: number;
@@ -104,9 +107,9 @@ export function effects(cues: readonly Cue[], o: EffectsOptions): Effects {
     const pan = bounded(`${name}: pan`, cue.pan ?? 0, -1, 1);
     const wet = bounded(`${name}: room`, cue.room ?? 0, 0, 1);
     const moment = Math.round(((frameOf(cue.at, fps) + 1) / fps) * RATE);
-    if (!(cue.at >= 0 && moment < n))
+    if (!(cue.at >= 0 && moment <= n - samplesIn(LAST)))
       throw new VisError(
-        `${name} is at ${cue.at} s: it would be heard outside the film`,
+        `${name} is at ${cue.at} s: it must be in the film, ${LAST} s or more before its end`,
       );
     const s = fade(retune(cue.sound, tune));
     const from = moment - momentOf(s, cue.moment ?? "hit");
@@ -121,6 +124,7 @@ export function effects(cues: readonly Cue[], o: EffectsOptions): Effects {
     return { at: cue.at, heard: moment / RATE };
   });
   if (o.room) {
+    assertSound("the room", o.room);
     const { left, right } = o.room;
     addInto(
       dry,
@@ -207,7 +211,7 @@ export function master(s: Sound, { loudness: aim, peak }: Master): Sound {
   // the limiter takes a little loudness away, so look again until it is right
   for (let round = 0; round < 4; round++) {
     const off = aim - loudness(out).integrated;
-    if (Math.abs(off) < 0.05) break;
+    if (Math.abs(off) < 0.05 && truePeak(out) <= peak) break;
     out = louder(out, gainOf(off));
     const high = peaks(out);
     if (high.some((v) => v > top)) out = limit(out, high, top * 0.99);

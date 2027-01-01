@@ -146,8 +146,8 @@ export const cut = (s: Sound, from: number, to: number): Sound =>
 /**
  * The echo of one small room: noise that dies away by 60 dB in `seconds`,
  * darker as it goes, other noise on each side. Nothing is recorded, so nothing
- * needs a licence. What is sent into it between 220 and 1800 Hz comes back
- * about as loud, what is above or below it quieter.
+ * needs a licence. On average, what is sent into it between 220 and
+ * 1800 Hz comes back as loud, and what is above or below that quieter.
  */
 export function room(seconds = 0.45, seed = 1): Sound {
   const n = samplesIn(seconds);

@@ -111,7 +111,7 @@ describe("effects", () => {
   });
 
   it("refuses an event that nobody would hear", () => {
-    for (const at of [-1, 2, 1.999, 3, NaN])
+    for (const at of [-1, 1.95, 2, 3, NaN])
       expect(() => effects([{ at, sound: click(0), level: -25 }], o)).toThrow(
         /^cue 0 is at/,
       );
@@ -131,6 +131,7 @@ describe("effects", () => {
     no({ sound: silence(0) }, /^cue 0 needs two sides/);
     no({}, /^seconds/, { seconds: -1, fps: 60 });
     no({}, /^fps/, { seconds: 2, fps: 0 });
+    no({}, /^the room needs two sides/, { ...o, room: silence(0) });
   });
 });
 
@@ -169,6 +170,18 @@ describe("master", () => {
     for (let i = 0; i < 96; i++)
       s.left[6 * RATE + i] = 0.9 * (i % 4 < 2 ? 1 : -1);
     expect(truePeak(master(s, want))).toBeLessThanOrEqual(-1 + 1e-4);
+  });
+
+  it("turns peaks down also when the loudness is right already", () => {
+    const s = noise(8, 0.05);
+    for (let at = 1; at < 8; at++) s.left[at * RATE] = 1.2;
+    const off = gainOf(-16 - loudness(s).integrated);
+    const out = master(
+      eachSide(s, (x) => x.map((v) => v * off)),
+      want,
+    );
+    expect(Math.abs(loudness(out).integrated + 16)).toBeLessThan(0.1);
+    expect(truePeak(out)).toBeLessThanOrEqual(-1 + 1e-4);
   });
 
   it("turns the first and the last moment down as it does the rest", () => {

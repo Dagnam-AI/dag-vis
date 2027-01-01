@@ -33,14 +33,19 @@ import {
 import { click, film, tone } from "../film/helpers.js";
 import { bin, hasEncoder, onCi } from "./ffmpeg-helpers.js";
 
-const rendered = vi.hoisted(() => ({ count: 0 }));
+const rendered = vi.hoisted(() => ({ count: 0, short: false }));
 vi.mock("@resvg/resvg-js", async (real) => {
   const resvg = await real<typeof Resvg>();
   return {
     ...resvg,
-    renderAsync: (...args: Parameters<typeof resvg.renderAsync>) => {
+    renderAsync: async (...args: Parameters<typeof resvg.renderAsync>) => {
       rendered.count++;
-      return resvg.renderAsync(...args);
+      const { width, height, pixels } = await resvg.renderAsync(...args);
+      return {
+        width,
+        height,
+        pixels: rendered.short ? pixels.subarray(4) : pixels,
+      };
     },
   };
 });
@@ -48,8 +53,11 @@ vi.mock("@resvg/resvg-js", async (real) => {
 let dir: string;
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "film-test-"));
+  // a temporary folder of its own, so that no other render is seen in it
+  vi.stubEnv("TMPDIR", dir);
 });
 afterAll(() => {
+  vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
 const out = (name = "a.mp4"): string => join(dir, name);
@@ -137,6 +145,16 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     },
   );
 
+  it("ends a sound that is longer than the pictures without a click", async () => {
+    const side = new Float32Array(Math.round(14.72 * RATE)).fill(0.3);
+    const sound = { left: side, right: side };
+    await renderFilm(film({ seconds: 14.72 }), { out: out(), sound });
+    const { left } = await decodeSound(out());
+    expect(Math.abs(left[Math.round((883 / 60) * RATE) - 2]!)).toBeLessThan(
+      0.02,
+    );
+  });
+
   it("draws a picture that does not change once", async () => {
     let drawn = 0;
     const still = film({
@@ -184,9 +202,7 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
 
   it("leaves the old file and nothing else when a frame cannot be drawn", async () => {
     writeFileSync(out("keep.mp4"), "old");
-    const temporary = (): string[] =>
-      readdirSync(tmpdir()).filter((f) => f.startsWith("dag-vis-film-"));
-    const before = [...readdirSync(dir), ...temporary()].sort();
+    const before = readdirSync(dir).sort();
     const draw = (t: number): string =>
       t > 0.5
         ? `<svg xmlns="http://www.w3.org/2000/svg"><g></svg>`
@@ -195,7 +211,7 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
       renderFilm(film({ draw }), { out: out("keep.mp4"), fps: 10 }),
     ).rejects.toThrow(/^a-square: frame 6: /);
     expect(readFileSync(out("keep.mp4"), "utf8")).toBe("old");
-    expect([...readdirSync(dir), ...temporary()].sort()).toEqual(before);
+    expect(readdirSync(dir).sort()).toEqual(before);
   });
 
   it("refuses a frame of another shape before it is drawn", async () => {
@@ -204,14 +220,27 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     for (const [svg, size] of [
       // resvg would ask for gigabytes
       [`${open} viewBox="0 0 1 100000"/>`, "1x100000"],
-      [`${open} width="64" height="64"/>`, "64x64"],
-      [`${open} width="100%" viewBox="0 0 64 40"/>`, "NaNx40"],
+      [`${open} data-a=" width='64' height='40'" viewBox="0 0 1 20"/>`, "1x20"],
       [`<!-- <svg width="64" height="40"> -->${open}/>`, "NaNxNaN"],
+      [`${open} width="100%" viewBox="0 0 64 40"/>`, "NaNx40"],
+      ["", "NaNxNaN"],
     ] as const)
       await expect(
         renderFilm(film({ draw: () => svg }), { out: out() }),
-      ).rejects.toThrow(`frame 0: its <svg> is ${size}, not 64x40`);
+      ).rejects.toThrow(`frame 0: its <svg> says ${size}, not 64x40`);
     expect(rendered.count).toBe(0);
+  });
+
+  it("takes every way to write the size, and looks at what came out", async () => {
+    const draw = (): string =>
+      `<?xml version="1.0"?><!-- a > b --><svg xmlns="http://www.w3.org/2000/svg" aria-label="a > b" width="64px" height='40' viewBox="0 0 8 5"/>`;
+    const o = { out: out(), fps: 2 };
+    expect((await renderFilm(film({ draw }), o)).frames).toBe(2);
+    rendered.short = true;
+    await expect(renderFilm(film({ draw }), o)).rejects.toThrow(
+      /frame 0: it was drawn as 128x80, not 128x80/,
+    );
+    rendered.short = false;
   });
 
   it("refuses words no font can draw, in whichever frame they come", async () => {
@@ -236,7 +265,7 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     await no({ codec: "vp9" }, /codec must be h264\|av1/);
     await no({ fps: 61 }, /fps/);
     await no({ crf: 99 }, /crf/);
-    await no({ width: 63 }, /even sides, got 63x39\.375/);
+    await no({ width: 63 }, /even sides, got 63x39/);
     await no({ width: 16384 }, /64000000 pixels a frame, got 16384x10240/);
     await no({ ahead: 0 }, /ahead/);
     await no(

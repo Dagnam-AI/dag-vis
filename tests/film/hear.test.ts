@@ -91,7 +91,8 @@ describe("checkSound", () => {
   it("names a sound a phone cannot play, also under music that it can", () => {
     const e = film([1], 90);
     const r = checkSound(together(e.sound, bed()), e, want);
-    expect(r.phone[0]).toBeGreaterThan(12);
+    // 90 Hz through a cut at 600 Hz of 12 dB an octave
+    expect(r.phone[0]).toBeGreaterThan(20);
     expect(r.faults.join()).toMatch(/the sound at 1\.00 s is .* on a phone/);
   });
 });

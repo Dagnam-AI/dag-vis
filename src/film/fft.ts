@@ -1,5 +1,7 @@
 import { VisError } from "../core/errors.js";
 
+/** Larger than this, the turns are made again each time: they would stay in memory for good. */
+const KEEP = 2 ** 17;
 /** The turns of a transform of `n`: made once, because a film needs the same few sizes again and again. */
 const turns = new Map<number, { c: Float64Array; s: Float64Array }>();
 function turnsOf(n: number): { c: Float64Array; s: Float64Array } {
@@ -11,7 +13,7 @@ function turnsOf(n: number): { c: Float64Array; s: Float64Array } {
     c[k] = Math.cos((2 * Math.PI * k) / n);
     s[k] = Math.sin((2 * Math.PI * k) / n);
   }
-  turns.set(n, { c, s });
+  if (n <= KEEP) turns.set(n, { c, s });
   return { c, s };
 }
 
@@ -69,13 +71,14 @@ export const powerOfTwo = (n: number): number =>
  * as the real and one as the imaginary part, which a real room never mixes.
  */
 export function convolve(a: Float32Array, b: Float32Array): Float32Array {
+  if (a.length === 0 || b.length === 0) return new Float32Array(0);
   const n = powerOfTwo(2 * b.length);
   const piece = n - b.length + 1;
   const br = new Float64Array(n);
   const bi = new Float64Array(n);
   br.set(b);
   fft(br, bi);
-  const out = new Float32Array(Math.max(0, a.length + b.length - 1));
+  const out = new Float32Array(a.length + b.length - 1);
   for (let at = 0; at < a.length; at += 2 * piece) {
     const re = new Float64Array(n);
     const im = new Float64Array(n);

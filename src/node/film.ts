@@ -14,6 +14,7 @@ import { MAX_FPS } from "../export/limits.js";
 import {
   addInto,
   assertSound,
+  fade,
   framesOf,
   RATE,
   samplesIn,
@@ -36,7 +37,7 @@ import {
   MAX_OUTPUT_PIXELS,
   parseFontFiles,
 } from "./render-png.js";
-import { checkMarkup } from "./markup-guard.js";
+import { checkMarkup, sizeIn } from "./markup-guard.js";
 import { messageOf } from "./util.js";
 
 export const FILM_CODECS = ["h264", "av1"] as const;
@@ -50,8 +51,8 @@ export interface RenderFilmOptions {
   /** Frames a second, 1..60; default 60. */
   fps?: number;
   /**
-   * `h264` (default) plays everywhere. `av1` has 10 bits a colour: every step of
-   * the drawing comes back as it was (h264 merges one in seven), in a smaller file.
+   * `h264` (default) plays everywhere. `av1` has 10 bits a colour: fewer
+   * steps of a dark fade run together, in a smaller file.
    */
   codec?: FilmCodec;
   /** 0..63, lower is better and larger; default 16 for h264 and 24 for av1. */
@@ -102,25 +103,6 @@ function filmArgs(
   ];
 }
 
-/**
- * A frame has to say that it is as large as the film. Asked before it is drawn:
- * the height follows from it, and resvg would take all memory for a tall one.
- */
-function checkShape(svg: string, film: Film): void {
-  const root = /^\s*<svg\b[^>]*/.exec(svg)?.[0] ?? "";
-  const read = (name: string): string | undefined =>
-    new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)`).exec(root)?.[1];
-  const box = read("viewBox")
-    ?.trim()
-    .split(/[\s,]+/);
-  const width = Number(read("width") ?? box?.[2]);
-  const height = Number(read("height") ?? box?.[3]);
-  if (width !== film.width || height !== film.height)
-    throw new VisError(
-      `its <svg> is ${width}x${height}, not ${film.width}x${film.height} like the film`,
-    );
-}
-
 /** The pictures of a film in order, `ahead` of them being drawn at any time. */
 async function* pictures(
   film: Film,
@@ -137,13 +119,22 @@ async function* pictures(
   const seen = new Set<string>();
   const paint = async (svg: string, i: number): Promise<Uint8Array> => {
     try {
-      checkMarkup(svg);
-      checkShape(svg, film);
+      const { width, height } = sizeIn(checkMarkup(svg));
+      // asked before it is drawn: resvg would take all memory for a tall one
+      if (width !== film.width || height !== film.height)
+        throw new VisError(
+          `its <svg> says ${width}x${height}, not ${film.width}x${film.height} like the film`,
+        );
       const fresh = [...shown(svg)].filter((ch) => !seen.has(ch));
       if (fresh.length > 0) checkGlyphs(svg, FONT_FILES, o.fontFiles);
       fresh.forEach((ch) => seen.add(ch));
       const image = await renderAsync(svg, options);
-      return image.pixels;
+      const pixels = image.pixels;
+      if (pixels.length !== o.width * o.height * 4)
+        throw new VisError(
+          `it was drawn as ${image.width}x${image.height}, not ${o.width}x${o.height}`,
+        );
+      return pixels;
     } catch (error) {
       throw new VisError(`${film.id}: frame ${i}: ${messageOf(error)}`);
     }
@@ -186,7 +177,7 @@ export async function renderFilm(
     );
   const fps = integerIn("fps", o.fps ?? MAX_FPS, 1, MAX_FPS);
   const width = integerIn("width", o.width ?? film.width * 2, 2, MAX_DIMENSION);
-  const height = (width * film.height) / film.width;
+  const height = Math.round((width * film.height) / film.width);
   if (width % 2 || height % 2)
     throw new VisError(`a film needs even sides, got ${width}x${height}`);
   if (!(width * height <= MAX_OUTPUT_PIXELS))
@@ -196,7 +187,7 @@ export async function renderFilm(
   const crf = bounded("crf", o.crf ?? CRF[codec], 0, 63);
   const ahead = integerIn("ahead", o.ahead ?? availableParallelism(), 1, 64);
   const times = framesOf(film, fps);
-  const exact = silence(samplesIn(times.length / fps));
+  let exact = silence(samplesIn(times.length / fps));
   if (o.sound) {
     assertSound("sound", o.sound);
     const lasts = o.sound.left.length / RATE;
@@ -206,6 +197,7 @@ export async function renderFilm(
       );
     // the sound ends with the last picture, or a player would show black or lose a frame
     addInto(exact, o.sound, 0);
+    if (o.sound.left.length > exact.left.length) exact = fade(exact, 0);
   }
   const fontFiles = parseFontFiles(o.fontFiles);
   const bin = ffmpegPath();

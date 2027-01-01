@@ -43,4 +43,11 @@ describe("fft", () => {
     });
     expect(out).toHaveLength(6);
   });
+
+  it("nothing in, or no room, gives nothing", () => {
+    const some = Float32Array.of(1, 2);
+    const none = new Float32Array(0);
+    expect(convolve(some, none)).toHaveLength(0);
+    expect(convolve(none, some)).toHaveLength(0);
+  });
 });

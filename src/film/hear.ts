@@ -72,11 +72,12 @@ export function checkSound(
   );
   const high = lowCut(600);
   // by themselves: under music every event would seem to be there
+  const small = eachSide(events.sound, (x) => filter(x, high));
   const phone = events.placed.map(({ heard }) => {
     const from = samplesIn(heard);
-    const part = cut(events.sound, from, from + samplesIn(0.2));
-    const small = eachSide(part, (x) => filter(x, high));
-    return dbOf(Math.sqrt(power(part) / power(small)));
+    const around = (x: Sound): number =>
+      power(cut(x, from, from + samplesIn(0.2)));
+    return dbOf(Math.sqrt(around(events.sound) / around(small)));
   });
   const faults: string[] = [];
   const say = (wrong: boolean, text: string): void => {
