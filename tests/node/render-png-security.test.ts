@@ -181,6 +181,8 @@ describe("renderPng external resources", () => {
 });
 
 describe("renderPng canvas cap with a stand-in resvg", () => {
+  const renderAsync = vi.fn(); // films only: no picture here is drawn by it
+
   afterEach(() => {
     vi.doUnmock("@resvg/resvg-js");
     vi.resetModules();
@@ -190,14 +192,18 @@ describe("renderPng canvas cap with a stand-in resvg", () => {
   it("accepts exactly the pixel cap and rejects one pixel row more", async () => {
     const { renderPng: render } = await fresh(() => ({
       Resvg: fake(8000, 8000),
+      renderAsync,
     }));
     expect((await render(sized(8000, 8000))).toString()).toBe("png");
-    const over = await fresh(() => ({ Resvg: fake(8000, 8001) }));
+    const over = await fresh(() => ({ Resvg: fake(8000, 8001), renderAsync }));
     await expect(over.renderPng(sized(8000, 8001))).rejects.toThrow(/pixels/);
   });
 
   it("rejects a size resvg reports as zero or not a number instead of rendering it", async () => {
-    const { renderPng: render } = await fresh(() => ({ Resvg: fake(0, 0) }));
+    const { renderPng: render } = await fresh(() => ({
+      Resvg: fake(0, 0),
+      renderAsync,
+    }));
     await expect(render(sized(1, 1), { width: 100 })).rejects.toThrow(
       /too large/,
     );

@@ -23,6 +23,12 @@ describe("easing", () => {
     },
   );
 
+  it("is never more than 1, not by a rounding either", () => {
+    for (const ease of Object.values(EASE))
+      for (let left = 1e-7; left < 1e-3; left *= 1.001)
+        expect(ease(1 - left)).toBeLessThanOrEqual(1);
+  });
+
   it("solves a cubic-bezier for its x, as CSS does", () => {
     expect(bezier(0, 0, 1, 1)(0.3)).toBeCloseTo(0.3, 9);
     expect(bezier(0.25, 0.1, 0.25, 1)(0.5)).toBeCloseTo(0.8024, 4);

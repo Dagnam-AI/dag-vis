@@ -37,7 +37,8 @@ export const EASE = {
   into: bezier(0.5, 0, 0.9, 0.5),
   camera: (x: number): number => {
     const v = clamp(x);
-    return v * v * v * (v * (6 * v - 15) + 10);
+    // rounding can make it a hair more than 1, and a camera refuses that
+    return clamp(v * v * v * (v * (6 * v - 15) + 10));
   },
 } as const satisfies Record<string, Ease>;
 
