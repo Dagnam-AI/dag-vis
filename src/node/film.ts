@@ -32,8 +32,7 @@ import {
 import { checkGlyphs, shown } from "./glyphs.js";
 import {
   FONT_FILES,
-  frameOptions,
-  loadResvg,
+  framePainter,
   MAX_OUTPUT_PIXELS,
   parseFontFiles,
 } from "./render-png.js";
@@ -114,8 +113,7 @@ async function* pictures(
     height: number;
   },
 ): AsyncGenerator<Uint8Array> {
-  const { renderAsync } = await loadResvg();
-  const options = frameOptions(o.width, o.fontFiles);
+  const painter = await framePainter(o.width, o.fontFiles);
   const seen = new Set<string>();
   const paint = async (svg: string, i: number): Promise<Uint8Array> => {
     try {
@@ -128,7 +126,7 @@ async function* pictures(
       const fresh = [...shown(svg)].filter((ch) => !seen.has(ch));
       if (fresh.length > 0) checkGlyphs(svg, FONT_FILES, o.fontFiles);
       fresh.forEach((ch) => seen.add(ch));
-      const image = await renderAsync(svg, options);
+      const image = await painter(svg);
       const pixels = image.pixels;
       if (pixels.length !== o.width * o.height * 4)
         throw new VisError(

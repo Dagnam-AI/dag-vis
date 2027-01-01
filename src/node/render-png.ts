@@ -64,7 +64,7 @@ interface ResvgModule {
 // all on a machine without it; loading it here fails only when a PNG is
 // actually requested, with a message that says what to install. The module
 // system caches the module, so later calls reuse it.
-export async function loadResvg(): Promise<ResvgModule> {
+async function loadResvg(): Promise<ResvgModule> {
   try {
     // Read the export inside the try: a module that half-loads fails here too.
     const { Resvg, renderAsync } = await import("@resvg/resvg-js");
@@ -147,14 +147,29 @@ const fontsOf = (
   defaultFontFamily: "Inter",
 });
 
-/** resvg's options for the frames of a film: one width, the same fonts as every other picture. */
-export const frameOptions = (
+export interface PaintedFrame {
+  width: number;
+  height: number;
+  /** RGBA. */
+  pixels: Uint8Array;
+}
+
+/**
+ * Draws the frames of a film, off the main thread: one width, the same fonts as
+ * every other picture. Its type does not name resvg, which a reader of the
+ * declarations may not have.
+ */
+export async function framePainter(
   width: number,
   fontFiles: readonly string[],
-): ResvgRenderOptions => ({
-  fitTo: { mode: "width", value: width },
-  font: fontsOf(fontFiles),
-});
+): Promise<(svg: string) => Promise<PaintedFrame>> {
+  const { renderAsync } = await loadResvg();
+  const options: ResvgRenderOptions = {
+    fitTo: { mode: "width", value: width },
+    font: fontsOf(fontFiles),
+  };
+  return (svg) => renderAsync(svg, options);
+}
 
 /**
  * Rasterise an SVG string to a PNG with the bundled fonts (plus any

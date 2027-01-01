@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -208,6 +209,16 @@ describe("repository structure", () => {
       }
     },
   );
+
+  it("names no type of the optional resvg in what it publishes", () => {
+    // somebody without it could not check their types against ours
+    const { outputText } = ts.transpileDeclaration(
+      readFileSync(join(SRC, "node/render-png.ts"), "utf8"),
+      { compilerOptions: { isolatedDeclarations: true } },
+    );
+    expect(outputText).toContain("export declare function renderPng(");
+    expect(outputText).not.toMatch(/from "@resvg/);
+  });
 
   it.each(sources)("%s stays under 500 lines", (file) => {
     expect(readFileSync(file, "utf8").split("\n").length).toBeLessThanOrEqual(
