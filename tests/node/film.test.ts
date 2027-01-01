@@ -223,6 +223,7 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
       [`${open} data-a=" width='64' height='40'" viewBox="0 0 1 20"/>`, "1x20"],
       [`<!-- <svg width="64" height="40"> -->${open}/>`, "NaNxNaN"],
       [`${open} width="100%" viewBox="0 0 64 40"/>`, "NaNx40"],
+      [`${open} width="0x40" height="64 px" viewBox="0 0 1 20"/>`, "NaNxNaN"],
       ["", "NaNxNaN"],
     ] as const)
       await expect(

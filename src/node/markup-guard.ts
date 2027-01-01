@@ -149,14 +149,19 @@ const COMMENT = ["<!--", "-->", "comment"] as const;
 const CDATA = ["<![CDATA[", "]]>", "CDATA section"] as const;
 const PI = ["<?", "?>", "processing instruction"] as const;
 
+/** A number as SVG writes it: resvg does not read `0x40`, which `Number` does. */
+const PLAIN = /^\+?[\d.]+(?:e[+-]?\d+)?(?:px)?$/i;
+
 /** The size that the attributes of an `<svg>` give a drawing, NaN where they give none in plain numbers. */
 export function sizeIn(attrs: string): { width: number; height: number } {
   const said = new Map<string, string>();
   for (const [, key = "", quoted = ""] of attrs.matchAll(ATTRIBUTE))
     said.set(key, quoted.slice(1, -1).trim());
   const box = said.get("viewBox")?.split(/[\s,]+/) ?? [];
-  const size = (key: string, inBox: string | undefined): number =>
-    Number((said.get(key) ?? inBox ?? "none").replace(/px$/, ""));
+  const size = (key: string, inBox = ""): number => {
+    const written = said.get(key) ?? inBox;
+    return PLAIN.test(written) ? parseFloat(written) : NaN;
+  };
   return { width: size("width", box[2]), height: size("height", box[3]) };
 }
 

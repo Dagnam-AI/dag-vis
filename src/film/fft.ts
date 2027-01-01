@@ -1,7 +1,7 @@
 import { VisError } from "../core/errors.js";
 
-/** Larger than this, the turns are made again each time: they would stay in memory for good. */
-const KEEP = 2 ** 17;
+/** What a room of two seconds needs. Larger than this, the turns are made again each time: they would stay in memory for good. */
+const KEEP = 2 ** 18;
 /** The turns of a transform of `n`: made once, because a film needs the same few sizes again and again. */
 const turns = new Map<number, { c: Float64Array; s: Float64Array }>();
 function turnsOf(n: number): { c: Float64Array; s: Float64Array } {

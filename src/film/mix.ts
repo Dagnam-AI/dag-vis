@@ -109,7 +109,7 @@ export function effects(cues: readonly Cue[], o: EffectsOptions): Effects {
     const moment = Math.round(((frameOf(cue.at, fps) + 1) / fps) * RATE);
     if (!(cue.at >= 0 && moment <= n - samplesIn(LAST)))
       throw new VisError(
-        `${name} is at ${cue.at} s: it must be in the film, ${LAST} s or more before its end`,
+        `${name} is at ${cue.at} s: it would be heard outside the film, or in its last ${LAST} s`,
       );
     const s = fade(retune(cue.sound, tune));
     const from = moment - momentOf(s, cue.moment ?? "hit");
