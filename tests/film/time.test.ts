@@ -47,6 +47,13 @@ describe("moments", () => {
     expect(progress(3, 2, 0.5)).toBe(1);
   });
 
+  it("a move of no length is a cut", () => {
+    for (const ease of Object.values(EASE))
+      expect([0.99, 1, 1.01].map((t) => progress(t, 1, 0, ease))).toEqual([
+        0, 1, 1,
+      ]);
+  });
+
   it("during comes and goes", () => {
     expect([1, 3, 6].map((t) => during(t, 2, 5))).toEqual([0, 1, 0]);
     expect(during(5.5, 2, 5, 0.2, 1)).toBeCloseTo(0.5, 9);

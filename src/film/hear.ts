@@ -1,7 +1,8 @@
-import { loudness } from "./loudness.js";
+import { loudness, truePeak } from "./loudness.js";
 import type { Loudness } from "./loudness.js";
-import type { Master, Placed } from "./mix.js";
+import type { Effects, Master } from "./mix.js";
 import {
+  assertSound,
   cut,
   dbOf,
   eachSide,
@@ -15,6 +16,8 @@ import type { Sound } from "./sound.js";
 export interface SoundReport extends Loudness {
   /** What has to be put right, one sentence each. */
   readonly faults: readonly string[];
+  /** Highest point between samples, in dBTP. */
+  readonly truePeak: number;
   /** LUFS lost when both sides play from one speaker. */
   readonly monoLoss: number;
   /** Most sounds that start within one second. */
@@ -29,6 +32,7 @@ const LIMITS = {
   loudness: 0.5,
   /** The loudest 3 s above the whole. */
   burst: 5,
+  /** Two sides that have nothing in common lose 3; a mix has its bass and its hits in the middle. */
   mono: 2,
   aSecond: 3,
   /** Closer than this, two sounds are heard as one that stumbles. */
@@ -44,26 +48,33 @@ const power = (s: Sound): number =>
   );
 
 /**
- * Listens with numbers, because whoever makes a film in code cannot hear it.
+ * Listens to the finished sound `s` with numbers, because whoever makes a film in code cannot hear it.
  * It finds what is measurably wrong (too loud, gone on a phone, gone in mono,
  * too much at once); whether it is any good takes a person with ears.
  */
 export function checkSound(
   s: Sound,
-  placed: readonly Placed[],
+  events: Effects,
   want: Master,
 ): SoundReport {
+  assertSound("the sound", s);
   const l = loudness(s);
+  const peak = truePeak(s);
+  const broken = [s.left, s.right].some((x) => !x.every(Number.isFinite));
   const monoLoss = l.integrated - loudness(mono(s)).integrated;
-  const times = placed.map((p) => p.heard).sort((a, b) => a - b);
+  // two sounds on one event are one thing that happens
+  const times = [...new Set(events.placed.map((p) => p.heard))].sort(
+    (a, b) => a - b,
+  );
   const busiest = Math.max(
     0,
     ...times.map((t) => times.filter((u) => u >= t && u < t + 1).length),
   );
   const high = lowCut(600);
-  const phone = placed.map(({ heard }) => {
-    const from = samplesIn(heard) - samplesIn(0.02);
-    const part = cut(s, from, from + samplesIn(0.2));
+  // by themselves: under music every event would seem to be there
+  const phone = events.placed.map(({ heard }) => {
+    const from = samplesIn(heard);
+    const part = cut(events.sound, from, from + samplesIn(0.2));
     const small = eachSide(part, (x) => filter(x, high));
     return dbOf(Math.sqrt(power(part) / power(small)));
   });
@@ -72,13 +83,14 @@ export function checkSound(
     if (wrong) faults.push(text);
   };
   const f = (v: number): string => v.toFixed(1);
+  say(broken, "some of its samples are not numbers");
   say(
     Math.abs(l.integrated - want.loudness) > LIMITS.loudness,
     `it is ${f(l.integrated)} LUFS, not ${f(want.loudness)}`,
   );
   say(
-    l.truePeak > want.peak + 0.05,
-    `its peak is ${f(l.truePeak)} dBTP, above ${f(want.peak)}`,
+    peak > want.peak + 0.05,
+    `its peak is ${f(peak)} dBTP, above ${f(want.peak)}`,
   );
   say(
     l.shortTerm > l.integrated + LIMITS.burst,
@@ -99,12 +111,12 @@ export function checkSound(
       `two sounds are ${((t - (before ?? 0)) * 1000).toFixed(0)} ms apart at ${t.toFixed(2)} s`,
     );
   });
-  placed.forEach(({ at }, i) => {
+  events.placed.forEach(({ at }, i) => {
     const loss = Number(phone[i]);
     say(
       loss > LIMITS.phone,
       `the sound at ${at.toFixed(2)} s is ${f(loss)} dB quieter on a phone`,
     );
   });
-  return { ...l, faults, monoLoss, busiest, phone };
+  return { ...l, faults, truePeak: peak, monoLoss, busiest, phone };
 }

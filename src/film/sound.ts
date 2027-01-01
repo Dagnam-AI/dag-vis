@@ -24,6 +24,14 @@ export const silence = (samples: number): Sound => ({
   right: new Float32Array(samples),
 });
 
+/** Both sides have to be there and equally long: everything here counts on it. */
+export function assertSound(name: string, s: Sound): void {
+  if (s.left.length === 0 || s.left.length !== s.right.length)
+    throw new VisError(
+      `${name} needs two sides of equal length, got ${s.left.length} and ${s.right.length} samples`,
+    );
+}
+
 /** The same sound with a function applied to each side. */
 export const eachSide = (
   s: Sound,
@@ -138,7 +146,8 @@ export const cut = (s: Sound, from: number, to: number): Sound =>
 /**
  * The echo of one small room: noise that dies away by 60 dB in `seconds`,
  * darker as it goes, other noise on each side. Nothing is recorded, so nothing
- * needs a licence. Its energy is 1: a sound sent into it comes back as loud.
+ * needs a licence. What is sent into it between 220 and 1800 Hz comes back
+ * about as loud, what is above or below it quieter.
  */
 export function room(seconds = 0.45, seed = 1): Sound {
   const n = samplesIn(seconds);
@@ -148,9 +157,11 @@ export function room(seconds = 0.45, seed = 1): Sound {
       { length: n },
       (_, k) => (rng.next() * 2 - 1) * 10 ** ((-3 * k) / n),
     );
-    const x = filter(filter(raw, highCut(5200)), lowCut(220));
-    const power = Math.sqrt(x.reduce((sum, v) => sum + v * v, 0));
-    return x.map((v) => v / power);
+    const power = Math.sqrt(raw.reduce((sum, v) => sum + v * v, 0));
+    const air = filter(raw, lowCut(220));
+    const bright = filter(air, highCut(5200));
+    const dark = filter(air, highCut(1800));
+    return bright.map((v, k) => (v + (dark[k]! - v) * (k / n)) / power);
   };
   return { left: side(0), right: side(1) };
 }

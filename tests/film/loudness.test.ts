@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addInto,
   gainOf,
   loudness,
-  momentary,
   RATE,
   samplesIn,
   silence,
@@ -42,12 +42,23 @@ describe("loudness, as ITU-R BS.1770 and EBU Tech 3341 test it", () => {
     const none = loudness(silence(RATE));
     expect(none.integrated).toBe(-120);
     expect(none.momentary).toBe(-120);
-    expect(none.truePeak).toBe(-200);
+    expect(truePeak(silence(RATE))).toBe(-200);
     expect(loudness(silence(0)).momentary).toBe(-120);
   });
 
-  it("momentary gives a value every tenth of a second", () => {
-    expect(momentary(tone(997, 2, 0.1))).toHaveLength(17);
+  it("leaves silence out before it asks what is quiet next to the rest", () => {
+    // with the silence in the first mean, the second of the two would count too
+    const s = silence(samplesIn(20));
+    const add = (amp: number, at: number): void => {
+      addInto(s, tone(997, 1, amp), samplesIn(at));
+    };
+    add(0.1, 0);
+    add(0.1 * gainOf(-15), 2);
+    expect(loudness(s).integrated).toBeGreaterThan(-21);
+  });
+
+  it("leaves the unfinished tenth at the end out", () => {
+    expect(loudness(tone(997, 0.45, 0.1)).integrated).toBeCloseTo(-20, 1);
   });
 });
 
@@ -61,5 +72,17 @@ describe("truePeak", () => {
     const s = { left: side, right: side };
     expect(20 * Math.log10(Math.max(...side))).toBeCloseTo(-9.03, 1);
     expect(Math.abs(truePeak(s) + 6.02)).toBeLessThan(0.15);
+  });
+
+  it("looks after a quiet sample too: the top may lie between it and a high one", () => {
+    const side = new Float32Array(400);
+    side.set(
+      [-1, 0.45, 1, -1, 1].map((v) => v * 0.5),
+      200,
+    );
+    // ffmpeg's own meter says -2.8
+    expect(Math.abs(truePeak({ left: side, right: side }) + 2.8)).toBeLessThan(
+      0.3,
+    );
   });
 });

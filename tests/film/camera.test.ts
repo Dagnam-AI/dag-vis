@@ -19,7 +19,7 @@ describe("camera", () => {
     );
   });
 
-  it("lying down, the ground goes 2 across for 1 down and a cube has equal edges", () => {
+  it("lying down, the ground goes 2 across for 1 down and what stands is a little shorter", () => {
     const c = camera({ tilt: 1, ...view });
     const o = c.at([0, 0]);
     const along = c.at([1, 0]);
@@ -32,6 +32,7 @@ describe("camera", () => {
       ] as Place[]
     ).map((p) => length(c.at(p), o));
     expect(edges[0]).toBeCloseTo(edges[1]!, 9);
+    expect(edges[2]! / edges[0]!).toBeCloseTo(Math.sqrt(0.8), 9);
     expect(c.at([0, 0, 1])[0]).toBeCloseTo(o[0], 9);
     expect(c.at([0, 0, 1])[1]).toBeLessThan(o[1]);
   });

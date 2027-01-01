@@ -11,7 +11,9 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import type * as Resvg from "@resvg/resvg-js";
 
 import { VisError } from "../../src/core/index.js";
 import {
@@ -30,6 +32,18 @@ import {
 } from "../../src/node/index.js";
 import { click, film, tone } from "../film/helpers.js";
 import { bin, hasEncoder, onCi } from "./ffmpeg-helpers.js";
+
+const rendered = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@resvg/resvg-js", async (real) => {
+  const resvg = await real<typeof Resvg>();
+  return {
+    ...resvg,
+    renderAsync: (...args: Parameters<typeof resvg.renderAsync>) => {
+      rendered.count++;
+      return resvg.renderAsync(...args);
+    },
+  };
+});
 
 let dir: string;
 beforeAll(() => {
@@ -75,9 +89,11 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
       expect(
         probe(
           out(),
-          "width,height,color_range,color_space,color_transfer,color_primaries,nb_read_frames",
+          "width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries,nb_read_frames",
         ),
-      ).toBe("256,160,tv,bt709,bt709,bt709,60");
+      ).toBe(
+        `256,160,${codec === "av1" ? "yuv420p10le" : "yuv420p"},tv,bt709,bt709,bt709,60`,
+      );
       // the square is right of the middle at a quarter of its round and left of it at three
       const pink = [0xf0, 0x2f, 0xc2];
       const near = (got: number[], want: number[]): void => {
@@ -101,10 +117,25 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     );
     await renderFilm(film(), { out: out(), sound });
     const heard = await decodeSound(out());
-    expect(Math.abs(offsetOf(heard, sound))).toBeLessThan(0.001);
+    expect(Math.abs(offsetOf(heard, sound))).toBeLessThan(1.5 / RATE);
     expect(loudness(heard).momentary).toBeCloseTo(loudness(sound).momentary, 0);
     expect(heard.left.length / RATE).toBeCloseTo(1, 1);
   });
+
+  it.each([1.28, 23 * 0.64, 0.99])(
+    "%d s: no picture is lost to the sound, and the sound ends with the last one",
+    async (seconds) => {
+      const sound = effects([{ at: 0.2, sound: click(0), level: -20 }], {
+        seconds,
+        fps: 60,
+      }).sound;
+      const r = await renderFilm(film({ seconds }), { out: out(), sound });
+      expect(r.frames).toBe(Math.round(seconds * 60));
+      expect(probe(out(), "nb_read_frames")).toBe(String(r.frames));
+      const heard = (await decodeSound(out())).left.length / RATE;
+      expect(Math.abs(heard - r.frames / 60)).toBeLessThan(1024 / RATE);
+    },
+  );
 
   it("draws a picture that does not change once", async () => {
     let drawn = 0;
@@ -114,8 +145,22 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
         return film().draw(0);
       },
     });
+    rendered.count = 0;
     const r = await renderFilm(still, { out: out(), fps: 10, ahead: 2 });
     expect([r.frames, r.width, drawn]).toEqual([10, 128, 10]);
+    expect(rendered.count).toBe(1);
+  });
+
+  it("draws only so many pictures ahead: a film does not fit into memory", async () => {
+    let drawn = 0;
+    const draw = (): string => {
+      drawn++;
+      return "<svg/>";
+    };
+    await expect(
+      renderFilm(film({ draw }), { out: out(), ahead: 2 }),
+    ).rejects.toThrow(/frame 0/);
+    expect(drawn).toBe(2);
   });
 
   it("draws words, in a font of your own too", async () => {
@@ -139,7 +184,9 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
 
   it("leaves the old file and nothing else when a frame cannot be drawn", async () => {
     writeFileSync(out("keep.mp4"), "old");
-    const before = readdirSync(dir).sort();
+    const temporary = (): string[] =>
+      readdirSync(tmpdir()).filter((f) => f.startsWith("dag-vis-film-"));
+    const before = [...readdirSync(dir), ...temporary()].sort();
     const draw = (t: number): string =>
       t > 0.5
         ? `<svg xmlns="http://www.w3.org/2000/svg"><g></svg>`
@@ -148,18 +195,31 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
       renderFilm(film({ draw }), { out: out("keep.mp4"), fps: 10 }),
     ).rejects.toThrow(/^a-square: frame 6: /);
     expect(readFileSync(out("keep.mp4"), "utf8")).toBe("old");
-    expect(readdirSync(dir).sort()).toEqual(before);
+    expect([...readdirSync(dir), ...temporary()].sort()).toEqual(before);
   });
 
-  it("refuses a frame of another shape and words no font can draw", async () => {
-    const tall = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>`;
+  it("refuses a frame of another shape before it is drawn", async () => {
+    rendered.count = 0;
+    const open = `<svg xmlns="http://www.w3.org/2000/svg"`;
+    for (const [svg, size] of [
+      // resvg would ask for gigabytes
+      [`${open} viewBox="0 0 1 100000"/>`, "1x100000"],
+      [`${open} width="64" height="64"/>`, "64x64"],
+      [`${open} width="100%" viewBox="0 0 64 40"/>`, "NaNx40"],
+      [`<!-- <svg width="64" height="40"> -->${open}/>`, "NaNxNaN"],
+    ] as const)
+      await expect(
+        renderFilm(film({ draw: () => svg }), { out: out() }),
+      ).rejects.toThrow(`frame 0: its <svg> is ${size}, not 64x40`);
+    expect(rendered.count).toBe(0);
+  });
+
+  it("refuses words no font can draw, in whichever frame they come", async () => {
+    const draw = (t: number): string =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"><text>${t > 0.5 ? "層" : "a"}</text></svg>`;
     await expect(
-      renderFilm(film({ draw: () => tall }), { out: out() }),
-    ).rejects.toThrow(/frame 0: it is 128x128, not 128x80/);
-    const kanji = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"><text>層</text></svg>`;
-    await expect(
-      renderFilm(film({ draw: () => kanji }), { out: out() }),
-    ).rejects.toThrow(/cannot draw "層"/);
+      renderFilm(film({ draw }), { out: out(), fps: 10 }),
+    ).rejects.toThrow(/frame 6: .*cannot draw "層"/);
   });
 
   it("refuses what would only go wrong later", async () => {
@@ -176,12 +236,14 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     await no({ codec: "vp9" }, /codec must be h264\|av1/);
     await no({ fps: 61 }, /fps/);
     await no({ crf: 99 }, /crf/);
-    await no({ width: 63 }, /even sides, got 63x39/);
+    await no({ width: 63 }, /even sides, got 63x39\.375/);
+    await no({ width: 16384 }, /64000000 pixels a frame, got 16384x10240/);
     await no({ ahead: 0 }, /ahead/);
     await no(
       { sound: silence(RATE * 2) },
       /sound lasts 2\.000 s, the film 1 s/,
     );
+    await no({ sound: { ...silence(9), left: silence(1).left } }, /^sound/);
     expect(existsSync(out("a.mov"))).toBe(false);
   });
 });

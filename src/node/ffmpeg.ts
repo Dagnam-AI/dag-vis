@@ -139,7 +139,7 @@ export const TO_BT709 =
   "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv";
 const BT709 = ["-vf", TO_BT709, ...BT709_TAGS];
 
-function rawInput(width: number, height: number, fps: number): string[] {
+export function rawInput(width: number, height: number, fps: number): string[] {
   return [
     "-y",
     "-f",

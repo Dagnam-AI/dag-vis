@@ -4,12 +4,26 @@ import { availableParallelism, tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 
 import { VisError } from "../core/errors.js";
-import { bounded, describeValue, integerIn } from "../core/validate.js";
-import { framesOf, RATE } from "../film/index.js";
+import {
+  bounded,
+  describeValue,
+  integerIn,
+  MAX_DIMENSION,
+} from "../core/validate.js";
+import { MAX_FPS } from "../export/limits.js";
+import {
+  addInto,
+  assertSound,
+  framesOf,
+  RATE,
+  samplesIn,
+  silence,
+} from "../film/index.js";
 import type { Film, Sound } from "../film/index.js";
 import {
   BT709_TAGS,
   ffmpegPath,
+  rawInput,
   readFfmpeg,
   runFfmpeg,
   TO_BT709,
@@ -19,6 +33,7 @@ import {
   FONT_FILES,
   frameOptions,
   loadResvg,
+  MAX_OUTPUT_PIXELS,
   parseFontFiles,
 } from "./render-png.js";
 import { checkMarkup } from "./markup-guard.js";
@@ -35,13 +50,13 @@ export interface RenderFilmOptions {
   /** Frames a second, 1..60; default 60. */
   fps?: number;
   /**
-   * `h264` (default) plays everywhere. `av1` has 10 bits a colour: a slow fade
-   * into black shows no steps, colours come back exact, and the file is smaller.
+   * `h264` (default) plays everywhere. `av1` has 10 bits a colour: every step of
+   * the drawing comes back as it was (h264 merges one in seven), in a smaller file.
    */
   codec?: FilmCodec;
   /** 0..63, lower is better and larger; default 16 for h264 and 24 for av1. */
   crf?: number;
-  /** As long as the film; default none. */
+  /** As long as the film, to a frame; default none. */
   sound?: Sound;
   /** .ttf or .otf files that come on top of the bundled fonts. */
   fontFiles?: readonly string[];
@@ -77,19 +92,33 @@ function filmArgs(
   out: string,
 ): string[] {
   return [
-    ...["-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba"],
-    ...["-s", `${size.width}x${size.height}`, "-r", String(size.fps)],
-    ...["-i", "-"],
+    ...["-v", "error", ...rawInput(size.width, size.height, size.fps)],
     ...(sound === undefined ? [] : ["-i", sound]),
     ...["-vf", `${TO_BT709},format=${PIXELS[codec]}`],
     ...ENCODERS[codec],
     ...["-crf", String(crf), ...BT709_TAGS],
-    // the film ends with its picture: the encoder rounds the sound up to whole blocks
-    ...(sound === undefined
-      ? ["-an"]
-      : ["-c:a", "aac", "-b:a", "256k", "-shortest"]),
+    ...(sound === undefined ? ["-an"] : ["-c:a", "aac", "-b:a", "256k"]),
     ...["-movflags", "+faststart", "-f", "mp4", out],
   ];
+}
+
+/**
+ * A frame has to say that it is as large as the film. Asked before it is drawn:
+ * the height follows from it, and resvg would take all memory for a tall one.
+ */
+function checkShape(svg: string, film: Film): void {
+  const root = /^\s*<svg\b[^>]*/.exec(svg)?.[0] ?? "";
+  const read = (name: string): string | undefined =>
+    new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)`).exec(root)?.[1];
+  const box = read("viewBox")
+    ?.trim()
+    .split(/[\s,]+/);
+  const width = Number(read("width") ?? box?.[2]);
+  const height = Number(read("height") ?? box?.[3]);
+  if (width !== film.width || height !== film.height)
+    throw new VisError(
+      `its <svg> is ${width}x${height}, not ${film.width}x${film.height} like the film`,
+    );
 }
 
 /** The pictures of a film in order, `ahead` of them being drawn at any time. */
@@ -109,16 +138,12 @@ async function* pictures(
   const paint = async (svg: string, i: number): Promise<Uint8Array> => {
     try {
       checkMarkup(svg);
+      checkShape(svg, film);
       const fresh = [...shown(svg)].filter((ch) => !seen.has(ch));
       if (fresh.length > 0) checkGlyphs(svg, FONT_FILES, o.fontFiles);
       fresh.forEach((ch) => seen.add(ch));
       const image = await renderAsync(svg, options);
-      const pixels = image.pixels;
-      if (pixels.length !== o.width * o.height * 4)
-        throw new VisError(
-          `it is ${image.width}x${image.height}, not ${o.width}x${o.height}`,
-        );
-      return pixels;
+      return image.pixels;
     } catch (error) {
       throw new VisError(`${film.id}: frame ${i}: ${messageOf(error)}`);
     }
@@ -159,20 +184,29 @@ export async function renderFilm(
     throw new VisError(
       `codec must be ${FILM_CODECS.join("|")}, got ${describeValue(codec)}`,
     );
-  const fps = integerIn("fps", o.fps ?? 60, 1, 60);
-  const width = integerIn("width", o.width ?? film.width * 2, 2, 8192);
-  const height = Math.round((width * film.height) / film.width);
+  const fps = integerIn("fps", o.fps ?? MAX_FPS, 1, MAX_FPS);
+  const width = integerIn("width", o.width ?? film.width * 2, 2, MAX_DIMENSION);
+  const height = (width * film.height) / film.width;
   if (width % 2 || height % 2)
     throw new VisError(`a film needs even sides, got ${width}x${height}`);
+  if (!(width * height <= MAX_OUTPUT_PIXELS))
+    throw new VisError(
+      `a film may have ${MAX_OUTPUT_PIXELS} pixels a frame, got ${width}x${height}`,
+    );
   const crf = bounded("crf", o.crf ?? CRF[codec], 0, 63);
   const ahead = integerIn("ahead", o.ahead ?? availableParallelism(), 1, 64);
   const times = framesOf(film, fps);
-  const lasts =
-    o.sound === undefined ? film.seconds : o.sound.left.length / RATE;
-  if (Math.abs(lasts - film.seconds) > 1 / fps)
-    throw new VisError(
-      `${film.id}: the sound lasts ${lasts.toFixed(3)} s, the film ${film.seconds} s`,
-    );
+  const exact = silence(samplesIn(times.length / fps));
+  if (o.sound) {
+    assertSound("sound", o.sound);
+    const lasts = o.sound.left.length / RATE;
+    if (Math.abs(lasts - film.seconds) > 1 / fps)
+      throw new VisError(
+        `${film.id}: the sound lasts ${lasts.toFixed(3)} s, the film ${film.seconds} s`,
+      );
+    // the sound ends with the last picture, or a player would show black or lose a frame
+    addInto(exact, o.sound, 0);
+  }
   const fontFiles = parseFontFiles(o.fontFiles);
   const bin = ffmpegPath();
   const folder = await mkdtemp(join(tmpdir(), "dag-vis-film-"));
@@ -184,7 +218,7 @@ export async function renderFilm(
     let sound: string | undefined;
     if (o.sound) {
       sound = join(folder, "sound.wav");
-      await writeFile(sound, encodeWav(o.sound));
+      await writeFile(sound, encodeWav(exact));
     }
     await runFfmpeg(
       filmArgs({ width, height, fps }, codec, crf, sound, part),
@@ -204,6 +238,7 @@ export async function renderFilm(
 
 /** 32-bit float stereo WAV at `RATE`: nothing is rounded before the encoder. */
 export function encodeWav(s: Sound): Uint8Array {
+  assertSound("a WAV", s);
   const n = s.left.length;
   const out = new Uint8Array(44 + n * 8);
   const v = new DataView(out.buffer);

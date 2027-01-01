@@ -6,6 +6,7 @@ export { checkFilm, framesOf } from "./film.js";
 export type { Film, FilmReport, Still } from "./film.js";
 export {
   addInto,
+  assertSound,
   cut,
   dbOf,
   eachSide,
@@ -23,7 +24,7 @@ export {
 } from "./sound.js";
 export type { Biquad, Sound } from "./sound.js";
 export { convolve } from "./fft.js";
-export { loudness, momentary, truePeak } from "./loudness.js";
+export { loudness, truePeak } from "./loudness.js";
 export type { Loudness } from "./loudness.js";
 export {
   automate,

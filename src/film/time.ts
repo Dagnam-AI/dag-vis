@@ -41,13 +41,13 @@ export const EASE = {
   },
 } as const satisfies Record<string, Ease>;
 
-/** How far a move is at second `t`: 0 before `from`, 1 after `from + seconds`. */
+/** How far a move is at second `t`: 0 before `from`, 1 after `from + seconds`. A move of no length is a cut. */
 export const progress = (
   t: number,
   from: number,
   seconds: number,
   ease: Ease = EASE.inOut,
-): number => ease((t - from) / seconds);
+): number => (seconds > 0 ? ease((t - from) / seconds) : Number(t >= from));
 
 /** 1 between two seconds, coming in over `enter` and going after `to` over `leave`. */
 export const during = (

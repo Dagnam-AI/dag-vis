@@ -6,6 +6,7 @@ import {
   click,
   cut,
   dbOf,
+  eachSide,
   effects,
   gainOf,
   loudness,
@@ -44,6 +45,12 @@ describe("momentOf", () => {
     const s = swell();
     expect(momentOf(s, "peak") / RATE).toBeCloseTo(0.4, 1);
     expect(momentOf(s, "hit")).toBeLessThan(momentOf(s, "peak") - 1000);
+  });
+
+  it("finds it in a sound of any length", () => {
+    const long = silence(12 * 60 * RATE);
+    addInto(long, click(0), 700 * RATE);
+    expect(momentOf(long, "hit") / RATE).toBeCloseTo(700, 1);
   });
 
   it("refuses silence", () => {
@@ -89,14 +96,41 @@ describe("effects", () => {
     expect(late(one({ room: 0.5 }, big))).toBeGreaterThan(
       100 * late(one({}, big)),
     );
+    const right = (x: Sound): number => top(cut(x, RATE, 2 * RATE).right);
+    expect(right(one({ room: 0.5 }, big))).toBeGreaterThan(1e-5);
     expect(one({ tune: 3 }).left).not.toEqual(one({}).left);
   });
 
-  it("refuses an event outside the film", () => {
-    for (const at of [-1, 3, NaN])
+  it("nothing starts or ends with a click, however the file or the film is cut", () => {
+    const flat = { left: new Float32Array(RATE).fill(0.5) };
+    const sound = { left: flat.left, right: flat.left };
+    const e = effects([{ at: 1.5, sound, level: -25 }], o).sound.left;
+    const first = e.findIndex((v) => v !== 0);
+    expect(Math.abs(e[first]!)).toBeLessThan(0.02 * top(e));
+    expect(e.at(-1)).toBe(0);
+  });
+
+  it("refuses an event that nobody would hear", () => {
+    for (const at of [-1, 2, 1.999, 3, NaN])
       expect(() => effects([{ at, sound: click(0), level: -25 }], o)).toThrow(
-        VisError,
+        /^cue 0 is at/,
       );
+  });
+
+  it("refuses what would only be heard as something wrong", () => {
+    const cue = { at: 1, sound: click(0), level: -25 };
+    const no = (change: object, message: RegExp, by: object = o): void => {
+      expect(() => effects([{ ...cue, ...change }], by as typeof o)).toThrow(
+        message,
+      );
+    };
+    no({ level: NaN }, /^cue 0: level/);
+    no({ pan: 2 }, /^cue 0: pan/);
+    no({ room: 1.5 }, /^cue 0: room/);
+    no({ tune: NaN }, /^cue 0: tune/);
+    no({ sound: silence(0) }, /^cue 0 needs two sides/);
+    no({}, /^seconds/, { seconds: -1, fps: 60 });
+    no({}, /^fps/, { seconds: 2, fps: 0 });
   });
 });
 
@@ -124,9 +158,24 @@ describe("master", () => {
     for (const at of [1, 2, 3]) addInto(spiky, click(0, 900, 0.6), at * RATE);
     for (const s of [noise(4, 0.001), tone(300, 4, 0.9), spiky]) {
       const out = master(s, want);
-      expect(loudness(out).integrated).toBeCloseTo(-16, 0);
-      expect(truePeak(out)).toBeLessThanOrEqual(-1 + 0.05);
+      expect(Math.abs(loudness(out).integrated + 16)).toBeLessThan(0.1);
+      expect(truePeak(out)).toBeLessThanOrEqual(-1 + 1e-4);
     }
+  });
+
+  it("keeps under the peak also where the curve rises far above its samples", () => {
+    const s = eachSide(noise(10, 0.17), (x) => x);
+    s.left[2 * RATE] = 1;
+    for (let i = 0; i < 96; i++)
+      s.left[6 * RATE + i] = 0.9 * (i % 4 < 2 ? 1 : -1);
+    expect(truePeak(master(s, want))).toBeLessThanOrEqual(-1 + 1e-4);
+  });
+
+  it("turns the first and the last moment down as it does the rest", () => {
+    const x = master(tone(1000, 1, 0.9), { loudness: 0, peak: -6 }).left;
+    const middle = top(x.subarray(RATE / 2, RATE / 2 + 240));
+    expect(top(x.subarray(0, 240)) / middle).toBeCloseTo(1, 1);
+    expect(top(x.subarray(-240)) / middle).toBeCloseTo(1, 1);
   });
 
   it("turns down smoothly: nothing is cut flat", () => {
@@ -146,5 +195,8 @@ describe("offsetOf", () => {
     addInto(late, s, samplesIn(0.021), gainOf(-6));
     expect(offsetOf(late, s)).toBeCloseTo(0.021, 6);
     expect(offsetOf(s, late)).toBeCloseTo(-0.021, 6);
+    const long = silence(samplesIn(3.5));
+    addInto(long, s, samplesIn(2.8));
+    expect(offsetOf(long, s)).toBeCloseTo(2.8, 6);
   });
 });

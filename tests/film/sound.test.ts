@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  convolve,
+  noise,
   addInto,
   cut,
   dbOf,
@@ -86,10 +88,8 @@ describe("sound", () => {
     expect([...cut(s, -5, 1).left]).toEqual([1]);
   });
 
-  it("a room dies away, differs from side to side, gives back what it gets, and is the same every time", () => {
+  it("a room dies away, differs from side to side and is the same every time", () => {
     const r = room(0.4, 7);
-    const power = r.left.reduce((p, v) => p + v * v, 0);
-    expect(power).toBeCloseTo(1, 4);
     const n = r.left.length;
     expect(rms(r.left.subarray(n - n / 10))).toBeLessThan(
       rms(r.left.subarray(0, n / 10)) / 200,
@@ -97,5 +97,20 @@ describe("sound", () => {
     expect(r.left).not.toEqual(r.right);
     expect(room(0.4, 7)).toEqual(r);
     expect(room().left.length).toBe(samplesIn(0.45));
+  });
+
+  it("a room gives back about what it gets, less of what is high, and ever less as it goes", () => {
+    const { left: r } = room();
+    const back = (...band: Parameters<typeof filter>[1][]): number => {
+      const x = band.reduce(filter, noise(1).left);
+      return dbOf(rms(convolve(x, r).subarray(0, x.length)) / rms(x));
+    };
+    expect(Math.abs(back(lowCut(400), highCut(1200)))).toBeLessThan(2);
+    expect(back(lowCut(9000), lowCut(9000))).toBeLessThan(-10);
+    const high = (part: number): number => {
+      const x = r.subarray((part * r.length) / 5, ((part + 1) * r.length) / 5);
+      return rms(filter(x, lowCut(2500))) / rms(x);
+    };
+    expect(high(4)).toBeLessThan(0.7 * high(0));
   });
 });

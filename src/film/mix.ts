@@ -1,9 +1,10 @@
 import { VisError } from "../core/errors.js";
+import { bounded, finite, positive } from "../core/validate.js";
 import { convolve, fft, powerOfTwo } from "./fft.js";
-import { loudness, truePeak } from "./loudness.js";
+import { loudness, peaks, truePeak } from "./loudness.js";
 import {
   addInto,
-  dbOf,
+  assertSound,
   eachSide,
   fade,
   gainOf,
@@ -38,7 +39,7 @@ function envelope(s: Sound): number[] {
  */
 export function momentOf(s: Sound, at: "hit" | "peak"): number {
   const e = envelope(s);
-  const top = Math.max(0, ...e);
+  const top = e.reduce((a, b) => Math.max(a, b), 0);
   const k = e.findIndex((v) => v > 0 && v >= (at === "peak" ? top : top / 2));
   if (k < 0) throw new VisError("a sound with nothing in it has no moment");
   let best = k * WINDOW;
@@ -55,7 +56,7 @@ export interface Cue {
   /** The second it happens in the picture. */
   readonly at: number;
   readonly sound: Sound;
-  /** How loud its loudest 0.4 s is, in LUFS. Files of one pack differ by 15 dB, so a gain would mean nothing. */
+  /** How loud its loudest 0.4 s is, in LUFS, before the room is added. Files of one pack differ by 15 dB, so a gain would mean nothing. */
   readonly level: number;
   /** Default `hit`. */
   readonly moment?: "hit" | "peak";
@@ -91,24 +92,31 @@ export interface EffectsOptions {
  * three times sooner than one after it.
  */
 export function effects(cues: readonly Cue[], o: EffectsOptions): Effects {
-  const n = samplesIn(o.seconds);
+  const n = samplesIn(positive("seconds", o.seconds));
+  const fps = positive("fps", o.fps);
   const dry = silence(n);
   const sent = silence(n);
   const placed = cues.map((cue, i) => {
-    if (!(cue.at >= 0 && cue.at <= o.seconds))
-      throw new VisError(`cue ${i} is at ${cue.at} s, outside the film`);
-    const s = fade(retune(cue.sound, cue.tune ?? 0));
-    const frame = frameOf(cue.at, o.fps) + 1;
-    const moment = Math.round((frame / o.fps) * RATE);
-    const gain = gainOf(cue.level - loudness(s).momentary);
-    const angle = (((cue.pan ?? 0) + 1) * Math.PI) / 4;
+    const name = `cue ${i}`;
+    assertSound(name, cue.sound);
+    const level = finite(`${name}: level`, cue.level);
+    const tune = bounded(`${name}: tune`, cue.tune ?? 0, -48, 48);
+    const pan = bounded(`${name}: pan`, cue.pan ?? 0, -1, 1);
+    const wet = bounded(`${name}: room`, cue.room ?? 0, 0, 1);
+    const moment = Math.round(((frameOf(cue.at, fps) + 1) / fps) * RATE);
+    if (!(cue.at >= 0 && moment < n))
+      throw new VisError(
+        `${name} is at ${cue.at} s: it would be heard outside the film`,
+      );
+    const s = fade(retune(cue.sound, tune));
+    const from = moment - momentOf(s, cue.moment ?? "hit");
+    const gain = gainOf(level - loudness(s).momentary);
+    const angle = ((pan + 1) * Math.PI) / 4;
     // equal power: as loud on the way across as in the middle
     const sides = [Math.cos(angle), Math.sin(angle)].map(
       (v) => v * Math.SQRT2 * gain,
     ) as [number, number];
-    const from = moment - momentOf(s, cue.moment ?? "hit");
     addInto(dry, s, from, ...sides);
-    const wet = cue.room ?? 0;
     addInto(sent, s, from, sides[0] * wet, sides[1] * wet);
     return { at: cue.at, heard: moment / RATE };
   });
@@ -120,7 +128,8 @@ export function effects(cues: readonly Cue[], o: EffectsOptions): Effects {
       0,
     );
   }
-  return { sound: dry, placed };
+  // what still sounds at the end of the film goes, instead of being cut off with a click
+  return { sound: fade(dry), placed };
 }
 
 /** The sound with its level following `db`, a function of the second: a fade, a bed that steps back under a word, a silence before the main moment. */
@@ -144,16 +153,11 @@ export function together(...parts: readonly Sound[]): Sound {
   return all;
 }
 
-/** Looks ahead and turns down just before a peak, so that no sample passes `top`. */
-function limit(s: Sound, top: number): Sound {
+/** Looks ahead and turns down just before a peak, also one between two samples. */
+function limit(s: Sound, high: Float32Array, top: number): Sound {
   const reach = samplesIn(0.004);
   const n = s.left.length;
-  const need = Float64Array.from({ length: n }, (_, i) =>
-    Math.min(
-      1,
-      top / Math.max(Math.abs(s.left[i]!), Math.abs(s.right[i]!), 1e-9),
-    ),
-  );
+  const need = Float64Array.from(high, (v) => Math.min(1, top / (v + 1e-9)));
   // the lowest gain asked for within reach on either side, then its mean over the same reach
   const low = new Float64Array(n);
   const queue: number[] = [];
@@ -191,31 +195,26 @@ export interface Master {
   readonly peak: number;
 }
 
-/** The finished sound: as loud as asked and never above the peak. */
+/**
+ * The finished sound: never above the peak, and as loud as asked as far as the
+ * peak allows. A sound that is all peaks cannot be made loud; `checkSound` says so.
+ */
 export function master(s: Sound, { loudness: aim, peak }: Master): Sound {
+  const top = gainOf(peak);
+  const louder = (x: Sound, gain: number): Sound =>
+    eachSide(x, (side) => side.map((v) => v * gain));
   let out = s;
   // the limiter takes a little loudness away, so look again until it is right
   for (let round = 0; round < 4; round++) {
     const off = aim - loudness(out).integrated;
-    if (round > 0 && Math.abs(off) < 0.05) break;
-    const gain = gainOf(off);
-    out = eachSide(out, (x) => x.map((v) => v * gain));
-    const over = truePeak(out);
-    if (over > peak)
-      out = limit(
-        out,
-        gainOf(peak - Math.max(0, over - samplePeak(out)) - 0.1),
-      );
+    if (Math.abs(off) < 0.05) break;
+    out = louder(out, gainOf(off));
+    const high = peaks(out);
+    if (high.some((v) => v > top)) out = limit(out, high, top * 0.99);
   }
-  return out;
+  // turning down bends the curve a little: what is left above the peak takes everything down
+  return louder(out, Math.min(1, gainOf(peak - truePeak(out))));
 }
-
-const samplePeak = (s: Sound): number => {
-  let top = 0;
-  for (const x of [s.left, s.right])
-    for (const v of x) top = Math.max(top, Math.abs(v));
-  return dbOf(top);
-};
 
 /**
  * How many seconds later `heard` is than `meant`: the shift at which the two
@@ -243,5 +242,5 @@ export function offsetOf(heard: Sound, meant: Sound): number {
   ar.forEach((v, i) => {
     if (v > ar[best]!) best = i;
   });
-  return (best > n / 2 ? best - n : best) / RATE;
+  return (best < heard.left.length ? best : best - n) / RATE;
 }

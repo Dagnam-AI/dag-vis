@@ -1,5 +1,20 @@
 import { VisError } from "../core/errors.js";
 
+/** The turns of a transform of `n`: made once, because a film needs the same few sizes again and again. */
+const turns = new Map<number, { c: Float64Array; s: Float64Array }>();
+function turnsOf(n: number): { c: Float64Array; s: Float64Array } {
+  const known = turns.get(n);
+  if (known) return known;
+  const c = new Float64Array(n / 2);
+  const s = new Float64Array(n / 2);
+  for (let k = 0; k < n / 2; k++) {
+    c[k] = Math.cos((2 * Math.PI * k) / n);
+    s[k] = Math.sin((2 * Math.PI * k) / n);
+  }
+  turns.set(n, { c, s });
+  return { c, s };
+}
+
 /**
  * The Fourier transform in place, radix 2. `inverse` undoes it, scaling
  * included. Both arrays have the same length, a power of two.
@@ -13,27 +28,30 @@ export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
     if (i < j) {
-      [re[i], re[j]] = [re[j]!, re[i]!];
-      [im[i], im[j]] = [im[j]!, im[i]!];
+      const r = re[i]!;
+      const m = im[i]!;
+      re[i] = re[j]!;
+      im[i] = im[j]!;
+      re[j] = r;
+      im[j] = m;
     }
   }
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1;
-    const turn = ((inverse ? 2 : -2) * Math.PI) / size;
-    for (let k = 0; k < half; k++) {
-      const c = Math.cos(turn * k);
-      const s = Math.sin(turn * k);
-      for (let a = k; a < n; a += size) {
+  const { c, s } = turnsOf(n);
+  const sign = inverse ? 1 : -1;
+  for (let half = 1, step = n / 2; half < n; half *= 2, step /= 2)
+    for (let block = 0; block < n; block += 2 * half)
+      for (let k = 0; k < half; k++) {
+        const a = block + k;
         const b = a + half;
-        const x = re[b]! * c - im[b]! * s;
-        const y = re[b]! * s + im[b]! * c;
+        const cos = c[k * step]!;
+        const sin = sign * s[k * step]!;
+        const x = re[b]! * cos - im[b]! * sin;
+        const y = re[b]! * sin + im[b]! * cos;
         re[b] = re[a]! - x;
         im[b] = im[a]! - y;
         re[a]! += x;
         im[a]! += y;
       }
-    }
-  }
   if (inverse)
     for (let i = 0; i < n; i++) {
       re[i]! /= n;
@@ -45,22 +63,35 @@ export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
 export const powerOfTwo = (n: number): number =>
   2 ** Math.ceil(Math.log2(Math.max(2, n)));
 
-/** `a` played in the room `b`: the convolution, as long as both together. */
+/**
+ * `a` played in the room `b`: the convolution, as long as both together. `a`
+ * goes through in pieces that stay in the processor's cache, two at a time: one
+ * as the real and one as the imaginary part, which a real room never mixes.
+ */
 export function convolve(a: Float32Array, b: Float32Array): Float32Array {
-  const n = powerOfTwo(a.length + b.length);
-  const ar = new Float64Array(n);
-  const ai = new Float64Array(n);
+  const n = powerOfTwo(2 * b.length);
+  const piece = n - b.length + 1;
   const br = new Float64Array(n);
   const bi = new Float64Array(n);
-  ar.set(a);
   br.set(b);
-  fft(ar, ai);
   fft(br, bi);
-  for (let i = 0; i < n; i++) {
-    const x = ar[i]! * br[i]! - ai[i]! * bi[i]!;
-    ai[i] = ar[i]! * bi[i]! + ai[i]! * br[i]!;
-    ar[i] = x;
+  const out = new Float32Array(Math.max(0, a.length + b.length - 1));
+  for (let at = 0; at < a.length; at += 2 * piece) {
+    const re = new Float64Array(n);
+    const im = new Float64Array(n);
+    re.set(a.subarray(at, at + piece));
+    im.set(a.subarray(at + piece, at + 2 * piece));
+    fft(re, im);
+    for (let i = 0; i < n; i++) {
+      const x = re[i]! * br[i]! - im[i]! * bi[i]!;
+      im[i] = re[i]! * bi[i]! + im[i]! * br[i]!;
+      re[i] = x;
+    }
+    fft(re, im, true);
+    for (let i = 0; i < n; i++) {
+      if (at + i < out.length) out[at + i]! += re[i]!;
+      if (at + piece + i < out.length) out[at + piece + i]! += im[i]!;
+    }
   }
-  fft(ar, ai, true);
-  return Float32Array.from(ar.subarray(0, a.length + b.length - 1));
+  return out;
 }

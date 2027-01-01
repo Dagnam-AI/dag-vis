@@ -29,7 +29,7 @@ export interface Camera {
   plane(origin: Place, across?: Place, down?: Place): string;
 }
 
-/** Foreshortening of height: with it a cube's upright edges are as long as its others at tilt 1. */
+/** How tall the world is drawn: at tilt 1 a cube's upright edges are 0.71 long and its others 0.79, so that what stands hides less of what lies behind it. */
 const UPRIGHT = Math.sqrt(2 / 3);
 /** How much smaller the world is half way down: 15 percent. */
 const BACK_OFF = 0.6;
