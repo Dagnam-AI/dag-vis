@@ -19,6 +19,16 @@ describe("fft", () => {
     });
   });
 
+  it("is as right at a size whose turns are not kept", () => {
+    const re = new Float64Array(2 ** 19);
+    re[1] = 1;
+    const im = new Float64Array(2 ** 19);
+    fft(re, im);
+    // one late impulse is one turn around the circle
+    expect(re[2 ** 17]).toBeCloseTo(0, 12);
+    expect(im[2 ** 17]).toBeCloseTo(-1, 12);
+  });
+
   it("refuses a length it cannot halve", () => {
     for (const [a, b] of [
       [3, 3],
