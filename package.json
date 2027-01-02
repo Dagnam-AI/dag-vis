@@ -31,6 +31,10 @@
       "types": "./dist/film/index.d.ts",
       "default": "./dist/film/index.js"
     },
+    "./component-art": {
+      "types": "./dist/component-art/index.d.ts",
+      "default": "./dist/component-art/index.js"
+    },
     "./node": {
       "types": "./dist/node/index.d.ts",
       "default": "./dist/node/index.js"
