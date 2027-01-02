@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+### Added
+
+- Component art: `@dagnam/vis/component-art`, a new entry. `componentArt({ id, settings, inputs })` draws any of 54 neural network components from its settings and what comes into it, gives its output shape and the numbers for the next one, and moves; with a `graph` it draws a block from its own nodes. `componentArtSvg` writes it as SVG, `CATEGORIES` has the category colours.
+- React: `<ComponentArt>`, still until `playing` and under reduced motion.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added
