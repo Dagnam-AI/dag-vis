@@ -1,6 +1,5 @@
 /** The blocks that come with the library, as the nodes inside them. */
 import type { BlockGraph, BlockNode } from "./graph.js";
-import { pick } from "./numbers.js";
 import type { SettingValues } from "./settings.js";
 import type { Dim } from "./signal.js";
 
@@ -10,11 +9,15 @@ type Step = readonly [
   settings?: SettingValues,
 ];
 
-const dense = (name: string, units: number, activation = "linear"): Step => [
-  "dense-layer",
-  name,
-  { units, activation },
-];
+/** What follows from the width that comes in; "?" when that is not known. */
+const unitsOf = (width: Dim, times: number): number | "?" =>
+  width === null ? "?" : Math.max(1, Math.round(width * times));
+
+const dense = (
+  name: string,
+  units: number | "?",
+  activation = "linear",
+): Step => ["dense-layer", name, { units, activation }];
 const conv = (filters: number, dimensions = "2d"): Step => [
   "convolution-layer",
   `Conv${dimensions}`,
@@ -58,14 +61,14 @@ function chain(
   };
 }
 
-const GRAPHS: Readonly<Record<string, (width: number) => BlockGraph>> = {
+const GRAPHS: Readonly<Record<string, (width: Dim) => BlockGraph>> = {
   "prebuilt-se": (width) =>
     chain(
       [
         ["pooling-layer", "AdaptiveAvgPool", { poolingType: "global_average" }],
-        dense("Dense (Reduce)", Math.max(1, Math.round(width / 8))),
+        dense("Dense (Reduce)", unitsOf(width, 1 / 8)),
         relu,
-        dense("Dense (Expand)", width),
+        dense("Dense (Expand)", unitsOf(width, 1)),
         ["activation-function", "Sigmoid", { function: "sigmoid" }],
         ["merge-node", "Multiply", { operation: "multiply" }],
       ],
@@ -74,10 +77,10 @@ const GRAPHS: Readonly<Record<string, (width: number) => BlockGraph>> = {
     ),
   "prebuilt-ffn": (width) =>
     chain([
-      dense("Dense (Up)", width * 4),
+      dense("Dense (Up)", unitsOf(width, 4)),
       gate,
       drop,
-      dense("Dense (Down)", width),
+      dense("Dense (Down)", unitsOf(width, 1)),
       drop,
     ]),
   "prebuilt-encoder": (width) =>
@@ -87,10 +90,10 @@ const GRAPHS: Readonly<Record<string, (width: number) => BlockGraph>> = {
         ["multi-head-attention", "Multi-Head Attention", { numHeads: 1 }],
         add(1),
         layer(2),
-        dense("FFN Dense (Up)", width * 4),
+        dense("FFN Dense (Up)", unitsOf(width, 4)),
         gate,
         drop,
-        dense("FFN Dense (Down)", width),
+        dense("FFN Dense (Down)", unitsOf(width, 1)),
         drop,
         add(2),
       ],
@@ -107,10 +110,10 @@ const GRAPHS: Readonly<Record<string, (width: number) => BlockGraph>> = {
         ["cross-attention", "Cross-Attention", { num_heads: 1 }],
         add(2),
         layer(3),
-        dense("FFN Dense (Up)", width * 4),
+        dense("FFN Dense (Up)", unitsOf(width, 4)),
         gate,
         drop,
-        dense("FFN Dense (Down)", width),
+        dense("FFN Dense (Down)", unitsOf(width, 1)),
         add(3),
       ],
       [
@@ -151,11 +154,14 @@ const GRAPHS: Readonly<Record<string, (width: number) => BlockGraph>> = {
     ]),
 };
 
-/** A block of the library as its nodes, sized to what comes in; `undefined` for any other id. */
+/**
+ * A block of the library as its nodes, sized to what comes in; `undefined` for any other id.
+ * Units that follow from a width that is not known are "?".
+ */
 export function blockGraph(
   id: string,
   dims: readonly Dim[],
 ): BlockGraph | undefined {
   if (!Object.hasOwn(GRAPHS, id)) return undefined;
-  return GRAPHS[id]?.(pick(dims, dims.length - 1) ?? 256);
+  return GRAPHS[id]?.(dims.at(-1) ?? null);
 }

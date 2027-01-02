@@ -5,8 +5,13 @@ import {
   COMPONENTS,
   isComponentId,
 } from "../../src/component-art/components.js";
-import { assertGraph, blockShape } from "../../src/component-art/graph.js";
+import {
+  assertGraph,
+  blockShape,
+  type BlockGraph,
+} from "../../src/component-art/graph.js";
 import type { Dim } from "../../src/component-art/signal.js";
+import { art } from "../helpers/component-art.js";
 
 const BLOCKS = Object.keys(COMPONENTS).filter((id) =>
   id.startsWith("prebuilt-"),
@@ -58,10 +63,36 @@ describe("blockGraph", () => {
     expect(blockShape(blockGraph(id, inputs[0]!)!, inputs)).toEqual(out);
   });
 
-  it("fits a width that is not known, and a very small one", () => {
+  it.each<[string, Dim[]]>([
+    ["prebuilt-se", [10, 10, null]],
+    ["prebuilt-ffn", [16, null]],
+    ["prebuilt-encoder", [16, null]],
+    ["prebuilt-decoder", [16, null]],
+  ])("%s does not make up a width that is not known", (id, dims) => {
+    expect(blockShape(blockGraph(id, dims)!, [dims])).toEqual(dims);
+    const made = art(id, {}, [{ dims }]);
+    expect(made.output.dims).toEqual(dims);
+    expect(made).not.toHaveProperty("wrong");
+  });
+
+  it("fits a width that is not known to one that is", () => {
+    const graph: BlockGraph = {
+      nodes: [
+        { id: "a", component: "prebuilt-encoder" },
+        { id: "b", component: "merge-node" },
+      ],
+      links: [{ from: "a", to: "b" }],
+      sides: ["b"],
+    };
     expect(
-      blockGraph("prebuilt-ffn", [8, null])?.nodes[3]?.settings?.units,
-    ).toBe(256);
+      blockShape(graph, [
+        [16, null],
+        [16, 512],
+      ]),
+    ).toEqual([16, 512]);
+  });
+
+  it("fits a very small width", () => {
     expect(blockGraph("prebuilt-se", [2])?.nodes[1]?.settings?.units).toBe(1);
   });
 

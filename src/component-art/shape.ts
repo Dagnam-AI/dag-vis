@@ -153,7 +153,10 @@ const RULES: Readonly<Record<string, Rule>> = {
     const dims = first(inputs);
     return dims.length > 2
       ? "A Dense Layer needs one flat row of numbers. Add Flatten or a global pooling before it."
-      : [...dims.slice(0, -1), set.whole("units", 128)];
+      : [
+          ...dims.slice(0, -1),
+          set.is("units", "?") ? null : set.whole("units", 128),
+        ];
   },
   "convolution-layer": convolution,
   "depthwise-separable-conv": (set, inputs) =>

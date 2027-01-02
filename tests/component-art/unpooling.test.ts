@@ -99,6 +99,20 @@ describe("unpooling", () => {
     });
   });
 
+  it("keeps a value from far into a window larger than can be drawn", () => {
+    const before = Array.from({ length: 16 }, (_, r) =>
+      Array.from({ length: 16 }, (_, c) => (r === 15 && c === 15 ? 1 : 0)),
+    );
+    const small: Signal = { dims: [1, 1, 1], maps: [[[1]]], before: [before] };
+    const { output, note } = art("unpooling-layer", { poolSize: 16 }, [small]);
+    expect(note).toBe(HOME);
+    const map = output.maps?.[0];
+    expect([map?.length, map?.[0]?.length]).toEqual([14, 14]);
+    // 15 of 16 places in is 13 of 14.
+    expect(map?.[13]?.[13]).toBe(1);
+    expect(map?.flat().filter((v) => v > 0)).toHaveLength(1);
+  });
+
   it("knows the places behind a component that passes the numbers on", () => {
     const small = art("pooling-layer", {}, [picture]).output;
     const same = art("l2-regularization", {}, [small]).output;

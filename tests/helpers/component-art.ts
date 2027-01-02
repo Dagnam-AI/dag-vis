@@ -27,6 +27,9 @@ export function assertPicture(art: ComponentArtData): void {
   const text = JSON.stringify({ parts, movers, ms, still });
   expect(/null|NaN|Infinity|undefined/.exec(text)?.[0]).toBeUndefined();
   expect(text.length).toBeLessThan(400_000);
+  // The ceiling the README names.
+  const cells = partsOf(art).filter(({ tag }) => tag === "rect");
+  expect(cells.length).toBeLessThanOrEqual(1600);
   const maps = art.output.maps ?? [];
   expect(maps.length).toBeLessThanOrEqual(8);
   expect(JSON.stringify(maps)).not.toContain("null");

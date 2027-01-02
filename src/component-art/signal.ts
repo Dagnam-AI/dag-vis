@@ -22,7 +22,7 @@ export interface Signal {
   before?: readonly (readonly (readonly number[])[])[];
 }
 
-/** The most that is ever drawn of anything: 8 maps, and 200 cells in each. */
+/** The most maps that are ever drawn, and the most numbers of one row. */
 export const MOST_MAPS = 8;
 const MOST_CELLS = 200;
 const MOST_INPUTS = 64;

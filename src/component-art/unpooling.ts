@@ -76,7 +76,9 @@ export const unpooling: Draw = ({ pen, set, inputs }) => {
         from(i, rows, all.length),
         from(j, columns, columnsOf(all)),
       );
-      return { r: i * k + r, c: j * k + c };
+      // A window larger than can be drawn is drawn smaller, with the value as far into it.
+      const into = (at: number): number => Math.floor((at * k) / by);
+      return { r: i * k + into(r), c: j * k + into(c) };
     }),
   );
   const large = matrix(line ? 1 : rows * k, columns * k, (r, c) => {
