@@ -29,6 +29,13 @@ describe("captionCards", () => {
     ]);
   });
 
+  it("sees the end of a sentence through more than one closing sign", () => {
+    expect(written("(He said “why?”) Then he left.")).toEqual([
+      ["(He said “why?”)"],
+      ["Then he left."],
+    ]);
+  });
+
   it("breaks a card into two lines as even as they can be", () => {
     expect(written("How can a network tell that this is a five?")).toEqual([
       ["How can a network tell", "that this is a five?"],
@@ -81,7 +88,13 @@ describe("captionCards", () => {
 
   it("has no card for nothing, and refuses what is no option", () => {
     expect(captionCards([])).toEqual([]);
-    for (const o of [{ room: 0 }, { lines: 3 }, { words: 0 }, { stays: -1 }])
+    for (const o of [
+      { room: 0 },
+      { lines: 3 },
+      { words: 0 },
+      { words: 2.5 },
+      { stays: -1 },
+    ])
       expect(() => captionCards(spoken("a"), o)).toThrow(VisError);
   });
 
@@ -108,13 +121,13 @@ describe("captionAt", () => {
 
 describe("webVtt", () => {
   it("writes the file a player reads, and a sign is no tag", () => {
-    const words = spoken("So a<b & c.").map((w) => ({
+    const words = spoken("So a<b --> c & d.").map((w) => ({
       ...w,
       start: w.start + 3600,
       end: w.end + 3600,
     }));
     expect(webVtt(captionCards(words))).toBe(
-      "WEBVTT\n\n01:00:00.000 --> 01:00:04.400\nSo a&lt;b &amp; c.\n",
+      "WEBVTT\n\n01:00:00.000 --> 01:00:06.400\nSo a&lt;b --&gt; c &amp; d.\n",
     );
   });
 });

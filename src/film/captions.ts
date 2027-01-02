@@ -32,7 +32,7 @@ export interface CaptionOptions {
 /**
  * An upright picture for a phone, and the part of it that the apps leave free:
  * their name, text and buttons lie over the rest. They publish templates, not
- * numbers, and move things: these are on the safe side of what was measured at
+ * numbers, and move things: these are on the safe side of what guides said at
  * the end of 2026. Look at a post on a phone before you trust them.
  */
 export const PORTRAIT = {
@@ -45,7 +45,7 @@ const textOf = (line: readonly SpokenWord[]): string =>
   line.map((w) => w.text).join(" ");
 
 /** Whether a sentence ends with this word. */
-const ENDS = /[.!?]["'”’)]?$/u;
+const ENDS = /[.!?]["'”’)]*$/u;
 
 function checkWords(words: readonly SpokenWord[]): void {
   let before = -Infinity;
@@ -71,7 +71,7 @@ export function captionCards(
 ): CaptionCard[] {
   const room = bounded("room", o.room ?? 42, 1, Number.MAX_SAFE_INTEGER);
   const most = integerIn("lines", o.lines ?? 2, 1, 2);
-  const count = bounded("words", o.words ?? 1e9, 1, 1e9);
+  const count = integerIn("words", o.words ?? 1e9, 1, 1e9);
   const stays = bounded("stays", o.stays ?? 0.6, 0, 60);
   const measure = o.measure ?? ((line: string): number => line.length);
   checkWords(words);
@@ -138,7 +138,8 @@ export function webVtt(cards: readonly CaptionCard[]): string {
       .map(textOf)
       .join("\n")
       .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;");
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
     return `\n${stamp(from)} --> ${stamp(to)}\n${text}\n`;
   });
   return `WEBVTT\n${blocks.join("")}`;
