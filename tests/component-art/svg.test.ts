@@ -4,16 +4,16 @@ import {
   componentArt,
   componentArtSvg,
   keyframes,
-  type ComponentArt,
+  type ComponentArtData,
   type Mover,
   type Part,
 } from "../../src/component-art/index.js";
 import { VisError } from "../../src/core/index.js";
 
 const made = (
-  parts: ComponentArt["parts"],
+  parts: ComponentArtData["parts"],
   movers: Mover[] = [],
-): ComponentArt => ({
+): ComponentArtData => ({
   ...componentArt({ id: "dropout" }),
   ms: 4000,
   still: 0.5,

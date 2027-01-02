@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type {
   BlockGraph,
-  ComponentArt,
+  ComponentArtData,
 } from "../../src/component-art/index.js";
 import { lookAt } from "../../src/component-art/motion.js";
 import { art, partsOf, wordsOf } from "../helpers/component-art.js";
@@ -17,7 +17,7 @@ const chain = (
     .map((_, i) => ({ from: `n${i}`, to: `n${i + 1}` })),
   ...more,
 });
-const block = (graph: BlockGraph): ComponentArt =>
+const block = (graph: BlockGraph): ComponentArtData =>
   art("mine", {}, [], { graph });
 const repeat = (n: number, part: string[]): string[] =>
   Array.from({ length: n }, () => part).flat();

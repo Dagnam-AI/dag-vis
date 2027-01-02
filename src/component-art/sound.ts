@@ -29,11 +29,21 @@ const heard = (n: number): number => {
 const hertz = (mel: number): number => 700 * (10 ** (mel / 2595) - 1);
 const melOf = (hz: number): number => 2595 * Math.log10(1 + hz / 700);
 
+const made = new Map<string, Matrix>();
+
+/** The same numbers of bands and lengths of window come over and over: at most 80 pairs of them. */
+export function spectrogram(bands: number, window: number): Matrix {
+  const key = `${bands}/${window}`;
+  const loud = made.get(key) ?? analysed(bands, window);
+  made.set(key, loud);
+  return loud;
+}
+
 /**
  * How loud each band is in each frame, low notes first. The window is as long as the settings
  * say, against the 16000 samples a second of a usual sound.
  */
-function spectrogram(bands: number, window: number): Matrix {
+function analysed(bands: number, window: number): Matrix {
   const edges = seq(bands + 2, (i) =>
     hertz((melOf(RATE / 2) * i) / (bands + 1)),
   );

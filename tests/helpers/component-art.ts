@@ -2,7 +2,7 @@ import { expect } from "vitest";
 
 import {
   componentArt,
-  type ComponentArt,
+  type ComponentArtData,
   type ComponentArtOptions,
   type Dim,
   type Part,
@@ -10,18 +10,18 @@ import {
 } from "../../src/component-art/index.js";
 
 /** Every part of a picture, groups before what is in them. */
-export const partsOf = (art: Pick<ComponentArt, "parts">): Part[] => {
+export const partsOf = (art: Pick<ComponentArtData, "parts">): Part[] => {
   const all = (parts: readonly Part[]): Part[] =>
     parts.flatMap((part) => [part, ...all(part.children)]);
   return all(art.parts);
 };
 
 /** All words in a picture. */
-export const wordsOf = (art: Pick<ComponentArt, "parts">): string[] =>
+export const wordsOf = (art: Pick<ComponentArtData, "parts">): string[] =>
   partsOf(art).flatMap(({ words }) => words ?? []);
 
 /** What holds for every picture, whatever it is made from. */
-export function assertPicture(art: ComponentArt): void {
+export function assertPicture(art: ComponentArtData): void {
   // A number that is not finite is null in JSON.
   const { parts, movers, ms, still } = art;
   const text = JSON.stringify({ parts, movers, ms, still });
@@ -55,7 +55,7 @@ export function art(
   settings: Record<string, unknown> = {},
   inputs: readonly Signal[] = [],
   more: Partial<ComponentArtOptions> = {},
-): ComponentArt {
+): ComponentArtData {
   const made = componentArt({ id, settings, inputs, ...more });
   assertPicture(made);
   return made;

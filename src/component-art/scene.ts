@@ -20,6 +20,8 @@ export interface Scene {
 export interface Drawn {
   /** What the picture leaves out or has made up, such as "8 of 32 maps". */
   note: string;
+  /** The numbers before pooling. */
+  before?: readonly Matrix[];
   /** Example numbers of what goes out. */
   maps?: Matrix[];
   /** How long one loop of the movement takes, in milliseconds. */

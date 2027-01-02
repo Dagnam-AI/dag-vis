@@ -282,16 +282,20 @@ function joined(pen: Pen, n: number): void {
     );
 }
 
+/** The most places of a small map, at most 5, whose large one still fits: 14 places. */
+export const mostOf = (large: (n: number) => number): number =>
+  pick(
+    [5, 4, 3, 2, 1].filter((v) => v === 1 || large(v) <= 14),
+    0,
+  );
+
 /** The small map of a picture that grows, and the room for the large one. */
 function growing(
   { inputs, set }: Scene,
   example: Matrix,
   large: (n: number) => number,
 ): Matrix {
-  const n = pick(
-    [5, 4, 3, 2, 1].filter((v) => v === 1 || large(v) <= 14),
-    0,
-  );
+  const n = mostOf(large);
   if (set.choice("dimensions", "2d", "1d", "3d") !== "1d")
     return thinned(pick(picturesOf(inputs[0], n, [example]), 0), n, n);
   return transpose(
@@ -300,7 +304,7 @@ function growing(
 }
 
 /** A map, an arrow and the larger map it becomes; each large cell comes at the time of a small one. */
-function becomes(
+export function becomes(
   pen: Pen,
   small: Matrix,
   large: Matrix,
@@ -455,37 +459,6 @@ export const upsample: Draw = (scene) => {
   );
   return {
     note: `${mode}, ${by} times as large`,
-    maps: [flat ? transpose(large) : large],
-  };
-};
-
-/** The small map, and its values put back where they came from. */
-export const unpooling: Draw = (scene) => {
-  const { pen, set } = scene;
-  const by = set.whole("poolSize", 2);
-  const small = growing(scene, pick(POOLED, 7), (n) => n * by);
-  const k = Math.min(by, 14);
-  const [rows, columns] = [small.length, columnsOf(small)];
-  const spots = small.map((row, i) =>
-    row.map((_, j) => ({
-      r: i * k + ((i * 3 + j) % k),
-      c: j * k + ((i + j * 2) % k),
-    })),
-  );
-  const flat = rows === 1 && columns > 1;
-  const large = matrix(flat ? 1 : rows * k, columns * k, (r, c) => {
-    const [i, j] = [Math.floor(r / k), Math.floor(c / k)];
-    const spot = pick(pick(spots, i), j);
-    return (flat || spot.r === r) && spot.c === c ? cell(small, i, j) : 0;
-  });
-  becomes(
-    pen,
-    small,
-    large,
-    (r, c) => Math.floor(r / k) * columns + Math.floor(c / k),
-  );
-  return {
-    note: "each value back in its place",
     maps: [flat ? transpose(large) : large],
   };
 };

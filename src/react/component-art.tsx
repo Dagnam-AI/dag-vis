@@ -9,12 +9,12 @@ import {
 import {
   componentArtSvg,
   keyframes,
-  type ComponentArt as Art,
+  type ComponentArtData,
 } from "../component-art/index.js";
 
 export interface ComponentArtProps {
   /** The picture, from `componentArt()`; its `note` and `shape` are yours to place beside it. */
-  art: Art;
+  art: ComponentArtData;
   /** Plays the movement, over and over, while this is true. Default false: a still picture. */
   playing?: boolean;
   /** The font of the words in the picture. */

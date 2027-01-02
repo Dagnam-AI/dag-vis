@@ -168,8 +168,8 @@ export const rotary: Draw = ({ pen, ink, set }) => {
   const top = 64 - rows * 16;
   seq(rows, (k) =>
     seq(8, (place) => {
-      // The four rows are spread over all pairs of values.
-      const angle = place / base ** (k / 4);
+      // The rows are spread over all pairs of values.
+      const angle = place / base ** (Math.floor((k * pairs) / rows) / pairs);
       const [x, y] = [place * 32 + 16, top + k * 32 + 16];
       const dial = pen.circle(x, y, 13, ink.over(0.14));
       Object.assign(dial.attrs, { stroke: ink.over(0.5), "stroke-width": 1.2 });
@@ -196,6 +196,8 @@ export const rotary: Draw = ({ pen, ink, set }) => {
       "slower further down",
     ),
     ms: 19200,
+    // Nothing is turned yet: the first place has no angle.
+    still: 0,
   };
 };
 

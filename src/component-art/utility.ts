@@ -297,8 +297,8 @@ export const merge: Draw = ({ pen, ink, set, inputs }) => {
 /** One row is kept, the others are dropped. */
 export const extract: Draw = ({ pen, ink, set, inputs, given }) => {
   const [length = null, size = null] = pick(given, 0);
-  const tokens = length ?? 14;
   const position = set.whole("position", 0, 0);
+  const tokens = length ?? Math.max(14, position + 1);
   const width = size ?? 768;
   const columns = Math.min(width, 14);
   const w = Math.min(15, 196 / columns);

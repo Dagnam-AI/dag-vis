@@ -16,7 +16,7 @@ import { dense, feedForward, lora } from "./layers.js";
 import { experts } from "./moe.js";
 import { STILL } from "./motion.js";
 import * as normalization from "./normalization.js";
-import { pick, seq, type Matrix } from "./numbers.js";
+import { pick, seq } from "./numbers.js";
 import { model, output } from "./output.js";
 import { inkOf } from "./palette.js";
 import { HEIGHT, Pen, WIDTH, type Mover, type Part } from "./parts.js";
@@ -29,6 +29,7 @@ import { inputsOf, shapeOf } from "./shape.js";
 import { readSignals, shapeText, type Signal } from "./signal.js";
 import { mel, mfcc } from "./sound.js";
 import { timestep } from "./timestep.js";
+import { unpooling } from "./unpooling.js";
 import * as utility from "./utility.js";
 
 /** What a picture is made from. */
@@ -46,7 +47,7 @@ export interface ComponentArtOptions {
 }
 
 /** A picture as plain data. */
-export interface ComponentArt {
+export interface ComponentArtData {
   id: string;
   name: string;
   category: Category;
@@ -60,7 +61,7 @@ export interface ComponentArt {
   ms: number;
   /** The moment of the loop, 0 to 1, that the picture stands still at. */
   still: number;
-  /** The shape that goes out, such as "[10, 10, 8]"; "?" when there is none. */
+  /** The shape that goes out, such as "[10, 10, 8]"; "?" when there is none or it is not known. */
   shape: string;
   /** What is left out or made up, such as "8 of 32 maps"; empty when there is nothing to say. */
   note: string;
@@ -98,7 +99,7 @@ const DRAW: Readonly<Record<Drawable, Draw>> = {
   "lstm-layer": lstm,
   "gru-layer": gru,
   "pooling-layer": pooling,
-  "unpooling-layer": convolution.unpooling,
+  "unpooling-layer": unpooling,
   "embedding-layer": embedding.lookup,
   "positional-encoding": embedding.positional,
   rope: embedding.rotary,
@@ -155,7 +156,7 @@ function readSettings(v: unknown): SettingValues {
  * Draws a component: a still picture, its movement and the shape of what goes out. The same
  * input always gives the same picture. The numbers are examples, never those of a trained model.
  */
-export function componentArt(options: ComponentArtOptions): ComponentArt {
+export function componentArt(options: ComponentArtOptions): ComponentArtData {
   assertOptions(options);
   const { id, graph } = options;
   const theme = readTheme(options.theme);
@@ -195,14 +196,12 @@ export function componentArt(options: ComponentArtOptions): ComponentArt {
     });
   // What keeps the shape and says nothing about its numbers passes them on.
   const came = inputs[0];
-  const passed =
+  const passes =
+    drawn.maps === undefined &&
     nodes === undefined &&
     came !== undefined &&
-    shapeText(came.dims) === shapeText(dims)
-      ? came.maps
-      : [];
-  const own: readonly Matrix[] = drawn.maps ?? [];
-  const maps = own.length > 0 ? own : passed;
+    shapeText(came.dims) === shapeText(dims);
+  const { maps = [], before = [] } = passes ? came : drawn;
   return {
     id,
     name: info.name,
@@ -216,6 +215,10 @@ export function componentArt(options: ComponentArtOptions): ComponentArt {
     shape: wrong === undefined ? shapeText(dims) : "?",
     note: wrong ?? drawn.note,
     ...(wrong === undefined ? {} : { wrong }),
-    output: maps.length > 0 && wrong === undefined ? { dims, maps } : { dims },
+    output: {
+      dims,
+      ...(maps.length > 0 && wrong === undefined ? { maps } : {}),
+      ...(before.length > 0 && wrong === undefined ? { before } : {}),
+    },
   };
 }

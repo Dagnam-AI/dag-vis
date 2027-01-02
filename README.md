@@ -463,10 +463,11 @@ const pool = componentArt({ id: "pooling-layer", inputs: [conv.output] });
 const svg = componentArtSvg(pool); // or { at: 0.3 }, a moment of its movement, 0 to 1
 ```
 
-- **`output` feeds the next one.** It has the shape and, where the component makes them, the numbers, so a chain of pictures shows one signal on its way. The numbers are examples with seeded weights, not those of a trained model.
-- **What does not fit is said.** `wrong` holds the reason (a kernel larger than its input, heads that do not divide the width), and the same words are the `note`. An `id` that is not one of `COMPONENTS` is refused unless it comes with a `graph`.
-- **Large numbers are cut, and the note says so:** at most 8 maps and about 200 cells a picture.
-- **Blocks.** `componentArt({ id: "mine", graph: { nodes, links } })` draws a block from its own nodes: each one up to 13, then repeats folded, then stretches by what is most in them. `blockGraph(id)` is the graph of a built-in block.
+- **A picture is data** (`ComponentArtData`; `<ComponentArt>` is the React part that draws it).
+- **`output` feeds the next one.** It has the shape and, where the component makes them, the numbers (after pooling also those `before` it, so that unpooling finds the places), so a chain of pictures shows one signal on its way. The numbers are examples with seeded weights, not those of a trained model.
+- **What does not fit is said.** `wrong` holds the reason (a kernel larger than its input, heads that do not divide the width), and the same words are the `note`. An `id` that is not one of `COMPONENTS` throws a `VisError` unless it comes with a `graph`; that goes for components this library does not draw too, such as `router-gating`. Ask `isComponentId(id)` first.
+- **Large numbers are cut, and the note says so:** at most 8 maps, and about 200 cells in each.
+- **Blocks.** `componentArt({ id: "mine", graph: { nodes, links } })` draws a block from its own nodes: each one up to 13, then repeats folded, then stretches by what is most in them. A built-in block inside it is worked out from its own nodes; behind a component that is not known, the shape is `"?"`. `blockGraph(id, dims)` is the graph of a built-in block for the shape that comes in.
 - **Movement.** `movers` is one run of `ms` milliseconds on the same parts, and the still picture is a moment of it in which everything is there. `<ComponentArt>` (see React) plays it. Without React, put `componentArtSvg(art, { moving: true })` in the page and give each element with `data-move="i"` the frames `keyframes(art.movers[i])` through `element.animate`; paths that change form move by themselves (SMIL).
 - **Colours.** `CATEGORIES` has the colours of each category in dark and light, `NEUTRALS` and `VERDICTS` the rest.
 

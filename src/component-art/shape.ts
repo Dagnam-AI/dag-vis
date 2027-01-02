@@ -295,6 +295,10 @@ const ANSWERED: Readonly<Record<ReturnType<typeof answerOf>, readonly Dim[]>> =
     generation: [10, 10, 3],
   };
 
+/** A size the next component can take: at least 1, and not known when it is too large to count. */
+const countable = (d: Dim): Dim =>
+  known(d, (n) => (Number.isSafeInteger(n) ? Math.max(1, n) : null));
+
 /**
  * The shape that comes out of a component. `inputs` are the shapes that come in; without
  * any, an example of them is used. A sentence comes back when the component cannot work
@@ -307,7 +311,8 @@ export function shapeOf(
 ): Shape {
   const set = new Settings(settings);
   const given = inputsOf(id, set, inputs);
-  // A single value has no dimensions; there is nothing in it to change.
+  // Nothing follows from a shape that is not known.
   if (given.some((dims) => dims.length === 0)) return [];
-  return (RULES[id] ?? same)(set, given);
+  const shape = (RULES[id] ?? same)(set, given);
+  return typeof shape === "string" ? shape : shape.map(countable);
 }

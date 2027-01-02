@@ -79,7 +79,7 @@ function classes(scene: Scene): Drawn {
     );
     pen.text(left + i * w + w / 2, 120, String(names?.[i] ?? i), {
       size: total > 10 ? 7 : 11,
-      fill: pick(winners, 2) === i ? ink.text : ink.quiet,
+      fill: ink.quiet,
       mono: true,
     });
   });

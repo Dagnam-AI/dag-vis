@@ -81,15 +81,14 @@ const channelsOf = ({ given }: Scene, shownChannels: number): number =>
 /** The maps after pooling. */
 function windows(scene: Scene): Drawn {
   const { pen, ink, set, inputs } = scene;
-  const maps = picturesOf(inputs[0], 10, MAPS).map((map) =>
-    pooled(set, map, false),
-  );
+  const before = picturesOf(inputs[0], 10, MAPS);
+  const maps = before.map((map) => pooled(set, map, false));
   const note = part(maps.length, channelsOf(scene, maps.length), "maps");
   const map = pick(maps, 0);
   const count = map.length * columnsOf(map);
   if (count * maps.length > 200) {
     sweepMaps(pen, maps);
-    return { note, maps };
+    return { note, maps, before };
   }
   // Few enough to see each window close on the value it takes.
   const room = tiles(maps.length);
@@ -116,7 +115,7 @@ function windows(scene: Scene): Drawn {
     0.05,
     0.85,
   );
-  return { note, maps };
+  return { note, maps, before };
 }
 
 /** Each map, and the one number it becomes. */
@@ -219,5 +218,6 @@ function overSteps(scene: Scene): Drawn {
   return {
     note,
     maps: [matrix(rows, width, (r, c) => pick(pick(kept, r), c))],
+    before: [steps],
   };
 }

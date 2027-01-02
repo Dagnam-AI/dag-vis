@@ -136,14 +136,6 @@ describe("pictures of convolutions and what makes a map larger", () => {
       "[1, 1, 1]",
       "bilinear, 1 times as large",
     ],
-    ["unpooling-layer", {}, [], "[10, 10, 1]", "each value back in its place"],
-    [
-      "unpooling-layer",
-      { poolSize: 20 },
-      [],
-      "[100, 100, 1]",
-      "each value back in its place",
-    ],
     [
       "convolution-layer",
       { dimensions: "3d" },
@@ -157,13 +149,6 @@ describe("pictures of convolutions and what makes a map larger", () => {
       [shaped(null, 8, 8, 1)],
       "[?, 8, 8, 1]",
       "1 of 2 slices",
-    ],
-    [
-      "unpooling-layer",
-      { dimensions: "1d" },
-      [],
-      "[10, 10, 1]",
-      "each value back in its place",
     ],
   ])("%s with %j", (id, settings, inputs, shape, note) => {
     const made = art(id, settings, inputs);
@@ -239,24 +224,5 @@ describe("what a convolution makes", () => {
       [0.5, 0.375, 0.25],
       [0, 0.25, 0.5],
     ]);
-  });
-
-  it("puts each value back once when it unpools", () => {
-    const small: Signal = {
-      dims: [2, 2, 1],
-      maps: [
-        [
-          [1, 0.2],
-          [0.3, 0.5],
-        ],
-      ],
-    };
-    const [map] = art("unpooling-layer", {}, [small]).output.maps ?? [];
-    expect(
-      map
-        ?.flat()
-        .filter((v) => v > 0)
-        .sort(),
-    ).toEqual([0.2, 0.3, 0.5, 1]);
   });
 });

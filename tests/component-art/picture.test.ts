@@ -6,12 +6,13 @@ import {
   COMPONENTS,
   componentArt,
   componentArtSvg,
+  isComponentId,
   type ComponentArtOptions,
   type Dim,
   type Signal,
 } from "../../src/component-art/index.js";
 import { VisError } from "../../src/core/index.js";
-import { art, shaped, wordsOf } from "../helpers/component-art.js";
+import { art, shaped, steps, wordsOf } from "../helpers/component-art.js";
 import { expectGolden } from "../helpers/golden.js";
 
 const IDS = Object.keys(COMPONENTS);
@@ -276,6 +277,69 @@ describe("componentArt", () => {
       graph: { nodes: [], links: [] },
     });
     expect([made.name, made.note]).toEqual(["FFN Block", "no nodes"]);
+  });
+
+  it.each<[string, string, Record<string, unknown>, Signal[], Dim[]]>([
+    [
+      "a sound of half a sample",
+      "input-layer",
+      { inputType: "audio", sample_rate: 1, duration: 0.5 },
+      [],
+      [1, 1],
+    ],
+    [
+      "a place past the steps that are drawn",
+      "cls-extract",
+      { position: 20 },
+      [{ ...steps(8, 16), dims: [null, 16] }],
+      [16],
+    ],
+    [
+      "a side too long to count",
+      "upsample-layer",
+      { scaleFactor: 64 },
+      [shaped(9e15, 4, 3)],
+      [null, 256, 3],
+    ],
+    [
+      "more values than can be counted",
+      "flatten",
+      {},
+      [shaped(1e9, 1e9, 3)],
+      [null],
+    ],
+    [
+      "a typed size that is too large",
+      "input-layer",
+      { shape: [1e20, 4, 3] },
+      [],
+      [null, 4, 3],
+    ],
+  ])(
+    "gives an output that any component takes: %s",
+    (_, id, settings, inputs, dims) => {
+      const { output } = art(id, settings, inputs);
+      expect(output.dims).toEqual(dims);
+      for (const map of output.maps ?? [])
+        expect(map[0]?.length).toBeGreaterThan(0);
+      for (const next of IDS) art(next, {}, [output, output]);
+    },
+  );
+
+  it("does not claim a shape when a block holds a component it does not know", () => {
+    const nodes = [{ id: "a", component: "router-gating" }];
+    const made = art("mine", {}, [shaped(8, 16)], {
+      graph: { nodes, links: [] },
+    });
+    expect([made.shape, made.output]).toEqual(["?", { dims: [] }]);
+    expect(made).not.toHaveProperty("wrong");
+    const after = art("dropout", {}, [made.output]);
+    expect(after.shape).toBe("?");
+  });
+
+  it("knows no component that isComponentId does not know", () => {
+    expect(isComponentId("router-gating")).toBe(false);
+    expect(() => componentArt({ id: "router-gating" })).toThrow(VisError);
   });
 
   it("follows the theme", () => {

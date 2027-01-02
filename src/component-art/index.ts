@@ -21,7 +21,7 @@ export type { BlockGraph, BlockNode } from "./graph.js";
 export type { Frame, Look, Mover, Part, Tag } from "./parts.js";
 export {
   componentArt,
-  type ComponentArt,
+  type ComponentArtData,
   type ComponentArtOptions,
 } from "./picture.js";
 export type { SettingValues } from "./settings.js";

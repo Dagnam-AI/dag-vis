@@ -3,7 +3,7 @@ import { el, type Attrs, VisError } from "../core/index.js";
 import { assertOptions, describeValue, orDefault } from "../core/validate.js";
 import { lookAt, SMOOTH } from "./motion.js";
 import { n2, type Look, type Mover, type Part } from "./parts.js";
-import type { ComponentArt } from "./picture.js";
+import type { ComponentArtData } from "./picture.js";
 
 /** How a picture becomes SVG. */
 export interface ComponentArtSvgOptions {
@@ -85,7 +85,7 @@ function morph({ frames }: Mover, ms: number): string {
 
 /** Draws a picture as an `<svg>` element. Parts may reach a little past its edges. */
 export function componentArtSvg(
-  art: ComponentArt,
+  art: ComponentArtData,
   options: ComponentArtSvgOptions = {},
 ): string {
   assertOptions(options);

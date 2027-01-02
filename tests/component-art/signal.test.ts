@@ -29,7 +29,7 @@ describe("readSignals", () => {
     expect(line.maps[0]?.[0]).toHaveLength(200);
     expect(readSignals(Array(100).fill({ dims: [1] }))).toHaveLength(64);
     expect(readSignals([{ dims: [null, 4] }])).toEqual([
-      { dims: [null, 4], maps: [] },
+      { dims: [null, 4], maps: [], before: [] },
     ]);
   });
 
@@ -50,6 +50,7 @@ describe("readSignals", () => {
     ["a matrix with numbers in it", [{ dims: [1], maps: [[]] }]],
     ["a matrix with numbers in it", [{ dims: [1], maps: [[[]]] }]],
     ["rows of one length", [{ dims: [1], maps: [[[1], [1, 2]]] }]],
+    ["inputs[0].before must be a list of matrices", [{ dims: [1], before: 1 }]],
     ["finite numbers, got NaN", [{ dims: [1], maps: [[[NaN]]] }]],
   ])("refuses: %s", (message, v) => {
     expect(() => readSignals(v)).toThrow(VisError);
@@ -61,6 +62,7 @@ describe("what a picture takes from an input", () => {
   const input = (dims: number[], ...maps: number[][][]): Input => ({
     dims,
     maps,
+    before: [],
   });
   const example = [[[9]]];
 

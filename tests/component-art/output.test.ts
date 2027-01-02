@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { art, row, type Case } from "../helpers/component-art.js";
+import { art, partsOf, row, type Case } from "../helpers/component-art.js";
 
 describe("pictures of where numbers go", () => {
   it.each<Case>([
@@ -97,5 +97,15 @@ describe("pictures of where numbers go", () => {
     const made = art(id, settings, inputs);
     expect([made.shape, made.note]).toEqual([shape, note]);
     if (made.wrong === undefined) expect(made.movers.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the names under the classes", () => {
+  it("are all alike, as the winner changes while it moves", () => {
+    const names = partsOf(art("output-layer")).filter(
+      ({ tag }) => tag === "text",
+    );
+    expect(names).toHaveLength(10);
+    expect(new Set(names.map(({ attrs }) => attrs.fill)).size).toBe(1);
   });
 });

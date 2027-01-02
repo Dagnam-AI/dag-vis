@@ -18,6 +18,8 @@ export interface Signal {
    * sequence, one with a single row for a row. Without them the picture makes its own.
    */
   maps?: readonly (readonly (readonly number[])[])[];
+  /** The numbers before pooling made them fewer; unpooling finds in them where each one was. */
+  before?: readonly (readonly (readonly number[])[])[];
 }
 
 /** The most that is ever drawn of anything: 8 maps, and 200 cells in each. */
@@ -66,6 +68,7 @@ function readMaps(name: string, v: unknown): Matrix[] {
 export interface Input {
   dims: Dim[];
   maps: Matrix[];
+  before: Matrix[];
 }
 
 /** JS callers can pass anything, so the links are checked. */
@@ -75,10 +78,15 @@ export function readSignals(v: unknown): Input[] {
     const name = `inputs[${i}]`;
     if (typeof signal !== "object" || signal === null)
       return bad(name, "an object { dims, maps? }", signal);
-    const { dims, maps } = signal as Partial<Record<keyof Signal, unknown>>;
+    const {
+      dims,
+      maps = [],
+      before = [],
+    } = signal as Partial<Record<keyof Signal, unknown>>;
     return {
       dims: readDims(`${name}.dims`, dims),
-      maps: maps === undefined ? [] : readMaps(`${name}.maps`, maps),
+      maps: readMaps(`${name}.maps`, maps),
+      before: readMaps(`${name}.before`, before),
     };
   });
 }
@@ -116,6 +124,6 @@ export const numbersOf = (
   return seq(n, (i) => pick(source, Math.floor((i * source.length) / n)));
 };
 
-/** "[10, 10, 8]"; a size that is not known is "?". */
+/** "[10, 10, 8]"; a size that is not known is "?", and so is a whole shape. */
 export const shapeText = (dims: readonly Dim[]): string =>
-  `[${dims.map((d) => d ?? "?").join(", ")}]`;
+  dims.length === 0 ? "?" : `[${dims.map((d) => d ?? "?").join(", ")}]`;
