@@ -7,6 +7,8 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
 ### Added
 
 - Films: `@dagnam/vis/film`, a new entry. A `Film` is its picture at every second; `EASE`, `progress`, `during`, `keyframes` and `camera` move it, and `checkFilm` names a seam, a picture that depends on the order of the frames and a broken number.
