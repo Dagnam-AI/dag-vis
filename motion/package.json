@@ -20,24 +20,23 @@
     "test:coverage": "vitest run --coverage"
   },
   "overrides": {
-    "zod": "4.6.6",
     "semver@>=7.0.0 <7.8.6": "7.8.6",
     "ws": "8.23.4"
   },
   "devDependencies": {
-    "@remotion/bundler": "4.0.534",
-    "@remotion/cli": "4.0.534",
-    "@remotion/fonts": "4.0.534",
-    "@remotion/renderer": "4.0.534",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
+    "@remotion/renderer": "4.0.550",
     "@testing-library/react": "16.3.3",
-    "@types/node": "22.20.5",
-    "@types/react": "19.3.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitest/coverage-v8": "5.0.5",
-    "jsdom": "30.1.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.534",
-    "vitest": "5.0.5"
+    "remotion": "4.0.550",
+    "vitest": "5.1.2"
   }
 }

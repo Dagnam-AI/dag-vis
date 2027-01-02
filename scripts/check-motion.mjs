@@ -11,7 +11,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // Advisories accepted for motion/'s tree, each with a reason and a review date.
 // Past its date an entry fails the gate, so an accepted risk cannot go stale.
-// Empty now: zod is overridden to 4.6.6 in motion/package.json instead.
+// Empty now.
 export const ACCEPTED = [];
 
 export const NO_REPORT = "no audit report (offline or a registry error?)";
