@@ -10,6 +10,7 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 ### Added
 
 - Captions for films, in `@dagnam/vis/film`: `captionCards(words, { room, measure, lines, words, stays })` cuts words with their times into cards to be read while they are heard, `webVtt` writes them as a file, and `captionAt` finds the card of a second, to draw it into the picture of an upright film. `PORTRAIT` is such a picture, 1080 x 1920, with the part that the apps leave free.
+- A film's camera can stand anywhere: `camera({ turn, lean, scale, from, to })`, in degrees round the upright axis and down from above, beside the one way of `tilt`. `depth` says what is further away, to draw it first. `glide(t, points)` moves through its points without stopping at each, for a camera that keeps going.
 
 ### Changed
 

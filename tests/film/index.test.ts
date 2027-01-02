@@ -28,6 +28,7 @@ it("exports exactly the documented runtime names", () => {
     "frameOf",
     "framesOf",
     "gainOf",
+    "glide",
     "highCut",
     "keyframes",
     "loudness",

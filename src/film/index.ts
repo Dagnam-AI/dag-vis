@@ -1,7 +1,15 @@
-export { bezier, during, EASE, frameOf, keyframes, progress } from "./time.js";
+export {
+  bezier,
+  during,
+  EASE,
+  frameOf,
+  glide,
+  keyframes,
+  progress,
+} from "./time.js";
 export type { Ease, Stop } from "./time.js";
 export { camera } from "./camera.js";
-export type { Camera, CameraView, Place } from "./camera.js";
+export type { Camera, CameraStand, CameraView, Place } from "./camera.js";
 export { checkFilm, framesOf } from "./film.js";
 export type { Film, FilmReport, Still } from "./film.js";
 export {

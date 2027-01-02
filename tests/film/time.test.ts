@@ -5,6 +5,7 @@ import {
   during,
   EASE,
   frameOf,
+  glide,
   keyframes,
   progress,
   VisError,
@@ -63,6 +64,40 @@ describe("moments", () => {
   it("during comes and goes", () => {
     expect([1, 3, 6].map((t) => during(t, 2, 5))).toEqual([0, 1, 0]);
     expect(during(5.5, 2, 5, 0.2, 1)).toBeCloseTo(0.5, 9);
+  });
+
+  it("glide goes through every point without stopping between, and rests at both ends", () => {
+    const points = [
+      [1, 0],
+      [2, 10],
+      [4, 20],
+      [5, 20],
+      [6, 5],
+    ] as const;
+    const at = (t: number): number => glide(t, points);
+    for (const [t, value] of points) expect(at(t)).toBeCloseTo(value, 9);
+    expect([at(0), at(9)]).toEqual([0, 5]);
+    const speed = (t: number): number => (at(t + 1e-5) - at(t - 1e-5)) / 2e-5;
+    expect(speed(1)).toBeCloseTo(0, 2);
+    expect(speed(6)).toBeCloseTo(0, 2);
+    expect(speed(2)).toBeGreaterThan(4);
+    // no corner: the speed just before a point is the speed just after it
+    expect(speed(2 - 1e-4)).toBeCloseTo(speed(2 + 1e-4), 1);
+    // it never goes past its points
+    for (let t = 1; t < 6; t += 0.01) {
+      expect(at(t)).toBeLessThanOrEqual(20 + 1e-9);
+      expect(at(t)).toBeGreaterThanOrEqual(-1e-9);
+    }
+  });
+
+  it("glide refuses no points, and points out of order", () => {
+    expect(() => glide(0, [])).toThrow(VisError);
+    expect(() =>
+      glide(0, [
+        [1, 0],
+        [1, 2],
+      ]),
+    ).toThrow(VisError);
   });
 
   it("keyframes holds both ends and eases each stretch by its own stop", () => {

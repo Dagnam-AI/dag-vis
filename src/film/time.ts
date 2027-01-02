@@ -78,6 +78,47 @@ export function keyframes(t: number, stops: readonly Stop[]): number {
   return before[1];
 }
 
+/**
+ * The value at second `t` on one smooth way through all the points, in order of
+ * time: it starts and ends at rest, and does not stop at the points between.
+ * `keyframes` is for a thing that arrives; this is for a camera that keeps moving.
+ * It never goes past a point: it turns round only at a point.
+ */
+export function glide(
+  t: number,
+  points: readonly (readonly [at: number, value: number])[],
+): number {
+  const first = points[0];
+  if (first === undefined) throw new VisError("glide needs a point");
+  let before = first;
+  const legs = points.slice(1).map((to) => {
+    const from = before;
+    if (!(to[0] > from[0]))
+      throw new VisError("the points of glide must be in order of time");
+    before = to;
+    return { from, to, slope: (to[1] - from[1]) / (to[0] - from[0]) };
+  });
+  if (t <= first[0]) return first[1];
+  const i = legs.findIndex(({ to }) => t < to[0]);
+  const leg = legs[i];
+  if (leg === undefined) return before[1];
+  // the speed at a point: none at the ends and where the way turns round, else between the speeds on both sides
+  const speed = (a = 0, b = 0): number =>
+    a * b > 0 ? (2 * a * b) / (a + b) : 0;
+  const { from, to, slope } = leg;
+  const seconds = to[0] - from[0];
+  const x = (t - from[0]) / seconds;
+  return (
+    from[1] +
+    (to[1] - from[1]) * x * x * (3 - 2 * x) +
+    seconds *
+      x *
+      (1 - x) *
+      (speed(legs[i - 1]?.slope, slope) * (1 - x) -
+        speed(slope, legs[i + 1]?.slope) * x)
+  );
+}
+
 /** The first frame that shows something which happens at second `t`. */
 export const frameOf = (t: number, fps: number): number =>
   Math.max(0, Math.ceil(t * fps - 1e-6));
