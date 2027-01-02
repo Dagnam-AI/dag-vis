@@ -149,17 +149,35 @@ const COMMENT = ["<!--", "-->", "comment"] as const;
 const CDATA = ["<![CDATA[", "]]>", "CDATA section"] as const;
 const PI = ["<?", "?>", "processing instruction"] as const;
 
+/** A number as SVG writes it: resvg does not read `0x40`, which `Number` does. */
+const PLAIN = /^\+?[\d.]+(?:e[+-]?\d+)?(?:px)?$/i;
+
+/** The size that the attributes of an `<svg>` give a drawing, NaN where they give none in plain numbers. */
+export function sizeIn(attrs: string): { width: number; height: number } {
+  const said = new Map<string, string>();
+  for (const [, key = "", quoted = ""] of attrs.matchAll(ATTRIBUTE))
+    said.set(key, quoted.slice(1, -1).trim());
+  const box = said.get("viewBox")?.split(/[\s,]+/) ?? [];
+  const size = (key: string, inBox = ""): number => {
+    const written = said.get(key) ?? inBox;
+    return PLAIN.test(written) ? parseFloat(written) : NaN;
+  };
+  return { width: size("width", box[2]), height: size("height", box[3]) };
+}
+
 /**
- * Throws a VisError when `svg` has an `<image>`/`<feImage>` href that is not a
- * raster data URL, any other element's href that is not a bare `#id`, a DTD
- * entity, markup the scan cannot classify, or too many clipPath/mask elements.
+ * Returns the attributes of the outermost element. Throws a VisError when `svg`
+ * has an `<image>`/`<feImage>` href that is not a raster data URL, any other
+ * element's href that is not a bare `#id`, a DTD entity, markup the scan cannot
+ * classify, or too many clipPath/mask elements.
  */
-export function checkMarkup(svg: string): void {
+export function checkMarkup(svg: string): string {
   if (svg.includes("<!ENTITY"))
     throw new VisError(
       "svg must not contain DTD entity declarations (<!ENTITY ...>)",
     );
   const counts = { clipMasks: 0 };
+  let root: string | undefined;
   let i = svg.indexOf("<");
   while (i !== -1) {
     let next: number;
@@ -180,6 +198,7 @@ export function checkMarkup(svg: string): void {
       const tag = readTag(svg, i);
       if (tag === undefined) refuse("malformed start tag", i);
       checkTag(tag, counts);
+      root ??= tag.attrs;
       next = tag.end + 1;
     }
     i = svg.indexOf("<", next);
@@ -188,4 +207,5 @@ export function checkMarkup(svg: string): void {
     throw new VisError(
       `svg must have at most ${MAX_CLIP_MASKS} <clipPath> and <mask> elements, got ${counts.clipMasks}`,
     );
+  return root ?? "";
 }

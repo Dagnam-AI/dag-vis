@@ -38,3 +38,5 @@ export type {
   SplashSheetOptions,
 } from "./splash.js";
 export { loadBrand } from "./load-brand.js";
+export { decodeSound, encodeWav, FILM_CODECS, renderFilm } from "./film.js";
+export type { FilmCodec, RenderedFilm, RenderFilmOptions } from "./film.js";

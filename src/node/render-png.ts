@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Resvg } from "@resvg/resvg-js";
+import type { Resvg, ResvgRenderOptions, renderAsync } from "@resvg/resvg-js";
 
 import { parseColor, toHex, withAlpha } from "../core/color.js";
 import { VisError } from "../core/errors.js";
@@ -56,6 +56,7 @@ export interface RenderPngOptions {
 
 interface ResvgModule {
   Resvg: typeof Resvg;
+  renderAsync: typeof renderAsync;
 }
 
 // Lazy on purpose, not hoisted: @resvg/resvg-js is an OPTIONAL peer that ships a
@@ -66,8 +67,8 @@ interface ResvgModule {
 async function loadResvg(): Promise<ResvgModule> {
   try {
     // Read the export inside the try: a module that half-loads fails here too.
-    const { Resvg } = await import("@resvg/resvg-js");
-    return { Resvg };
+    const { Resvg, renderAsync } = await import("@resvg/resvg-js");
+    return { Resvg, renderAsync };
   } catch (error) {
     if (isMissingResvg(error))
       throw new VisError(
@@ -108,7 +109,7 @@ function isFile(path: string): boolean {
   }
 }
 
-function parseFontFiles(v: unknown): string[] {
+export function parseFontFiles(v: unknown): string[] {
   const list = orDefault<unknown>(v, []);
   if (!Array.isArray(list))
     throw new VisError(
@@ -135,6 +136,39 @@ function parseFontFiles(v: unknown): string[] {
       );
     return path;
   });
+}
+
+/** The bundled fonts and a caller's, and never the system's. */
+const fontsOf = (
+  fontFiles: readonly string[],
+): NonNullable<ResvgRenderOptions["font"]> => ({
+  loadSystemFonts: false,
+  fontFiles: [...FONT_FILES, ...fontFiles],
+  defaultFontFamily: "Inter",
+});
+
+export interface PaintedFrame {
+  width: number;
+  height: number;
+  /** RGBA. */
+  pixels: Uint8Array;
+}
+
+/**
+ * Draws the frames of a film, off the main thread: one width, the same fonts as
+ * every other picture. Its type does not name resvg, which a reader of the
+ * declarations may not have.
+ */
+export async function framePainter(
+  width: number,
+  fontFiles: readonly string[],
+): Promise<(svg: string) => Promise<PaintedFrame>> {
+  const { renderAsync } = await loadResvg();
+  const options: ResvgRenderOptions = {
+    fitTo: { mode: "width", value: width },
+    font: fontsOf(fontFiles),
+  };
+  return (svg) => renderAsync(svg, options);
 }
 
 /**
@@ -231,11 +265,7 @@ async function rasterise<T>(
       ...(paint === undefined
         ? {}
         : { background: toHex(withAlpha(parseColor(paint.hex), paint.alpha)) }),
-      font: {
-        loadSystemFonts: false,
-        fontFiles: [...FONT_FILES, ...fontFiles],
-        defaultFontFamily: "Inter",
-      },
+      font: fontsOf(fontFiles),
     });
   } catch (error) {
     throw new VisError(`SVG could not be parsed: ${messageOf(error)}`);
@@ -311,10 +341,6 @@ export async function outlineText(
   checkMarkup(svg);
   const { Resvg } = await loadResvg();
   return new Resvg(svg, {
-    font: {
-      loadSystemFonts: false,
-      fontFiles: [...FONT_FILES, ...parseFontFiles(fontFiles)],
-      defaultFontFamily: "Inter",
-    },
+    font: fontsOf(parseFontFiles(fontFiles)),
   }).toString();
 }

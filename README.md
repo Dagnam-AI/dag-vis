@@ -7,6 +7,7 @@ Deterministic visuals in your own brand: share cards, covers, splash screens wit
 | `@dagnam/vis`                      | brand tokens, gradients, patterns, scenes (SVG + CSS strings), the CPU field renderer and presets, browser-safe               | none                                   |
 | `@dagnam/vis/node` + `dag-vis` CLI | PNG rendering, favicon sets, `exportStatic` / `exportAnimation`, `renderSheet`, the CLI (bundled Inter and Unbounded fonts)   | `@resvg/resvg-js` (optional), `gifenc` |
 | `@dagnam/vis/animate`              | the animated effects (`createDither`, `createGlitch`, ..., `createField`) and `exportCanvas`: WebGL2 / Canvas2D, browser only | `gifenc`                               |
+| `@dagnam/vis/film`                 | films as functions of the second: easing, one camera, checks, and the sound under them (placing, mixing, loudness)            | none                                   |
 | `@dagnam/vis/react`                | `<VisBackground>` (the animated effects), `<Gradient>` and `<FieldPresetPicker>` for React 18 and 19                          | `react` (optional peer)                |
 
 Seeded generators take `seed` (default `1`); all output is deterministic, so the same options and seed give byte-identical SVG and CSS (`logoSvg` and `animatedGradientCss` take no seed).
@@ -410,6 +411,38 @@ Three entry points, one job each. `./animate` has `exportCanvas(handle, options)
 - **Cost**: Node exports render every frame on the CPU. A `flow` frame at 1920x1080 took about 2 s on a loaded laptop here (`fluid` and `fluted` about 0.25 s), so a long full-HD clip takes minutes; the browser path uses the GPU. A gradient or ribbon spec is rasterised with `@resvg/resvg-js`, a field is not.
 - A Node export writes through a temporary file and a rename, so the file appears whole or not at all; the folder of `out` must exist (`png-seq` creates its own).
 
+## Films
+
+A film is its picture at every second, as an SVG, and nothing else. There is no timeline to play, no browser and no state, so any frame can be drawn by itself and all processors draw at once.
+
+```ts
+import { camera, checkFilm, during, EASE, progress } from "@dagnam/vis/film";
+import type { Film } from "@dagnam/vis/film";
+import { renderFilm } from "@dagnam/vis/node";
+
+const film: Film = {
+  id: "a-door-opens",
+  width: 1280,
+  height: 800,
+  seconds: 6.4,
+  loops: true,
+  draw: (t) => {
+    const tilt =
+      progress(t, 0.64, 1.6, EASE.camera) - progress(t, 4.48, 1.6, EASE.camera);
+    const c = camera({ tilt, scale: 1.5, from: [0, 0], to: [640, 400] });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800"><rect width="1280" height="800" fill="#0b0c10"/><g transform="${c.plane([-160, -100])}"><rect width="320" height="200" fill="#3b63d8" opacity="${during(t, 0.32, 6)}"/></g></svg>`;
+  },
+};
+
+checkFilm(film).faults; // [] or what is wrong, in words
+await renderFilm(film, { out: "a-door-opens.mp4" }); // 2560 x 1600, 60 frames a second
+```
+
+- **Movement.** `progress(t, from, seconds, ease)` is how far a move is, `during` comes and goes, `keyframes` passes through values. `EASE` has five ways to move: `inOut` from place to place, `out` to arrive, `into` to leave, `camera`, `linear`. `camera({ tilt, scale, from, to })` looks straight down at tilt 0 and lies over at tilt 1; `plane` lays any flat drawing on any plane of that world.
+- **`checkFilm`** draws every frame twice, the second time from the end. It names a loop that does not meet itself, a picture that depends on the order it is drawn in and a broken number, and gives the longest stretch in which nothing changes.
+- **`renderFilm`** pipes the frames from `resvg` into `ffmpeg` in order, without a browser or a file in between. Start Node with `UV_THREADPOOL_SIZE` set to the number of processors; it draws on four otherwise. Measured on a 14-core laptop: 883 frames of 2560 x 1600 with sound in 10 s. `codec: "h264"` plays everywhere; `"av1"` has 10 bits a colour, so that fewer steps of a dark fade run together, in a smaller file. Both are converted to BT.709 and say so. A frame has to be as large as the film says; the sound is ended with the last picture. Words no loaded font can draw are refused.
+- **Sound.** `effects(cues, { seconds, fps, room })` puts a sound at each event: at its hit or its peak, never at the start of its file, and as loud as `level` says in LUFS, because files of one pack differ by 15 dB. `automate` moves a level along a line, `together` adds sounds up, `room` makes an echo from noise, and `master(sound, { loudness, peak })` finishes the mix: never above the peak, and as loud as asked as far as that allows. `checkSound(finished, effects, { loudness, peak })` names what can be measured: too loud, gone on a phone or in mono, too much at once. The parts are there to build with: `filter` with `lowCut` and `highCut`, `convolve`, `retune`, `fade`, `cut`, `eachSide`, `addInto`, `mono`, `silence`, `assertSound`, and `gainOf` and `dbOf` between decibels and factors. `offsetOf` finds how late an encoder made it. `decodeSound` reads any file ffmpeg can, `encodeWav` writes one. No sound or music comes with the package.
+
 ## React
 
 ```tsx
@@ -564,7 +597,7 @@ Options and gradient specs are validated at the boundary, including ones that co
 
 ## Layering
 
-`core ← brand ← gradient, pattern ← scene ← node`, with `field` and `export` beside that chain: each imports `core` only, and `animate` and `node` import them (the root imports `field` but never `export`; `react` imports `field` for the `FieldSpec` type and for the CPU frames of `<FieldPresetPicker>`). Enforced by eslint `no-restricted-imports` per layer and `tests/structure.test.ts`; `node:*` and `@resvg/resvg-js` are imported only under `src/node/`. No file is over 500 lines and every source file has a mirrored test.
+`core ← brand ← gradient, pattern ← scene ← node`, with `field`, `export` and `film` beside that chain: each imports `core` only, and `animate` and `node` import them (`film` only by `node`; the root imports `field` but never `export`; `react` imports `field` for the `FieldSpec` type and for the CPU frames of `<FieldPresetPicker>`). Enforced by eslint `no-restricted-imports` per layer and `tests/structure.test.ts`; `node:*` and `@resvg/resvg-js` are imported only under `src/node/`. No file is over 500 lines and every source file has a mirrored test.
 
 ## Develop
 
