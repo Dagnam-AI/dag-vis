@@ -6,7 +6,8 @@ import tseslint from "typescript-eslint";
 // One-directional layering: core <- brand <- gradient/pattern
 // <- scene (which also takes the field TYPES) <- node (which also takes field and export), with field (core only), export (core only: the DOM-free
 // encoders, imported by animate and node), animate (core, scene, field, export)
-// and react (core, animate, field, gradient) beside them as separate entry points. The
+// and react (core, animate, field, gradient, component-art) beside them as separate entry points,
+// and film and component-art (core only). The
 // root barrel, animate and node import field; the ALLOWED map and these lists widen
 // together when another layer does. Each layer
 // lists what it must NOT import; tests/structure.test.ts asserts the same map
@@ -24,7 +25,7 @@ const forbid = (layer, groups, browserSafe = true, typeOnly = []) => ({
         patterns: [
           ...groups.map((g) => ({
             group: [`**/${g}/**`, `**/${g}`],
-            message: `src/${layer} must not import from src/${g} (layer order: core <- brand <- gradient,pattern <- scene <- node; field, film, animate and react are separate entries).`,
+            message: `src/${layer} must not import from src/${g} (layer order: core <- brand <- gradient,pattern <- scene <- node; field, film, component-art, animate and react are separate entries).`,
           })),
           ...typeOnly.map((g) => ({
             group: [`**/${g}/**`, `**/${g}`],
@@ -91,6 +92,7 @@ export default tseslint.config(
     },
   },
   forbid("core", [
+    "component-art",
     "film",
     "brand",
     "gradient",
@@ -103,6 +105,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("brand", [
+    "component-art",
     "film",
     "gradient",
     "pattern",
@@ -114,6 +117,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("gradient", [
+    "component-art",
     "film",
     "pattern",
     "scene",
@@ -124,6 +128,7 @@ export default tseslint.config(
     "node",
   ]),
   forbid("pattern", [
+    "component-art",
     "film",
     "gradient",
     "scene",
@@ -134,11 +139,15 @@ export default tseslint.config(
     "node",
   ]),
   // scene -> core, brand, gradient, pattern, and the TYPES of field (the FlowFieldSpec of `coverField`).
-  forbid("scene", ["film", "export", "animate", "react", "node"], true, [
-    "field",
-  ]),
+  forbid(
+    "scene",
+    ["component-art", "film", "export", "animate", "react", "node"],
+    true,
+    ["field"],
+  ),
   // field -> core only (the DOM-free field renderer and its spec).
   forbid("field", [
+    "component-art",
     "film",
     "brand",
     "gradient",
@@ -152,6 +161,7 @@ export default tseslint.config(
   // export -> core only: the DOM-free encoders (crc32, zip, GIF, limits). The
   // third-party encoders load only through this layer, never from the root.
   forbid("export", [
+    "component-art",
     "film",
     "brand",
     "gradient",
@@ -164,11 +174,33 @@ export default tseslint.config(
   ]),
   // animate -> core, scene (ribbonCurves), field (the live field effect), export
   // (the encoders). The structure test's ALLOWED map and these lists widen together.
-  forbid("animate", ["film", "brand", "gradient", "pattern", "react", "node"]),
-  // react -> core, animate, field (the FieldSpec type of <VisBackground effect="field">, the renderField frames of <FieldPresetPicker>), gradient.
+  forbid("animate", [
+    "component-art",
+    "film",
+    "brand",
+    "gradient",
+    "pattern",
+    "react",
+    "node",
+  ]),
+  // react -> core, animate, component-art, field (the FieldSpec type of <VisBackground effect="field">, the renderField frames of <FieldPresetPicker>), gradient.
   forbid("react", ["film", "brand", "pattern", "scene", "export", "node"]),
   // film -> core only: a film is its picture at every second, and its sound the same.
   forbid("film", [
+    "component-art",
+    "brand",
+    "gradient",
+    "pattern",
+    "scene",
+    "field",
+    "export",
+    "animate",
+    "react",
+    "node",
+  ]),
+  // component-art -> core only: pictures of components as parts and keyframes, no DOM and no Node.
+  forbid("component-art", [
+    "film",
     "brand",
     "gradient",
     "pattern",
@@ -188,7 +220,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
   // node -> core, brand, gradient, pattern, scene, field (the CPU frames it exports), export, film.
-  forbid("node", ["animate", "react"], false),
+  forbid("node", ["component-art", "animate", "react"], false),
   {
     // The root barrel is browser-safe and DOM-free: nothing from node/, react/ or animate/, no Node APIs.
     files: ["src/index.ts"],
@@ -209,9 +241,11 @@ export default tseslint.config(
                 "./export",
                 "./film/*",
                 "./film",
+                "./component-art/*",
+                "./component-art",
               ],
               message:
-                "The root barrel stays browser-safe and DOM-free and loads no third-party code: export, film, animate, react and node are separate.",
+                "The root barrel stays browser-safe and DOM-free and loads no third-party code: export, film, component-art, animate, react and node are separate.",
             },
             {
               group: ["**/motion/**", "**/motion"],

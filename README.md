@@ -8,7 +8,8 @@ Deterministic visuals in your own brand: share cards, covers, splash screens wit
 | `@dagnam/vis/node` + `dag-vis` CLI | PNG rendering, favicon sets, `exportStatic` / `exportAnimation`, `renderSheet`, the CLI (bundled Inter and Unbounded fonts)   | `@resvg/resvg-js` (optional), `gifenc` |
 | `@dagnam/vis/animate`              | the animated effects (`createDither`, `createGlitch`, ..., `createField`) and `exportCanvas`: WebGL2 / Canvas2D, browser only | `gifenc`                               |
 | `@dagnam/vis/film`                 | films as functions of the second: easing, one camera, checks, and the sound under them (placing, mixing, loudness)            | none                                   |
-| `@dagnam/vis/react`                | `<VisBackground>` (the animated effects), `<Gradient>` and `<FieldPresetPicker>` for React 18 and 19                          | `react` (optional peer)                |
+| `@dagnam/vis/component-art`        | pictures of 54 neural network components and of blocks built from them, drawn from their settings and inputs, still or moving | none                                   |
+| `@dagnam/vis/react`                | `<VisBackground>` (the animated effects), `<Gradient>`, `<ComponentArt>` and `<FieldPresetPicker>` for React 18 and 19        | `react` (optional peer)                |
 
 Seeded generators take `seed` (default `1`); all output is deterministic, so the same options and seed give byte-identical SVG and CSS (`logoSvg` and `animatedGradientCss` take no seed).
 
@@ -444,6 +445,33 @@ await renderFilm(film, { out: "a-door-opens.mp4" }); // 2560 x 1600, 60 frames a
 - **Captions.** `captionCards(words)` cuts words with their times into cards of two lines that end with their sentence, and `webVtt(cards)` is the file a player shows. For a short film on a phone, which is mostly watched without sound, draw them into the picture: give `captionCards` the room of a line and a `measure` in your font, take the card of a second with `captionAt(cards, t)`, and light each word from its own `start`. `PORTRAIT` has the size of such a picture and its `safe` part, which the apps do not cover with their buttons and text. The numbers were collected from guides at the end of 2026, not from the apps themselves: look at a post on a phone.
 - **Sound.** `effects(cues, { seconds, fps, room })` puts a sound at each event: at its hit or its peak, never at the start of its file, and as loud as `level` says in LUFS, because files of one pack differ by 15 dB. `automate` moves a level along a line, `together` adds sounds up, `room` makes an echo from noise, and `master(sound, { loudness, peak })` finishes the mix: never above the peak, and as loud as asked as far as that allows. `checkSound(finished, effects, { loudness, peak })` names what can be measured: too loud, gone on a phone or in mono, too much at once. The parts are there to build with: `filter` with `lowCut`, `highCut` and `bell`, `convolve`, `retune`, `fade`, `cut`, `eachSide`, `addInto`, `mono`, `silence`, `assertSound`, and `gainOf` and `dbOf` between decibels and factors. `offsetOf` finds how late an encoder made it. `decodeSound` reads any file ffmpeg can, `encodeWav` writes one. No sound or music comes with the package.
 
+## Component art
+
+A picture of each of 54 neural network components (layers, attention, pooling, normalization, whole blocks, ...), 256 wide, drawn from the settings it has and what comes into it.
+
+```ts
+import { componentArt, componentArtSvg } from "@dagnam/vis/component-art";
+
+const conv = componentArt({
+  id: "convolution-layer",
+  settings: { filters: 32, kernelSize: 3, stride: 2 },
+  inputs: [{ dims: [28, 28, 1] }], // null for a size that is not known
+  theme: "dark", // or "light"
+});
+conv.shape; // "[14, 14, 32]"
+conv.note; // "8 of 32 maps"
+const pool = componentArt({ id: "pooling-layer", inputs: [conv.output] });
+const svg = componentArtSvg(pool); // or { at: 0.3 }, a moment of its movement, 0 to 1
+```
+
+- **A picture is data** (`ComponentArtData`; `<ComponentArt>` is the React part that draws it).
+- **`output` feeds the next one.** It has the shape and, where the component makes them, the numbers (after pooling also those `before` it, so that unpooling finds the places), so a chain of pictures shows one signal on its way. The numbers are examples with seeded weights, not those of a trained model.
+- **What does not fit is said.** `wrong` holds the reason (a kernel larger than its input, heads that do not divide the width), and the same words are the `note`. An `id` that is not one of `COMPONENTS` throws a `VisError` unless it comes with a `graph`; that goes for components this library does not draw too, such as `router-gating`. Ask `isComponentId(id)` first.
+- **Large numbers are cut:** whatever the sizes, a picture has at most 8 maps and about 1,600 cells. The `note` mostly says how many of the maps, units or bands are drawn ("8 of 32 maps"), but not always: a merge draws one map of its inputs, and a large table, such as the scores of attention or a positional encoding, is drawn coarser without a word.
+- **Blocks.** `componentArt({ id: "mine", graph: { nodes, links } })` draws a block from its own nodes: each one up to 13, then repeats folded, then stretches by what is most in them. A built-in block inside it is worked out from its own nodes; behind a component that is not known, the shape is `"?"`. `blockGraph(id, dims)` is the graph of a built-in block for the shape that comes in.
+- **Movement.** `movers` is one run of `ms` milliseconds on the same parts, and the still picture is a moment of it in which everything is there. `<ComponentArt>` (see React) plays it. Without React, put `componentArtSvg(art, { moving: true })` in the page and give each element with `data-move="i"` the frames `keyframes(art.movers[i])` through `element.animate`; paths that change form move by themselves (SMIL).
+- **Colours.** `CATEGORIES` has the colours of each category in dark and light, `NEUTRALS` and `VERDICTS` the rest.
+
 ## React
 
 ```tsx
@@ -492,6 +520,9 @@ import { Gradient, VisBackground } from "@dagnam/vis/react";
   `reduced ? null : <VisBackground ... />`.
 - **`<Gradient>`** gets its `<defs>` ids from `useId()` unless the spec sets an `idPrefix`, so several gradients on one
   page do not collide.
+- **`<ComponentArt art={componentArt({ id })} playing={hovered} />`** is a picture of Component art as inline SVG. It
+  stands still until `playing`, and always under `prefers-reduced-motion: reduce`. Give it a `title` when nothing beside
+  it says what it shows.
 - **`<FieldPresetPicker>`** is the browsable list of field presets (see Field-preset browser above).
 - `react` (>= 18) is an optional peer; neither the root nor `./animate` imports it.
 
@@ -598,7 +629,7 @@ Options and gradient specs are validated at the boundary, including ones that co
 
 ## Layering
 
-`core ← brand ← gradient, pattern ← scene ← node`, with `field`, `export` and `film` beside that chain: each imports `core` only, and `animate` and `node` import them (`film` only by `node`; the root imports `field` but never `export`; `react` imports `field` for the `FieldSpec` type and for the CPU frames of `<FieldPresetPicker>`). Enforced by eslint `no-restricted-imports` per layer and `tests/structure.test.ts`; `node:*` and `@resvg/resvg-js` are imported only under `src/node/`. No file is over 500 lines and every source file has a mirrored test.
+`core ← brand ← gradient, pattern ← scene ← node`, with `field`, `export`, `film` and `component-art` beside that chain: each imports `core` only, and `animate` and `node` import them (`film` only by `node`, `component-art` only by `react`; the root imports `field` but never `export`; `react` imports `field` for the `FieldSpec` type and for the CPU frames of `<FieldPresetPicker>`). Enforced by eslint `no-restricted-imports` per layer and `tests/structure.test.ts`; `node:*` and `@resvg/resvg-js` are imported only under `src/node/`. No file is over 500 lines and every source file has a mirrored test.
 
 ## Develop
 

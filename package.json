@@ -1,6 +1,6 @@
 {
   "name": "@dagnam/vis",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "Deterministic visuals in your own brand: share cards, covers, splash screens, favicons and app icons, for browser, React and Node.",
   "license": "Apache-2.0",
   "repository": {
@@ -30,6 +30,10 @@
     "./film": {
       "types": "./dist/film/index.d.ts",
       "default": "./dist/film/index.js"
+    },
+    "./component-art": {
+      "types": "./dist/component-art/index.d.ts",
+      "default": "./dist/component-art/index.js"
     },
     "./node": {
       "types": "./dist/node/index.d.ts",

@@ -7,6 +7,8 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
 ### Added
 
 - Captions for films, in `@dagnam/vis/film`: `captionCards(words, { room, measure, lines, words, stays })` cuts words with their times into cards to be read while they are heard, `webVtt` writes them as a file, and `captionAt` finds the card of a second, to draw it into the picture of an upright film. `PORTRAIT` is such a picture, 1080 x 1920, with the part that the apps leave free.
@@ -19,6 +21,13 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 ### Fixed
 
 - The sound of a film is encoded without AAC's temporal noise shaping: ffmpeg could put a spike before a sharp sound with it, up to 6 dB over the loudest place of the film.
+
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- Component art: `@dagnam/vis/component-art`, a new entry. `componentArt({ id, settings, inputs })` draws any of 54 neural network components from its settings and what comes into it, gives its output shape and the numbers for the next one, and moves; with a `graph` it draws a block from its own nodes. `isComponentId` says whether an id can be drawn; any other throws. `componentArtSvg` writes it as SVG, `CATEGORIES` has the category colours.
+- React: `<ComponentArt>`, still until `playing` and under reduced motion.
 
 ## [0.5.0] - 2027-01-01
 
