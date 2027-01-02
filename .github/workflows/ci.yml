@@ -23,13 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # The dev/CI toolchain needs Node >= 22.12 (vitest 5). The package's own
       # `engines.node >=22` is the floor for consumers, who run the built dist/.
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -64,11 +64,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -226,7 +226,7 @@ jobs:
           # first consumer is Node-only: `lib` is ES2022 WITHOUT the DOM, and it
           # imports only the root and the node entry, so a root declaration that
           # names a DOM type (HTMLCanvasElement) fails it with TS2304.
-          npm install --save-dev typescript@5.9.3 @types/node@22.20.5 >/dev/null
+          npm install --save-dev typescript@5.9.3 @types/node@22.20.8 >/dev/null
           cat > consumer.ts <<'EOF'
           import { gradient, ogCard, VisError } from "@dagnam/vis";
           import type { GradientSpec } from "@dagnam/vis";
@@ -269,7 +269,7 @@ jobs:
           )
 
           # A browser consumer (DOM lib) of the animate and react entries.
-          npm install --save-dev react@19.3.1 @types/react@19.3.0 >/dev/null
+          npm install --save-dev react@19.3.1 @types/react@19.3.4 >/dev/null
           cat > consumer-dom.tsx <<'EOF'
           import { createDither, createField, exportCanvas, type EffectHandle, type DitherOptions } from "@dagnam/vis/animate";
           import { fieldPresets } from "@dagnam/vis";
@@ -305,11 +305,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -325,7 +325,7 @@ jobs:
       # artifacts for a human, never compared against a baseline.
       - run: npm run test:e2e
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gallery-screenshots
@@ -334,7 +334,7 @@ jobs:
           if-no-files-found: warn
 
       # Traces of failing tests (playwright.config.ts: retain-on-failure).
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: gallery-test-results

@@ -84,7 +84,7 @@ One command makes one deliverable: it synthesises and normalises the video's sou
 - `npm run check` at the repository root ends with `check:motion` (`scripts/check-motion.mjs`): eslint, `tsc --noEmit` and `vitest --coverage` in `motion/`, then `npm audit`. When `motion/node_modules` is missing it prints one "skipped" line and passes; CI's `Motion` workflow (`.github/workflows/motion.yml`, separate from `ci.yml` so a motion audit cannot block a library release) installs first and sets `MOTION_REQUIRED=1`, where a skip is a failure. It also renders the sound bed and one still under swangle.
 - Coverage is 100% on statements, branches, functions and lines for `src/lib` and `src/bridge`. `scripts/` is outside that floor, but `tests/scripts/` runs each script in-process with `process.argv`, `process.exit` and every subprocess, browser and bundler faked (`tests/scripts/harness.ts`), and `store --upload` against a loopback server; measure them with `npx vitest run --coverage --coverage.include='scripts/**/*.ts' --coverage.thresholds.lines=0` (`assets.ts` is tested by a spawned child, which v8 does not count). `src/videos`, `src/sheet`, `Root.tsx` and `index.ts` are visual and outside the floor by `include`; they are judged on the storyboard and the rendered frames. No suppression comments.
 - Structure rules (`tests/structure.test.ts`): `motion/` reaches the library only as `@dagnam/vis` or `@dagnam/vis/animate`; the library's `src/` never imports `motion/`; `src/lib` imports only its siblings; every `lib` and `bridge` file has a mirrored test; no file over 500 lines; the shared toolchain pins equal the root's; no tracked font, image, video or audio file; no implicit upload.
-- **Audit note.** `zod` is overridden to 4.6.6 in `motion/package.json` (GHSA-mrhx-c7xc-m3w5) until Remotion bumps its own pin of 4.5.4; remove the override when it does.
+- **Audit note.** `zod` is no longer overridden: Remotion 4.0.550 pins 4.6.7, past GHSA-mrhx-c7xc-m3w5. `ws` and `semver` still are.
 
 ## The pipeline proof
 
@@ -95,6 +95,8 @@ One command makes one deliverable: it synthesises and normalises the video's sou
 Everything below was checked on 2026-10-24 (UTC) on macOS (Apple M4 Pro), Node v24.22.1, npm 11.19.1, in a scratch Remotion project that aliased `@dagnam/vis` to this repository's `src/`. Each fact names the command or page that produced it.
 
 ### Remotion version
+
+Current pin (2027-01-01): **4.0.550** (published 2026-12-14), by the same 14-day rule. Its `LICENSE.md` differs from 4.0.534's only in two links. No video render has been repeated on it. The record below is the first pin's.
 
 Pin: **Remotion 4.0.534** (published 2026-10-07T09:16:48Z), the newest release at least 14 days old on 2026-10-24. 4.0.535 to 4.0.538 are 2 to 12 days old.
 
