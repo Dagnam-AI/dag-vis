@@ -83,7 +83,10 @@ const PIXELS: Readonly<Record<FilmCodec, string>> = {
 };
 const CRF: Readonly<Record<FilmCodec, number>> = { h264: 16, av1: 24 };
 
-/** Raw frames on stdin, and the sound file if there is one, to an mp4. */
+/**
+ * Raw frames on stdin, and the sound file if there is one, to an mp4. The sound without "temporal noise
+ * shaping": with it ffmpeg can put a spike before a sharp sound, far louder than anything in the film.
+ */
 function filmArgs(
   size: { width: number; height: number; fps: number },
   codec: FilmCodec,
@@ -97,7 +100,9 @@ function filmArgs(
     ...["-vf", `${TO_BT709},format=${PIXELS[codec]}`],
     ...ENCODERS[codec],
     ...["-crf", String(crf), ...BT709_TAGS],
-    ...(sound === undefined ? ["-an"] : ["-c:a", "aac", "-b:a", "256k"]),
+    ...(sound === undefined
+      ? ["-an"]
+      : ["-c:a", "aac", "-aac_tns", "0", "-b:a", "256k"]),
     ...["-movflags", "+faststart", "-f", "mp4", out],
   ];
 }

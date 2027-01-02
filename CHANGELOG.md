@@ -16,6 +16,10 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 - `checkFilm` no longer keeps the pictures of a film while it looks at them, so a film of ten minutes needs megabytes, not gigabytes.
 
+### Fixed
+
+- The sound of a film is encoded without AAC's temporal noise shaping: ffmpeg could put a spike before a sharp sound with it, up to 6 dB over the loudest place of the film.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

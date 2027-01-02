@@ -130,6 +130,36 @@ describe.skipIf(noFfmpeg)("renderFilm", () => {
     expect(heard.left.length / RATE).toBeCloseTo(1, 1);
   });
 
+  it("encodes the sound without the step that puts a spike before a sharp sound", async () => {
+    // ffmpeg's temporal noise shaping: a film with its peak at -2 dB came back with one of +4
+    // sharp high sounds over a quiet low one, or the step has nothing to do
+    const side = Float32Array.from({ length: RATE }, (_, i) => {
+      const since = (i % 9696) / RATE;
+      const sharp =
+        0.6 * Math.exp(-since / 0.003) * Math.sin(2 * Math.PI * 6000 * since);
+      return 0.05 * Math.sin((2 * Math.PI * 330 * i) / RATE) + sharp;
+    });
+    const sound = { left: side, right: side };
+    await renderFilm(film(), { out: out(), sound });
+    writeFileSync(out("sound.wav"), encodeWav(sound));
+    const stream = (file: string, ...encode: string[]) =>
+      execFileSync(
+        bin!,
+        [
+          ...["-v", "error", "-i", file, "-map", "0:a", ...encode],
+          ...["-f", "md5", "-"],
+        ],
+        { encoding: "utf8" },
+      );
+    const like = (tns: string) =>
+      stream(
+        out("sound.wav"),
+        ...["-c:a", "aac", "-b:a", "256k", "-aac_tns", tns],
+      );
+    expect(like("0")).not.toBe(like("1"));
+    expect(stream(out(), "-c:a", "copy")).toBe(like("0"));
+  });
+
   it.each([1.28, 23 * 0.64, 0.99])(
     "%d s: no picture is lost to the sound, and the sound ends with the last one",
     async (seconds) => {
