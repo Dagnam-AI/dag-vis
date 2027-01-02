@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { lookAt } from "../../src/component-art/motion.js";
+import { inkOf } from "../../src/component-art/palette.js";
 import { art, partsOf, row, type Case } from "../helpers/component-art.js";
 
 describe("pictures of where numbers go", () => {
@@ -101,11 +103,21 @@ describe("pictures of where numbers go", () => {
 });
 
 describe("the names under the classes", () => {
-  it("are all alike, as the winner changes while it moves", () => {
-    const names = partsOf(art("output-layer")).filter(
-      ({ tag }) => tag === "text",
-    );
-    expect(names).toHaveLength(10);
-    expect(new Set(names.map(({ attrs }) => attrs.fill)).size).toBe(1);
+  it("are lit with the bar that wins, as the winner changes", () => {
+    const made = art("output-layer");
+    const ink = inkOf("output", "dark");
+    const fills = (tag: string, at: number): unknown[] =>
+      partsOf(made)
+        .filter((part) => part.tag === tag && part.mover !== undefined)
+        .map(({ mover }) => lookAt(made.movers[mover!]!, at).fill);
+    const winners = [0.1, 0.45, made.still].map((at) => {
+      const [bars, names] = [fills("rect", at), fills("text", at)];
+      const winner = bars.indexOf(ink.colour);
+      expect(names).toEqual(
+        bars.map((_, i) => (i === winner ? ink.text : ink.quiet)),
+      );
+      return winner;
+    });
+    expect(new Set(winners).size).toBe(3);
   });
 });

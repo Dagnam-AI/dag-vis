@@ -77,11 +77,15 @@ function classes(scene: Scene): Drawn {
       })),
       [box.x, 104],
     );
-    pen.text(left + i * w + w / 2, 120, String(names?.[i] ?? i), {
+    const name = pen.text(left + i * w + w / 2, 120, String(names?.[i] ?? i), {
       size: total > 10 ? 7 : 11,
-      fill: ink.quiet,
       mono: true,
     });
+    run(
+      pen,
+      name,
+      settle((a) => ({ fill: pick(winners, a) === i ? ink.text : ink.quiet })),
+    );
   });
   return {
     note:
