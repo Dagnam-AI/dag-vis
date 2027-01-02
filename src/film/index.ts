@@ -37,3 +37,5 @@ export {
 export type { Cue, Effects, EffectsOptions, Master, Placed } from "./mix.js";
 export { checkSound } from "./hear.js";
 export type { SoundReport } from "./hear.js";
+export { captionAt, captionCards, PORTRAIT, webVtt } from "./captions.js";
+export type { CaptionCard, CaptionOptions, SpokenWord } from "./captions.js";

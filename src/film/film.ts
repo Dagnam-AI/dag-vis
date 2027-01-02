@@ -48,6 +48,26 @@ export function framesOf(film: Film, fps: number): number[] {
 }
 
 /**
+ * A short name for a picture, 53 bits of it: the pictures of ten minutes are
+ * gigabytes, and only whether two are the same is asked.
+ */
+function nameOf(svg: string): number {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < svg.length; i++) {
+    const code = svg.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a =
+    Math.imul(a ^ (a >>> 16), 2246822507) ^
+    Math.imul(b ^ (b >>> 13), 3266489909);
+  b =
+    Math.imul(b ^ (b >>> 16), 2246822507) ^
+    Math.imul(a ^ (a >>> 13), 3266489909);
+  return 4294967296 * (2097151 & b) + (a >>> 0);
+}
+
+/**
  * Draws every frame twice, the second time from the end, and says what a
  * render would only show later: a picture that depends on the order it is
  * drawn in, a loop that does not meet itself, a broken number.
@@ -57,18 +77,22 @@ export function checkFilm(film: Film, fps = 60): FilmReport {
   if (!ID.test(film.id)) faults.push(`"${film.id}" is not words-with-hyphens`);
   const times = framesOf(film, fps);
   const frames = times.length;
-  const shown = times.map((t) => film.draw(t));
-  const broken = shown.findIndex((s) => BROKEN.test(s));
+  let broken = -1;
+  const shown = times.map((t, i) => {
+    const svg = film.draw(t);
+    if (broken < 0 && BROKEN.test(svg)) broken = i;
+    return nameOf(svg);
+  });
   if (broken >= 0) faults.push(`frame ${broken} holds a broken number`);
   // last to first, so that what hangs on the order shows
   const changed = times
     .map((t, i) => ({ t, i }))
     .reverse()
-    .filter(({ t, i }) => film.draw(t) !== shown[i])
+    .filter(({ t, i }) => nameOf(film.draw(t)) !== shown[i])
     .at(-1);
   if (changed)
     faults.push(`frame ${changed.i} is not the same picture when drawn again`);
-  if (film.loops && film.draw(film.seconds) !== shown[0])
+  if (film.loops && nameOf(film.draw(film.seconds)) !== shown[0])
     faults.push("the last moment is not the first one");
 
   let [start, from, length] = [0, 0, 1];

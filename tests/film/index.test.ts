@@ -6,12 +6,15 @@ import * as film from "../../src/film/index.js";
 it("exports exactly the documented runtime names", () => {
   expect(Object.keys(film).sort()).toEqual([
     "EASE",
+    "PORTRAIT",
     "RATE",
     "addInto",
     "assertSound",
     "automate",
     "bezier",
     "camera",
+    "captionAt",
+    "captionCards",
     "checkFilm",
     "checkSound",
     "convolve",
@@ -40,5 +43,6 @@ it("exports exactly the documented runtime names", () => {
     "silence",
     "together",
     "truePeak",
+    "webVtt",
   ]);
 });
