@@ -84,9 +84,12 @@ export function filter(x: Float32Array, f: Biquad): Float32Array {
   return out;
 }
 
-const pass = (hz: number, q: number, high: boolean): Biquad => {
+const assertHz = (hz: number): void => {
   if (!(hz > 0 && hz < RATE / 2))
     throw new VisError(`a filter needs 0..${RATE / 2} Hz, got ${hz}`);
+};
+const pass = (hz: number, q: number, high: boolean): Biquad => {
+  assertHz(hz);
   const w = (2 * Math.PI * hz) / RATE;
   const c = Math.cos(w);
   const alpha = Math.sin(w) / (2 * q);
@@ -106,6 +109,22 @@ export const lowCut = (hz: number, q = Math.SQRT1_2): Biquad =>
 /** Takes out what is above `hz` (12 dB an octave). */
 export const highCut = (hz: number, q = Math.SQRT1_2): Biquad =>
   pass(hz, q, false);
+/** Lifts (or, below 0, lowers) what is round `hz` by `db`, and leaves the rest: a small `q` is a wide bell. */
+export function bell(hz: number, db: number, q = 0.7): Biquad {
+  assertHz(hz);
+  const w = (2 * Math.PI * hz) / RATE;
+  const alpha = Math.sin(w) / (2 * q);
+  const a = 10 ** (db / 40);
+  const a0 = 1 + alpha / a;
+  const turn = (-2 * Math.cos(w)) / a0;
+  return [
+    (1 + alpha * a) / a0,
+    turn,
+    (1 - alpha * a) / a0,
+    turn,
+    (1 - alpha / a) / a0,
+  ];
+}
 
 /** Played faster (higher) or slower (lower) by so many semitones, between samples by a cubic. */
 export function retune(s: Sound, semitones: number): Sound {

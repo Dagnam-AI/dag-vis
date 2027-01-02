@@ -12,6 +12,7 @@ import {
   gainOf,
   highCut,
   lowCut,
+  bell,
   RATE,
   retune,
   room,
@@ -59,6 +60,19 @@ describe("sound", () => {
     expect(at(100, highCut(1000))).toBeCloseTo(0, 1);
     for (const hz of [0, RATE / 2, NaN])
       expect(() => lowCut(hz)).toThrow(VisError);
+  });
+
+  it("bell lifts or lowers what is round its middle, and leaves the rest", () => {
+    const at = (hz: number, db: number): number => {
+      const x = tone(hz, 0.5).left;
+      const heard = filter(x, bell(2000, db));
+      return dbOf(rms(heard.subarray(9600)) / rms(x.subarray(9600)));
+    };
+    expect(at(2000, -6)).toBeCloseTo(-6, 2);
+    expect(at(2000, 4)).toBeCloseTo(4, 2);
+    for (const far of [60, 16000])
+      expect(Math.abs(at(far, -6))).toBeLessThan(0.3);
+    expect(() => bell(0, -6)).toThrow(VisError);
   });
 
   it("retune changes the pitch by semitones and the length with it", () => {

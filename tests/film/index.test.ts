@@ -11,6 +11,7 @@ it("exports exactly the documented runtime names", () => {
     "addInto",
     "assertSound",
     "automate",
+    "bell",
     "bezier",
     "camera",
     "captionAt",

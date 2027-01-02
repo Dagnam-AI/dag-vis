@@ -15,6 +15,7 @@ export type { Film, FilmReport, Still } from "./film.js";
 export {
   addInto,
   assertSound,
+  bell,
   cut,
   dbOf,
   eachSide,
