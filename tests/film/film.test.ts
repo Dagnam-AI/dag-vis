@@ -38,6 +38,16 @@ describe("checkFilm", () => {
     expect(checkFilm(film({ draw, loops: false })).faults).toEqual([]);
   });
 
+  it("sees one changed sign in a large picture", () => {
+    let n = 0;
+    const draw = (): string =>
+      `<svg>${"<g/>".repeat(5000)}${n++ === 3 ? "a" : "b"}${"<g/>".repeat(5000)}</svg>`;
+    expect(checkFilm(film({ draw, loops: false }), 10)).toMatchObject({
+      faults: ["frame 3 is not the same picture when drawn again"],
+      still: { from: 0.4, seconds: 0.5 },
+    });
+  });
+
   it("finds a broken number in a tag, and leaves the word NaN on screen alone", () => {
     const draw = (t: number): string =>
       t < 0.5 ? "<svg><text>NaN</text></svg>" : '<svg><rect x="NaN"/></svg>';

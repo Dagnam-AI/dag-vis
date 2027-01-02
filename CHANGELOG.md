@@ -7,6 +7,21 @@ follows [Semantic Versioning](https://semver.org/). A release is the tag
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
+### Added
+
+- Captions for films, in `@dagnam/vis/film`: `captionCards(words, { room, measure, lines, words, stays })` cuts words with their times into cards to be read while they are heard, `webVtt` writes them as a file, and `captionAt` finds the card of a second, to draw it into the picture of an upright film. `PORTRAIT` is such a picture, 1080 x 1920, with the part that the apps leave free.
+- A film's camera can stand anywhere: `camera({ turn, lean, scale, from, to })`, in degrees round the upright axis and down from above, beside the one way of `tilt`. `depth` says what is further away, to draw it first. `glide(t, points)` moves through its points without stopping at each, for a camera that keeps going.
+
+### Changed
+
+- `checkFilm` no longer keeps the pictures of a film while it looks at them, so a film of ten minutes needs megabytes, not gigabytes.
+
+### Fixed
+
+- The sound of a film is encoded without AAC's temporal noise shaping: ffmpeg could put a spike before a sharp sound with it, up to 6 dB over the loudest place of the film.
+
 ## [0.6.0] - 2027-01-02
 
 ### Added

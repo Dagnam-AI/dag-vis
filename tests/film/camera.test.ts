@@ -42,6 +42,38 @@ describe("camera", () => {
     expect(camera({ tilt: 1, ...view }).scale).toBe(2);
   });
 
+  it("stands anywhere: turned and leaned as the story needs it", () => {
+    const lying = camera({ tilt: 1, ...view });
+    const same = camera({ turn: 45, lean: 60, ...view });
+    for (const p of [
+      [0, 0],
+      [30, -4, 12],
+    ] as Place[])
+      expect(length(same.at(p), lying.at(p))).toBeLessThan(1e-9);
+    expect(same.tilt).toBe(1);
+
+    // half round, what was at the back is in front
+    const [front, back] = [0, 180].map((turn) =>
+      camera({ turn, lean: 60, ...view }).at([100, 80]),
+    );
+    expect(front![1]).toBeGreaterThan(400);
+    expect(back![1]).toBeLessThan(400);
+
+    // from above there is no height, and at the horizon there is no ground
+    expect(camera({ turn: 30, lean: 0, ...view }).tilt).toBe(0);
+    const level = camera({ turn: 30, lean: 90, ...view });
+    expect(level.at([-400, 900])[1]).toBeCloseTo(400, 9);
+    expect(level.at([100, 50, 10])[1]).toBeLessThan(400);
+  });
+
+  it("says how far away a place is, so that what is near can be drawn last", () => {
+    const c = camera({ turn: 0, lean: 60, ...view });
+    expect(c.depth([100, 90])).toBeLessThan(c.depth([100, 50]));
+    expect(c.depth([100, 50, 40])).toBeLessThan(c.depth([100, 50]));
+    const above = camera({ tilt: 0, ...view });
+    expect(above.depth([0, 0])).toBeCloseTo(above.depth([500, 90]), 9);
+  });
+
   it("lays a drawing on any plane: its corners land where the world's do", () => {
     const c = camera({ tilt: 0.7, ...view });
     const at = [3, 4, 5] as const;
@@ -59,6 +91,8 @@ describe("camera", () => {
       { tilt: 1.1, ...view },
       { tilt: NaN, ...view },
       { tilt: 0, ...view, scale: 0 },
+      { turn: NaN, lean: 10, ...view },
+      { turn: 0, lean: 91, ...view },
     ])
       expect(() => camera(bad)).toThrow(VisError);
   });

@@ -1,6 +1,6 @@
 {
   "name": "@dagnam/vis",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Deterministic visuals in your own brand: share cards, covers, splash screens, favicons and app icons, for browser, React and Node.",
   "license": "Apache-2.0",
   "repository": {
