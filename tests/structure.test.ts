@@ -33,9 +33,11 @@ const ALLOWED: Record<string, readonly string[]> = {
   export: ["core"],
   animate: ["core", "scene", "field", "export"],
   // react -> field: `<VisBackground effect="field">` types `options.spec` as `FieldSpec`; `<FieldPresetPicker>` draws `renderField` frames.
-  react: ["core", "animate", "field", "gradient"],
+  react: ["core", "animate", "field", "gradient", "component-art"],
   // film -> core only: pictures and sound as functions of the second, no DOM and no Node.
   film: ["core"],
+  // component-art -> core only: the picture of a component as parts and keyframes, no DOM and no Node.
+  "component-art": ["core"],
   // node -> film: renders a film and reads and writes its sound.
   node: [
     "core",

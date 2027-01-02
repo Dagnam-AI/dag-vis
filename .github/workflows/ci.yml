@@ -137,6 +137,7 @@ jobs:
           // The only third-party code the package ships, listed by name: a new
           // bare import anywhere else fails here until it is added on purpose.
           graph("animate/index.js", ["node", "react"], 10, ["gifenc"]);
+          graph("component-art/index.js", ["node", "animate", "react", "export"], 20);
           EOF
           node root-graph.mjs
 
@@ -152,6 +153,16 @@ jobs:
           console.log("root ok:", svg.length, "bytes");
           EOF
           node root.mjs
+
+          cat > component-art.mjs <<'EOF'
+          import { componentArt, componentArtSvg } from "@dagnam/vis/component-art";
+          const art = componentArt({ id: "convolution-layer", settings: { filters: 32 }, inputs: [{ dims: [28, 28, 1] }] });
+          if (art.shape !== "[28, 28, 32]") throw new Error(`component-art shape ${art.shape}`);
+          const svg = componentArtSvg(art);
+          if (!svg.startsWith("<svg")) throw new Error("component-art did not render");
+          console.log("component-art ok:", svg.length, "bytes");
+          EOF
+          node component-art.mjs
 
           # The animate entry imports in plain Node (no DOM, no react installed):
           # importing creates nothing, and a wrapper-free call is pure.
@@ -233,6 +244,9 @@ jobs:
           import { renderField, fieldPresets } from "@dagnam/vis";
           import type { FieldFrame } from "@dagnam/vis";
           import { exportStatic, favicons, renderPng } from "@dagnam/vis/node";
+          import { componentArt, type ComponentArtData } from "@dagnam/vis/component-art";
+          const art: ComponentArtData = componentArt({ id: "dropout" });
+          export { art };
           const frame: FieldFrame = renderField(fieldPresets.lunar, { width: 8, height: 4 });
           const still: Promise<void> = exportStatic(fieldPresets.lunar, { width: 8, height: 4, format: "png", out: "still.png" });
           export { frame, still };
@@ -273,7 +287,8 @@ jobs:
           cat > consumer-dom.tsx <<'EOF'
           import { createDither, createField, exportCanvas, type EffectHandle, type DitherOptions } from "@dagnam/vis/animate";
           import { fieldPresets } from "@dagnam/vis";
-          import { VisBackground, Gradient } from "@dagnam/vis/react";
+          import { ComponentArt, VisBackground, Gradient } from "@dagnam/vis/react";
+          import { componentArt } from "@dagnam/vis/component-art";
           const handle: EffectHandle<DitherOptions> = createDither(document.createElement("canvas"), { colors: ["#e64040"] });
           handle.renderAt(1);
           const field = createField(document.createElement("canvas"), fieldPresets.lunar, { loop: { duration: 6 } });
@@ -282,6 +297,7 @@ jobs:
             <>
               <VisBackground effect="dither" options={{ waveSpeed: 0.15 }} />
               <Gradient spec={{ kind: "linear", stops: ["#ef4444", "#10abba"] }} />
+              <ComponentArt art={componentArt({ id: "dropout" })} playing />
             </>
           );
           EOF

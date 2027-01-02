@@ -1,3 +1,4 @@
+export { ComponentArt, type ComponentArtProps } from "./component-art.js";
 export {
   FieldPresetPicker,
   type FieldPresetPickerProps,
